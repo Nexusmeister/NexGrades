@@ -86,19 +86,14 @@ build at the same time in one worktree report false build failures (seen in #228
    (the same checks as `verify-and-merge` item 5, with the build also run with `--no-incremental`) in Git Bash:
 
    ```sh
-   export CI=true
-   dotnet build NexGrades.slnx -warnaserror --no-incremental
-   dotnet test -warnaserror
-   dotnet format NexGrades.slnx --verify-no-changes
+   export CI=true && dotnet build NexGrades.slnx -warnaserror --no-incremental && dotnet test -warnaserror && dotnet format NexGrades.slnx --verify-no-changes
    ```
 
-   In PowerShell there is no `export`. Set the variable first with `$env:CI = 'true'`; it applies to every later
-   command in that session:
+   Shell state does not persist between tool calls, so the variable and the commands run in one call. In PowerShell,
+   which has no `&&`, use this block instead, also in one call:
 
    ```powershell
-   $env:CI = 'true'; dotnet build NexGrades.slnx -warnaserror --no-incremental
-   dotnet test -warnaserror
-   dotnet format NexGrades.slnx --verify-no-changes
+   $env:CI = 'true'; dotnet build NexGrades.slnx -warnaserror --no-incremental; dotnet test -warnaserror; dotnet format NexGrades.slnx --verify-no-changes
    ```
 
    The build passes only when its summary reports `0 Warning(s)` and `0 Error(s)` (German: `0 Warnung(en)` and
@@ -138,8 +133,9 @@ build at the same time in one worktree report false build failures (seen in #228
 11. **Review: `reviewer`.** Review the PR head SHA with `git diff origin/<base>...<sha>`, and tell the reviewer to
     review exactly that SHA. Send blockers and majors to the owning agent, then re-verify, push and review again.
     Majors are resolved like blockers. A review round counts toward the limit when it ends with blockers or majors
-    remaining; after 2 such rounds, stop with `BLOCKED`. In-scope minors are fixed by the owning agent. Out-of-scope
-    minors that need action become follow-up issues (`mcp__github__issue_write`), linked in the PR body
+    remaining; after 2 such rounds, stop with `BLOCKED`. In-scope minors are fixed by the owning agent. After an
+    in-scope minor fix, the reviewer reviews again at the new head SHA (step 13 requires a verdict at that SHA).
+    Out-of-scope minors that need action become follow-up issues (`mcp__github__issue_write`), linked in the PR body
     (`mcp__github__update_pull_request`). Out-of-scope minors that need no action are listed in the PR body as
     "no action" with a one-line reason. Neither kind triggers more rounds.
 12. **Retrospective entry.** Once the reviewer's verdict is "Ready to merge", have `docs-writer` (model: `haiku`)
@@ -154,9 +150,9 @@ build at the same time in one worktree report false build failures (seen in #228
 13. **Stop at merge-ready:** CI is green on the head SHA (the one after the entry commit), the smoke start passed
     at that SHA or at the last commit that changed more than `docs/workflow/retrospective.md` (App-touching PRs),
     and the latest reviewer verdict, at that SHA or at an earlier one allowed by
-    the rule below, has no finding of severity blocker or major and says "Ready to merge". Every out-of-scope minor or
-    non-blocking finding is either a follow-up issue whose number is linked in the PR body, or is listed in the PR
-    body as "no action" with a one-line reason. In-scope ones are fixed (step 11). Do not merge.
+    the rule below, has no finding of severity blocker or major and says "Ready to merge". Every out-of-scope minor is
+    either a follow-up issue whose number is linked in the PR body, or is listed in the PR body as "no action" with a
+    one-line reason. In-scope ones are fixed (step 11). Do not merge.
     Once CI is green at the head SHA, send the final report right away;
     no background work may still be running at that point (don't start waits you won't need).
 
@@ -210,8 +206,8 @@ Send exactly one report, written once, as the very last action of the run. At mo
 - reviewer verdict, the model used and the SHA it reviewed (the head SHA is later when only the retrospective
   entry was added after it)
 - that the retrospective entry is in the PR
-- follow-up issues: the issue number for each minor filed, "no action" for each listed in the PR body as such, or
-  "none: the reviewer reported no minors"
+- follow-up issues: the issue number for each minor filed, "no action" for each listed in the PR body as such,
+  "none: the reviewer reported no minors", or "none: all minors were fixed in scope"
 - manual checks still needed
 - worktree path
 
