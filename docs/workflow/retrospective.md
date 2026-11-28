@@ -55,6 +55,34 @@ of paying for the same mistake again.
   to PR #212 and PR #238 (load guards and their tests), but it is not the same lesson. The loose-assertion lesson
   is new.
 
+### 2026-11-28: PR #266 (issue #261) Wording clarifications in agent and skill files
+
+- **Cost and friction:** no CI fix rounds. Two reviewer passes (sonnet): two in-scope minors, both fixed:
+  a parenthetical that was slightly inaccurate, and "the writer" where the rest of `docs-writer.md` says "you". The
+  second pass was clean. Three role-agent runs: docs-writer (haiku) three times, and reviewer (sonnet) twice. No
+  architect, csharp-coder or tester run. The change is docs-only and adds no new rules, so the smoke start does not
+  apply. docs-writer has no Bash tool, so it cannot diff its own edits; background sleeps in the harness returned
+  instantly, so the waits used date-checked loops.
+- **Lessons:**
+  - After a docs-writer edit, re-read the changed paragraph for parentheticals that overstate the rule and for
+    person ("you" or "the writer") consistency with the rest of the file.
+  - Let the orchestrator or lead check a docs-writer edit with a diff, because the docs-writer cannot run one.
+- **Repeat check:** the wait lesson repeats PR #196, #219, #226, #233, #234, #238, #240, #255, #257 and #262. It is
+  already a rule in `.claude/agents/issue-orchestrator.md`, so no new escalation. The person-consistency and
+  parenthetical lessons are new.
+
+### 2026-11-28: PR #265 (issue #241) Align the German final grade override no-proposal tooltip
+
+- **Cost and friction:** none blocking. No retries and no CI fix round. One review round (reviewer, haiku) gave
+  "Ready to merge" with no blockers or majors. Its one minor was that no test pins the German no-proposal tooltip
+  text; it is recorded as no action, because the change is a single resource value. The smoke start passed. Three
+  role-agent runs, all on haiku: csharp-coder, reviewer and docs-writer. No architect, tester or ui-designer run,
+  because the change is one value in `GradesStrings.de.resx`.
+- **Lessons:**
+  - When a resource string changes, name in the brief whether a test pins it, or say why none does.
+- **Repeat check:** the lesson repeats PR #240 (name each changed resource string that needs a test, or say why none
+  is pinned), so it goes to the lead under the Escalation rule.
+
 ### 2026-11-28: PR #264 (issue #242) Harden superseded-load tests in the Classes overview
 
 - **Cost and friction:** none. No CI fix round and no denied actions. One review round (reviewer, sonnet) gave no

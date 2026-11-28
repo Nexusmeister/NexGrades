@@ -49,7 +49,8 @@ line and check every item yourself; don't rely on the report.
    smoke-start SHA). An agent runs it with `.claude/skills/smoke-start/SKILL.md`, never the owner.
 9. The PR body has `Closes #<n>`, the decisions, the tests, the warning counts, and a manual UI test plan where the
    change needs one.
-10. Follow-up issues are filed and linked.
+10. Follow-up issues are filed and linked in the PR body, or the PR body lists the minor as "no action" with a
+    one-line reason.
 11. Decisions left to the implementer are shown to the owner before the merge.
 12. A new convention in `AGENTS.md` has the owner's OK before the merge.
 13. No `NoWarn` was added.
