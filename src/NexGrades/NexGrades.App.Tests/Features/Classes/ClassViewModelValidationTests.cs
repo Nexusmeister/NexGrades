@@ -1,4 +1,6 @@
 using System.Globalization;
+using Microsoft.Extensions.Logging.Abstractions;
+using NexGrades.App.Core.YearLock;
 using NexGrades.App.Features.Classes;
 using NexGrades.App.Tests.TestSupport;
 using NexGrades.Data;
@@ -16,7 +18,8 @@ public class ClassViewModelValidationTests
 
     /// <summary>Opens the protected navigation entry point so a test can load an existing class.</summary>
     private sealed class OpenableClassViewModel(LockTestEnvironment env) : ClassViewModel(
-        null!, env.Snackbar, env.Factory, null!, null!, null!, null!, null!)
+        null!, env.Snackbar, env.Factory, null!, null!, null!, null!, null!,
+        new YearLockViewModelFactory(env.Monitor, new FakeUnlockDialog(), env.Snackbar, env.Clock, NullLogger<YearLockViewModel>.Instance))
     {
         public Task OpenAsync(int classInstanceId) => OnNavigatedToAsync((object?)classInstanceId);
 
@@ -26,7 +29,8 @@ public class ClassViewModelValidationTests
     // Only the name, the editing flag and the save command's availability are exercised, and none of them touch the
     // collaborators the form uses for saving and exporting, so those are passed as null.
     private static ClassViewModel Create(LockTestEnvironment env) => new(
-        null!, env.Snackbar, null!, null!, null!, null!, null!, null!);
+        null!, env.Snackbar, null!, null!, null!, null!, null!, null!,
+        new YearLockViewModelFactory(env.Monitor, new FakeUnlockDialog(), env.Snackbar, env.Clock, NullLogger<YearLockViewModel>.Instance));
 
     private static async Task<int> SeedClassAsync(LockTestEnvironment env, string name)
     {
@@ -43,6 +47,19 @@ public class ClassViewModelValidationTests
         context.AddRange(year, group, instance);
         await context.SaveChangesAsync();
         return instance.Id;
+    }
+
+    private static async Task SeedActiveYearAsync(LockTestEnvironment env)
+    {
+        await using var context = new AppDbContext(env.Options);
+        context.Add(new SchoolYear
+        {
+            Label = "2025/26",
+            StartDate = new DateTime(2025, 8, 1),
+            EndDate = new DateTime(2026, 7, 31),
+            Status = SchoolYearStatus.Active,
+        });
+        await context.SaveChangesAsync();
     }
 
     private static async Task<OpenableClassViewModel> OpenExistingAsync(LockTestEnvironment env, string name)
@@ -86,10 +103,12 @@ public class ClassViewModelValidationTests
     }
 
     [Fact]
-    public void ClassValidationMessage_IsNull_ForNameAtTheLimit()
+    public async Task ClassValidationMessage_IsNull_ForNameAtTheLimit()
     {
         using var env = new LockTestEnvironment(Now);
-        var viewModel = Create(env);
+        var viewModel = new OpenableClassViewModel(env);
+        await SeedActiveYearAsync(env);
+        await viewModel.OpenNewAsync();
 
         viewModel.Name = new string('a', ClassService.MaxNameLength);
 
@@ -112,10 +131,12 @@ public class ClassViewModelValidationTests
     }
 
     [Fact]
-    public void ClassValidationMessage_IsNull_WhenOnlyPaddingPushesTheNamePastTheLimit()
+    public async Task ClassValidationMessage_IsNull_WhenOnlyPaddingPushesTheNamePastTheLimit()
     {
         using var env = new LockTestEnvironment(Now);
-        var viewModel = Create(env);
+        var viewModel = new OpenableClassViewModel(env);
+        await SeedActiveYearAsync(env);
+        await viewModel.OpenNewAsync();
 
         viewModel.Name = "  " + new string('a', ClassService.MaxNameLength) + "  ";
 
