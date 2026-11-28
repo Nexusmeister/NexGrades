@@ -37,6 +37,27 @@ of paying for the same mistake again.
 
 ## Entries
 
+### 2026-11-25: PR #257 (issues #179, #180, #181, #182) Selected DataGrid rows readable in dark mode
+
+- **Cost and friction:** one fix round. The first diagnosis said only the selected state was wrong, and it was not
+  checked against the reported screenshots or the WPF-UI source. The screenshots show a white row that is not
+  selected (#182), so the selection hypothesis could not explain them. The WPF-UI source is public on GitHub, but the
+  package ships only compiled BAML, so the template was not read at first. The real cause was that `Ng.DataGridRow`
+  replaced WPF-UI's row style: a `RowStyle` on the grid replaces the keyed `DefaultDataGridRowStyle`. The first round
+  ran architect, ui-designer, reviewer (sonnet) and docs-writer (haiku), with no tester, because `XamlLoadTests` and
+  `DesignSystemRulesTests` already cover the shared styles. The fix round cost one extra orchestrator round, with
+  ui-designer, tester, docs-writer and reviewer runs (sonnet/haiku). It added the guard test
+  `NgDataGridRowStyle_IsBasedOn_WpfUiDefaultDataGridRowStyle`. Orchestrator waits were slow because counted sleeps
+  returned instantly in the harness. A manual visual check in dark mode is still needed, because the App cannot run
+  headless.
+- **Lessons:**
+  - Check a UI hypothesis against the reported screenshots before fixing, and read the library source on GitHub when
+    the package ships only BAML.
+  - Give every wait a deadline checked against `date`, never a count of sleep rounds.
+- **Repeat check:** the wait lesson repeats PR #196, #219, #226, #233, #234, #238 and #240. It is already a rule in
+  `.claude/agents/issue-orchestrator.md` (date-checked waits), so no new escalation. The screenshot-and-source lesson
+  is new.
+
 ### 2026-11-25: PR #255 (issue #254) Role and orchestrator build checks use the CI-equivalent build
 
 - **Cost and friction:** none blocking: no CI fix round, no retries and no blocked agent. One review round (sonnet)

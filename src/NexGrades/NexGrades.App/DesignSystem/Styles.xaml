@@ -150,7 +150,11 @@
         </Style.Triggers>
     </Style>
 
-    <Style x:Key="Ng.DataGridRow" TargetType="DataGridRow" BasedOn="{StaticResource {x:Type DataGridRow}}">
+    <!-- Based on the WPF-UI row style, not the plain WPF DataGridRow style. WPF-UI only defines its row style as the keyed
+         DefaultDataGridRowStyle (transparent background, themed hover and selected fills), and a RowStyle on the grid
+         replaces it. The plain WPF style would paint rows white with light text in dark mode. Only the row margin is
+         ours: WPF-UI adds 2 px above and below, which would make rows taller than Ng.Size.RowHeight. -->
+    <Style x:Key="Ng.DataGridRow" TargetType="DataGridRow" BasedOn="{StaticResource DefaultDataGridRowStyle}">
         <Setter Property="Margin" Value="0" />
     </Style>
 

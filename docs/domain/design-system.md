@@ -165,6 +165,7 @@ All colours are theme brushes, used through `DynamicResource`. No XAML file in t
 | Closed or unlocked year | A `ui:InfoBar` in `YearLockBar` | A lock icon and text |
 | Keyboard focus | `AccentFillColorDefaultBrush` | A 2-pixel border on a grade cell |
 | Selected grade cell | `ControlFillColorSecondaryBrush` | The cell fill |
+| Grid row, hovered or selected | WPF-UI's themed row style: transparent, with the `ListViewItemBackgroundPointerOver` fill on hover and on selection, and an accent pill when selected | `Ng.DataGridRow` is based on WPF-UI's `DefaultDataGridRowStyle` and sets only the row margin to 0. Neither `Ng.DataGridRow` nor `Ng.DataGrid` sets a selection brush. A new row style must use the same base, never the system `DataGridRow` style, which paints rows white with light text in dark mode. |
 | Lines and borders | `ControlStrokeColorDefaultBrush` | Borders of cards and item surfaces |
 | Card and item background | `CardBackgroundFillColorSecondaryBrush` | `Ng.Surface.Item` |
 
@@ -248,7 +249,7 @@ All keys are defined in `Styles.xaml`.
 | `Ng.EmptyState` | `ContentControl` | A secondary `Body` message | Not a tab stop |
 | `Ng.EmptyState.WhenNoItems` | `ContentControl` | Shows the message while the collection in `Tag` is empty | Extends `Ng.EmptyState`. Used on the grade sheet, which has no loaded flag. |
 | `Ng.EmptyState.WhenNoItemsAfterLoad` | `ContentControl` | Shows the message while the collection in `Tag` is empty and `ViewModel.HasLoaded` is true | Extends `Ng.EmptyState`. Used on the Classes, Students and Subjects overviews. |
-| `Ng.DataGrid` | `ui:DataGrid` | Read-only, single row selection, 32 row height, no add, delete or row resizing (columns can still be resized) | Overview grids and the grade sheet extend it |
+| `Ng.DataGrid` | `ui:DataGrid` | Read-only, single row selection, 32 row height, no add, delete or row resizing (columns can still be resized). Its `RowStyle` is `Ng.DataGridRow`, which uses WPF-UI's row look (see [Semantic colours](#semantic-colours)). | Overview grids and the grade sheet extend it |
 | `Ng.DataGridText` | `TextBlock` (element style) | Horizontal margin `Ng.Margin.CellText`, vertically centred | For every `DataGridTextColumn`; the library margin otherwise makes rows taller than 32 |
 | `Ng.DataGridText.Numeric` | `TextBlock` (element style) | Extends `Ng.DataGridText`; right aligned, with tabular figures | For numeric columns |
 | `Ng.Surface.Item` | `Border` | A bordered item surface with 16 padding and a corner radius of 4 | Used by a school year row |
@@ -284,6 +285,8 @@ or has failed. On the Classes overview, a load that a newer one has superseded d
 - Every text column uses `ElementStyle="{StaticResource Ng.DataGridText}"`, so the library text margin does not
   make rows taller than 32. A numeric column uses `Ng.DataGridText.Numeric` instead.
 - The grid sits in a `*` row, so it scrolls and stays virtualized.
+- A grid row keeps WPF-UI's row style. A new row style for a grid must be based on `DefaultDataGridRowStyle`, never
+  on the system `DataGridRow` style: a row based on it turns white with light text in dark mode.
 - An empty overview uses `Ng.EmptyState.WhenNoItemsAfterLoad` above the grid, with a message that names the action that
   fills the list. The overview pages wait for `ViewModel.HasLoaded`, so the message does not show before the first load.
 - The grade sheet is the exception. It is editable, selects single cells and shows marks in its cells. It
@@ -358,7 +361,7 @@ the student page have.
 | `XamlLoadTests` (`NexGrades.App.Tests/Composition`) | Creates every page and the shared views on an STA thread, under en-US and de-DE, with every resource read. A view that uses an unmerged key, a missing `{loc:Text}` key, or a `DynamicResource` in `BasedOn`, fails. Keys used only inside item, data or cell templates are not instantiated by the test, so it does not load them; `ResourceKeyUsageTests` still checks that they exist. |
 | `XamlSourceRulesTests` (`NexGrades.App.Tests/Composition`) | Scans every App XAML file. It fails for a style that sets `Visibility` on a `ui:TextBlock`, for a literal text attribute (`Content`, `Text`, `ToolTip` and the like) or a `StringFormat` with literal text, and for a page title that equals its class name or looks like an identifier. It fails if no `ui:TextBlock` or no `{loc:Text}` is found, so the rule cannot pass without checking anything. It also fails for a file with an `IsDefault` or `IsCancel` button that has a `TextBox` whose `Text` binding lacks `UpdateSourceTrigger=PropertyChanged` (Enter and Escape would act on a stale value). |
 | `ResourceKeyUsageTests` (`NexGrades.App.Tests/Localization`) | Scans the App's XAML and C# sources. It fails for a key that a source refers to but the neutral resx of its area does not have (a typo), for a key in a neutral resx that no source uses, and for literal UI text in the C# properties and `Show` arguments it lists. See [UI text and localization](ui-text-and-localization.md#tests). |
-| `DesignSystemRulesTests` (`NexGrades.App.Tests/Composition`) | Scans every App XAML file outside `obj` and `bin`. It fails for three rules: a view (`Page`, `UserControl`, `ContentDialog` or `FluentWindow` root) that does not merge `DesignSystem.xaml` in its resources; a `Margin` or `Padding`, as an attribute, a setter or a `Thickness` resource, whose value is not a multiple of 4; and a hex colour in any attribute value or text. A markup extension such as `{StaticResource ...}` is not checked for spacing. |
+| `DesignSystemRulesTests` (`NexGrades.App.Tests/Composition`) | Scans every App XAML file outside `obj` and `bin`. It fails for three rules: a view (`Page`, `UserControl`, `ContentDialog` or `FluentWindow` root) that does not merge `DesignSystem.xaml` in its resources; a `Margin` or `Padding`, as an attribute, a setter or a `Thickness` resource, whose value is not a multiple of 4; and a hex colour in any attribute value or text. A markup extension such as `{StaticResource ...}` is not checked for spacing. Its test `NgDataGridRowStyle_IsBasedOn_WpfUiDefaultDataGridRowStyle` fails when `Ng.DataGridRow` is not based on `DefaultDataGridRowStyle`. |
 | `GradeSheetColumnHeaderTemplateTests` | The "Type 1–6 to override" hint shows only on the final grade column. |
 
 `DesignSystemRulesTests` does not check which tokens a view uses, which brushes or named colours it uses, or any

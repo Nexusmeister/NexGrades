@@ -64,6 +64,21 @@ public static partial class DesignSystemRulesTests
     }
 
     [Fact]
+    public static void NgDataGridRowStyle_IsBasedOn_WpfUiDefaultDataGridRowStyle()
+    {
+        var style = LoadXamlFiles()
+            .SelectMany(f => f.Document.Descendants())
+            .SingleOrDefault(e => e.Name.LocalName == "Style" && (string?)e.Attribute(_xaml + "Key") == "Ng.DataGridRow");
+
+        Assert.NotNull(style);
+        var basedOn = ((string?)style.Attribute("BasedOn"))?.Replace(" ", string.Empty, StringComparison.Ordinal);
+        Assert.True(
+            basedOn == "{StaticResourceDefaultDataGridRowStyle}",
+            $"Ng.DataGridRow must be based on WPF-UI's DefaultDataGridRowStyle, but BasedOn is \"{basedOn}\". "
+            + "Basing it on the system DataGridRow style makes rows white with light text in dark mode.");
+    }
+
+    [Fact]
     public static void FindSpacingOffenders_Flags_MarginAttributeOffTheGrid()
     {
         var doc = Parse("""<Grid Margin="5,0,0,0"/>""");
