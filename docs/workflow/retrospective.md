@@ -37,6 +37,24 @@ of paying for the same mistake again.
 
 ## Entries
 
+### 2026-11-28: PR #269 (issue #227) Class page follows the year-lock convention
+
+- **Cost and friction:** none blocking. No retries, no blocked agents, no CI fix round and no denied actions. One
+  review round (reviewer, sonnet) gave no blockers or majors and two minors, both with no action: the load-failure
+  path matches the existing pattern in `StudentViewModel`, and one test assertion is loose. Nothing in the review
+  was a finding a role should have caught. The coder added the superseded-load guard without being asked, because
+  the docs described it. Six role-agent runs: architect, csharp-coder, ui-designer, tester (sonnet), docs-writer
+  (haiku, twice) and reviewer (sonnet). The tester's mutation checks found no gaps.
+- **Lessons:**
+  - When docs describe a load guard, the coder applies it without a brief; keep such patterns in the docs.
+  - Name each assertion that must be exact in the tester brief; a loose assertion was the only test minor.
+  - Give every wait a deadline checked against `date`, never a count of sleep rounds; sleep rounds returned
+    instantly in this harness.
+- **Repeat check:** the wait lesson repeats PR #196, #219, #226, #233, #234, #238, #240, #255, #257 and #262. It is
+  already a rule in `.claude/agents/issue-orchestrator.md`, so no new escalation. The docs-guard lesson is related
+  to PR #212 and PR #238 (load guards and their tests), but it is not the same lesson. The loose-assertion lesson
+  is new.
+
 ### 2026-11-28: PR #266 (issue #261) Wording clarifications in agent and skill files
 
 - **Cost and friction:** no CI fix rounds. Two reviewer passes (sonnet): two in-scope minors, both fixed:

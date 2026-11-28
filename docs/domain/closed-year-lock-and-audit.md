@@ -75,7 +75,8 @@ on any machine.
 ## In the UI
 
 A page that edits one school year uses the shared year lock. See the "Year-scoped editing pages" convention
-in [AGENTS.md](../../AGENTS.md).
+in [AGENTS.md](../../AGENTS.md). The class add and edit page (`ClassViewModel`) is one such page: its Save follows
+the lock, and a closed year's class stays open for grades and the subject overview export.
 
 ## Rules
 

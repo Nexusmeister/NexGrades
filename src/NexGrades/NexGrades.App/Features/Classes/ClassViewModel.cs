@@ -6,11 +6,13 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.EntityFrameworkCore;
 using NexGrades.App.Core;
+using NexGrades.App.Core.YearLock;
 using NexGrades.App.Features.Export;
 using NexGrades.App.Features.Grades;
 using NexGrades.App.Infrastructure;
 using NexGrades.App.Localization;
 using NexGrades.Data;
+using NexGrades.Data.Entities;
 using NexGrades.Domain.Exceptions;
 using NexGrades.Domain.Services;
 using Wpf.Ui;
@@ -20,7 +22,8 @@ namespace NexGrades.App.Features.Classes;
 
 /// <summary>
 /// Add and edit form for a class. Editing changes the class name only. A new class also gets its own class group,
-/// so it starts a new cohort.
+/// so it starts a new cohort. Saving is a write, so it follows the year lock: an existing class is guarded by its own
+/// school year, a new class by the Active year (and there is no write without one).
 /// </summary>
 /// <param name="navigation">Navigates back after a save or a cancel.</param>
 /// <param name="snackbar">Reports the outcome of a save.</param>
@@ -30,6 +33,7 @@ namespace NexGrades.App.Features.Classes;
 /// <param name="fileSaveDialog">Asks where to save the export.</param>
 /// <param name="pageNavigator">Opens the grade sheet of a subject.</param>
 /// <param name="contentDialogService">Asks before unsaved input is discarded.</param>
+/// <param name="yearLockFactory">Creates the lock view model that tracks whether the class's school year can be written.</param>
 public partial class ClassViewModel(
     INavigationService navigation,
     ISnackbarService snackbar,
@@ -38,9 +42,11 @@ public partial class ClassViewModel(
     SubjectOverviewExporter exporter,
     IFileSaveDialogService fileSaveDialog,
     PageNavigator pageNavigator,
-    IContentDialogService contentDialogService) : ViewModel
+    IContentDialogService contentDialogService,
+    YearLockViewModelFactory yearLockFactory) : ViewModel
 {
     private int? _editingClassInstanceId;
+    private int _loadVersion;
     private readonly LeaveGuard _leaveGuard = new(contentDialogService);
     private string _loadedName = string.Empty;
 
@@ -63,6 +69,12 @@ public partial class ClassViewModel(
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(ExportSubjectOverviewCommand))]
     private bool _isExporting;
+
+    /// <summary>
+    /// The lock of the school year this form writes to; Save is available only while it is writable. The page shows
+    /// it with a <c>YearLockBar</c>.
+    /// </summary>
+    public YearLockViewModel YearLock { get; } = yearLockFactory.Create();
 
     /// <summary>Longest class name the form accepts; for the text box's <c>MaxLength</c> and a counter.</summary>
     public int MaxNameLength { get; } = ClassService.MaxNameLength;
@@ -133,16 +145,35 @@ public partial class ClassViewModel(
         Name = string.Empty;
         Title = TextResources.Text("Classes_ClassPage_Add_Title");
 
+        // Subscribed here rather than in a constructor; removing first keeps repeated visits from stacking handlers.
+        YearLock.WritabilityChanged -= OnYearLockWritabilityChanged;
+        YearLock.WritabilityChanged += OnYearLockWritabilityChanged;
+
+        var version = ++_loadVersion;
+        await using var db = await dbContextFactory.CreateDbContextAsync();
+
         if (_editingClassInstanceId is not { } id)
+        {
+            await ShowActiveYearLockAsync(db, version);
+            return;
+        }
+
+        var existing = await db.ClassInstances.AsNoTracking().FirstOrDefaultAsync(ci => ci.Id == id);
+        if (version != _loadVersion)
         {
             return;
         }
 
-        await using var db = await dbContextFactory.CreateDbContextAsync();
-        var existing = await db.ClassInstances.AsNoTracking().FirstOrDefaultAsync(ci => ci.Id == id);
         if (existing is null)
         {
             _editingClassInstanceId = null;
+            await ShowActiveYearLockAsync(db, version);
+            return;
+        }
+
+        await YearLock.ShowAsync(existing.SchoolYearId);
+        if (version != _loadVersion)
+        {
             return;
         }
 
@@ -151,11 +182,21 @@ public partial class ClassViewModel(
         Title = TextResources.Text("Classes_ClassPage_Edit_Title");
         IsEditing = true;
 
+        await LoadRosterAsync(db, id, version);
+    }
+
+    /// <summary>Loads the roster and the subjects of the class; a superseded run assigns nothing.</summary>
+    private async Task LoadRosterAsync(AppDbContext db, int id, int version)
+    {
         var enrollments = await db.Enrollments.AsNoTracking()
             .Where(e => e.ClassInstanceId == id)
             .OrderBy(e => e.Student.LastName).ThenBy(e => e.Student.FirstName)
             .Select(e => new { e.StudentId, e.Student.FirstName, e.Student.LastName, e.JoinedOn, e.LeftOn })
             .ToListAsync();
+        if (version != _loadVersion)
+        {
+            return;
+        }
 
         // Left students are listed separately so the active roster matches the class's current size.
         var culture = CultureInfo.CurrentCulture;
@@ -171,12 +212,39 @@ public partial class ClassViewModel(
         LeftStudents = enrollments.Where(e => e.LeftOn is not null)
             .Select(e => ToRow(e.FirstName, e.LastName, e.StudentId, e.JoinedOn, e.LeftOn)).ToObservableCollection();
 
-        Subjects = (await db.SubjectInstances.AsNoTracking()
+        var subjects = await db.SubjectInstances.AsNoTracking()
             .Where(si => si.ClassInstanceId == id)
             .OrderBy(si => si.Subject.Name)
             .Select(si => new SubjectInstanceRow(si.Id, si.Subject.Name))
-            .ToListAsync()).ToObservableCollection();
+            .ToListAsync();
+        if (version != _loadVersion)
+        {
+            return;
+        }
+
+        Subjects = subjects.ToObservableCollection();
     }
+
+    /// <summary>
+    /// Points the lock at the Active school year, which is where a new class is created; no Active year means no
+    /// lock state, so the form is not writable.
+    /// </summary>
+    private async Task ShowActiveYearLockAsync(AppDbContext db, int version)
+    {
+        var activeYearId = await db.SchoolYears.AsNoTracking()
+            .Where(sy => sy.Status == SchoolYearStatus.Active)
+            .Select(sy => (int?)sy.Id)
+            .FirstOrDefaultAsync();
+        if (version != _loadVersion)
+        {
+            return;
+        }
+
+        await YearLock.ShowAsync(activeYearId);
+    }
+
+    /// <summary>Re-evaluates Save when the lock state of the class's year changes. It never touches the typed name.</summary>
+    private void OnYearLockWritabilityChanged(object? sender, EventArgs e) => SaveClassCommand.NotifyCanExecuteChanged();
 
     /// <summary>Opens the grade sheet of one subject taught to the class.</summary>
     /// <param name="row">The subject row.</param>
@@ -221,7 +289,7 @@ public partial class ClassViewModel(
         }
     }
 
-    private bool CanSaveClass() => ClassValidationMessage is null;
+    private bool CanSaveClass() => ClassValidationMessage is null && YearLock.IsWritable;
 
     [RelayCommand(CanExecute = nameof(CanSaveClass))]
     private async Task SaveClassAsync(CancellationToken cancellationToken = default)
@@ -244,6 +312,7 @@ public partial class ClassViewModel(
                 TextResources.Text("Common_Error"),
                 TextResources.Text(editId is null ? "Classes_ClassPage_Create_ClosedYear" : "Classes_ClassPage_Rename_ClosedYear"),
                 ControlAppearance.Caution, new SymbolIcon(SymbolRegular.ErrorCircle24), TimeSpan.FromSeconds(5));
+            await YearLock.RefreshAsync(cancellationToken);
             return;
         }
         catch (Exception ex) when (ex is InvariantViolationException or DbUpdateException)
