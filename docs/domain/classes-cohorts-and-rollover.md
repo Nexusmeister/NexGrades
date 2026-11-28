@@ -17,6 +17,9 @@ Its status is `Active`, `RolledForward` or `Archived`. The last two stay in the 
 `ClassService.CreateClassAsync` creates a new cohort and its first instance in the `Active` year, in one
 transaction.
 
+`ClassService.HasActiveClassInActiveYearAsync` reports whether the Active year has at least one `Active` class. The
+students overview asks it before it adds a student (see [Students and enrollment](students-and-enrollment.md)).
+
 ## Renaming
 
 `ClassInstance.Name` is per instance. A rename between years (5A to 6A) is a new row, never an update of a

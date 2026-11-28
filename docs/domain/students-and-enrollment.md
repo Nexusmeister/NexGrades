@@ -9,6 +9,12 @@ A student has a status (`Active` or `Left`). Students are changed to `Left`, nev
 
 `StudentService` creates a student and enrolls them in a class in one atomic operation, and renames students.
 
+The students overview checks before it opens the add form. `ClassService.HasActiveClassInActiveYearAsync`
+is true only when the Active school year has at least one `Active` class instance. `StudentService` accepts a
+new student only into such a class, so a Planned, closed-year, archived or rolled-forward class does not count.
+Without one, the overview offers to create a class and does not open the form. The form keeps its own check for
+a class archived while the page is open.
+
 ## Enrollment
 
 An `Enrollment` is the membership of a student in a `ClassInstance`. `JoinedOn` is the first day; the
@@ -33,6 +39,7 @@ See [Rules by area](../../AGENTS.md#rules-by-area) in `AGENTS.md`.
 - `NexGrades.Data/Entities/Student.cs`
 - `NexGrades.Data/Entities/Enrollment.cs`
 - `NexGrades.Domain/Services/StudentService.cs`
+- `NexGrades.Domain/Services/ClassService.cs` (`HasActiveClassInActiveYearAsync`)
 - `NexGrades.Domain/Services/EnrollmentService.cs`
 - `NexGrades.Domain/Services/EnrollmentInvariants.cs`
 - `NexGrades.Domain/Services/EnrollmentActivity.cs`
