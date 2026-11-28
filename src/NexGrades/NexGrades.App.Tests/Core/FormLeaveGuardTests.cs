@@ -1,4 +1,6 @@
 using System.Reflection;
+using Microsoft.Extensions.Logging.Abstractions;
+using NexGrades.App.Core.YearLock;
 using NexGrades.App.Features.Classes;
 using NexGrades.App.Features.Subjects;
 using NexGrades.App.Tests.TestSupport;
@@ -20,7 +22,8 @@ public class FormLeaveGuardTests
     private static readonly DateTime Now = new(2025, 10, 1);
 
     private sealed class OpenableClassViewModel(LockTestEnvironment env, INavigationService navigation, IContentDialogService dialogs)
-        : ClassViewModel(navigation, env.Snackbar, env.Factory, new ClassService(env.Factory), null!, null!, null!, dialogs)
+        : ClassViewModel(navigation, env.Snackbar, env.Factory, new ClassService(env.Factory), null!, null!, null!, dialogs,
+            new YearLockViewModelFactory(env.Monitor, new FakeUnlockDialog(), env.Snackbar, env.Clock, NullLogger<YearLockViewModel>.Instance))
     {
         public Task OpenAsync(int? classInstanceId) => OnNavigatedToAsync(classInstanceId);
     }

@@ -29,8 +29,10 @@ historic one.
 keeps its historic name, so renaming it is refused. The cohort label of the `ClassGroup` is not changed.
 
 An `Active` instance of a Closed year is still renamable by `ClassService`, so the closed-year lock decides. The
-class page has no year lock bar, so the save reaches `ClosedYearAuditInterceptor`, which throws
-`ClosedYearException` while the year is locked. An unlocked year accepts the rename and writes audit entries. See
+class page shows the shared year lock bar and enables Save only while the class's year (when editing) or the Active
+year (when adding) is writable. Its validity check is separate: Save also needs a valid name. A change of writability
+never clears the typed name. If a save still reaches `ClosedYearAuditInterceptor` and throws `ClosedYearException`,
+the page shows a message and refreshes the lock. An unlocked year accepts the rename and writes audit entries. See
 [Closed-year lock and audit](closed-year-lock-and-audit.md).
 
 A new or changed name is at most 20 characters (`ClassService.MaxNameLength`). This is not a schema limit. A
@@ -79,9 +81,10 @@ classes" adds the `RolledForward` and `Archived` instances of that same year. Ea
 "Rolled forward" or "Archived", in the Status column; an `Active` row has none. The toggle is not persisted and
 resets when the app starts.
 
-Every listed row stays openable, including those of a Closed year. Opening a class of a Closed year does not make
-its page read-only: the class page has no year lock bar, and a rename there is refused by the closed-year lock (see
-[Renaming](#renaming)). Renaming a rolled-forward or archived instance is refused by `ClassService` as before.
+Every listed row stays openable, including those of a Closed year. The class page of a closed year shows the lock
+bar and keeps Save disabled until the year is unlocked. Opening grades, exporting the subject overview and cancelling
+stay available there. Renaming a rolled-forward or archived instance is refused by `ClassService` as before (see
+[Renaming](#renaming)).
 
 The Add button always creates the class in the Active year (`ClassService.CreateClassAsync`), whichever year is
 selected. A new cohort starts in the year being taught now; the selector does not offer a way to create one in

@@ -43,13 +43,16 @@ From `src/NexGrades/`, before handing back, both of these succeed, the same chec
 test you added on purpose to show a production bug, the test run must pass:
 
 ```sh
-export CI=true
-dotnet build NexGrades.slnx -warnaserror --no-incremental
-dotnet test -warnaserror
+export CI=true && dotnet build NexGrades.slnx -warnaserror --no-incremental && dotnet test -warnaserror
 ```
 
-In PowerShell there is no `export`. Set the variable first with `$env:CI = 'true'`; it applies to every later command
-in that session.
+Shell state does not persist between tool calls, so the variable and the commands run in one call. In PowerShell,
+which has no `&&`, use this block instead, also in one call:
+
+```powershell
+$env:CI = 'true'; dotnet build NexGrades.slnx -warnaserror --no-incremental; dotnet test -warnaserror
+```
+
 The build must report `0 Warning(s)` and `0 Error(s)` in the summary (German: `0 Warnung(en)`, `0 Fehler`). Read the
 summary lines, not only the tail of the output.
 
