@@ -37,6 +37,24 @@ of paying for the same mistake again.
 
 ## Entries
 
+### 2026-11-28: PR #260 (issues #259, #256, #251) Orchestrator minors rule, exact CI wording, docs-writer wrap check
+
+- **Cost and friction:** docs-writer (haiku) needed three passes on the orchestrator file. The first pass left step 11
+  and step 13 inconsistent about where follow-ups are linked. A later pass left a short wrapped line and did not cover
+  all the in-scope minors. Two reviewer rounds, sonnet then haiku, had no blockers or majors; the second round gave six
+  more minors, filed as #261. Three docs-writer runs plus the retrospective run, and two reviewer runs; no code roles
+  and no smoke start.
+- **Lessons:**
+  - When a rule is added in one step of the orchestrator file, grep the other steps and the final report line for the
+    same rule in the same pass.
+  - When a rule covers review findings, name which findings are in scope and which are filed as out of scope.
+  - Shell environment state does not persist between tool calls, so put an exported variable and the commands that use
+    it in one call (tracked in #261).
+- **Repeat check:** the minors-without-follow-up lesson repeats PR #250 (two minors left as they were) and PR #255
+  (minors left without a follow-up, filed by the lead as #256), so it goes to the lead under the Escalation rule; this
+  PR is the fix. The rule-in-one-step lesson is related to PR #211 (a new rule checked against the later steps), but it
+  is not the same lesson. The short-wrapped-line miss repeats PR #229 and PR #246. The shell-state lesson is new.
+
 ### 2026-11-25: PR #257 (issues #179, #180, #181, #182) Selected DataGrid rows readable in dark mode
 
 - **Cost and friction:** one fix round. The first diagnosis said only the selected state was wrong, and it was not
