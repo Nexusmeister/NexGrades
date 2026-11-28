@@ -1,13 +1,18 @@
 using System.Collections.ObjectModel;
+using System.Data.Common;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using NexGrades.App.Core;
+using NexGrades.App.Features.Classes;
 using NexGrades.App.Localization;
 using NexGrades.Data;
 using NexGrades.Data.Entities;
+using NexGrades.Domain.Services;
 using Wpf.Ui;
 using Wpf.Ui.Controls;
+using Wpf.Ui.Extensions;
 
 namespace NexGrades.App.Features.Students;
 
@@ -16,11 +21,17 @@ namespace NexGrades.App.Features.Students;
 /// </summary>
 /// <param name="navigator">Opens the student form and hands it the id of the student to edit.</param>
 /// <param name="dbContextFactory">Creates the short-lived context used to load the students.</param>
-/// <param name="snackbarService">Reports when no student is selected for editing.</param>
+/// <param name="snackbarService">Reports when no student is selected for editing, or the class check fails.</param>
+/// <param name="classService">Tells whether the active year has a class to add a student to.</param>
+/// <param name="contentDialogService">Shows the dialog that offers to create a class first.</param>
+/// <param name="logger">Records a failed class check, without record content.</param>
 public partial class StudentsOverviewViewModel(
     PageNavigator navigator,
     IDbContextFactory<AppDbContext> dbContextFactory,
-    ISnackbarService snackbarService) : ViewModel
+    ISnackbarService snackbarService,
+    ClassService classService,
+    IContentDialogService contentDialogService,
+    ILogger<StudentsOverviewViewModel> logger) : ViewModel
 {
     /// <summary>
     /// True once the first load has finished, successfully or not, so the page shows its empty-state text only
@@ -48,10 +59,54 @@ public partial class StudentsOverviewViewModel(
     }
 
     [RelayCommand]
-    private void OnAddStudent()
+    private async Task AddStudentAsync(CancellationToken cancellationToken = default)
     {
-        navigator.NavigateWithHierarchy<StudentPage>();
+        // A student needs a class in the active year, so without one the form would be a dead end.
+        bool hasClass;
+        try
+        {
+            hasClass = await classService.HasActiveClassInActiveYearAsync(cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+        catch (Exception ex) when (ex is DbException or InvalidOperationException)
+        {
+            LogAddCheckFailed(ex);
+            snackbarService.Show(TextResources.Text("Common_Error"), TextResources.Text("Students_Overview_AddCheck_Failed"), ControlAppearance.Caution, new SymbolIcon(SymbolRegular.ErrorCircle24), TimeSpan.FromSeconds(5));
+            return;
+        }
+
+        if (hasClass)
+        {
+            navigator.NavigateWithHierarchy<StudentPage>();
+            return;
+        }
+
+        if (await ConfirmCreateClassAsync(cancellationToken))
+        {
+            navigator.NavigateWithHierarchy<ClassPage>();
+        }
     }
+
+    private async Task<bool> ConfirmCreateClassAsync(CancellationToken cancellationToken)
+    {
+        var result = await contentDialogService.ShowSimpleDialogAsync(
+            new SimpleContentDialogCreateOptions
+            {
+                Title = TextResources.Text("Students_Overview_NoClass_Title"),
+                Content = TextResources.Text("Students_Overview_NoClass_Message"),
+                PrimaryButtonText = TextResources.Text("Classes_Overview_Add"),
+                CloseButtonText = TextResources.Text("Common_Cancel"),
+            },
+            cancellationToken);
+
+        return result == ContentDialogResult.Primary;
+    }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Checking for an active class before adding a student failed; the student page was not opened.")]
+    private partial void LogAddCheckFailed(Exception exception);
 
     [RelayCommand]
     private async Task LoadStudentsAsync(CancellationToken cancellationToken = default)

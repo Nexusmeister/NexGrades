@@ -23,6 +23,25 @@ public sealed class ClassService(IDbContextFactory<AppDbContext> contextFactory)
     public const int MaxNameLength = 20;
 
     /// <summary>
+    /// Tells whether the Active school year has at least one Active class. A student can only be enrolled into such
+    /// a class, so the students overview checks this before it opens the add-student form.
+    /// </summary>
+    /// <remarks>
+    /// The student form and the student service use the same predicate (Active class in the Active year) to decide
+    /// which classes a student can join.
+    /// </remarks>
+    public async Task<bool> HasActiveClassInActiveYearAsync(CancellationToken cancellationToken = default)
+    {
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+
+        return await db.ClassInstances
+            .AsNoTracking()
+            .AnyAsync(
+                ci => ci.SchoolYear.Status == SchoolYearStatus.Active && ci.Status == ClassInstanceStatus.Active,
+                cancellationToken);
+    }
+
+    /// <summary>
     /// Creates a <see cref="ClassGroup"/> and its first <see cref="ClassInstance"/> in the Active school year,
     /// both named <paramref name="name"/>, in one transaction. A new class is its own cohort, as opposed to one
     /// rolled forward from a prior year.

@@ -375,4 +375,65 @@ public class ClassServiceTests
 
         Assert.Equal("Test 5C", (await LoadInstanceAsync(env, id)).Name);
     }
+
+    // ---------- HasActiveClassInActiveYearAsync ----------
+
+    [Fact]
+    public async Task HasActiveClassInActiveYearAsync_ReturnsTrue_WhenActiveYearHasActiveClass()
+    {
+        using var env = new Env();
+        await SeedClassAsync(env);
+
+        Assert.True(await env.Service.HasActiveClassInActiveYearAsync());
+    }
+
+    [Fact]
+    public async Task HasActiveClassInActiveYearAsync_ReturnsFalse_WhenNoClassExists()
+    {
+        using var env = new Env();
+        await SeedYearAsync(env, SchoolYearStatus.Active);
+
+        Assert.False(await env.Service.HasActiveClassInActiveYearAsync());
+    }
+
+    [Fact]
+    public async Task HasActiveClassInActiveYearAsync_ReturnsFalse_WhenOnlyPlannedYearHasClass()
+    {
+        using var env = new Env();
+        await SeedYearAsync(env, SchoolYearStatus.Active, 2025);
+        await SeedClassAsync(env, SchoolYearStatus.Planned);
+
+        Assert.False(await env.Service.HasActiveClassInActiveYearAsync());
+    }
+
+    [Theory]
+    [InlineData(ClassInstanceStatus.Archived)]
+    [InlineData(ClassInstanceStatus.RolledForward)]
+    public async Task HasActiveClassInActiveYearAsync_ReturnsFalse_WhenActiveYearClassIsNotActive(ClassInstanceStatus classStatus)
+    {
+        using var env = new Env();
+        await SeedClassAsync(env, classStatus: classStatus);
+
+        Assert.False(await env.Service.HasActiveClassInActiveYearAsync());
+    }
+
+    [Fact]
+    public async Task HasActiveClassInActiveYearAsync_ReturnsFalse_WhenOnlyClosedYearHasActiveClass()
+    {
+        using var env = new Env();
+        await SeedYearAsync(env, SchoolYearStatus.Active, 2026);
+        await SeedClassAsync(env, SchoolYearStatus.Closed);
+
+        Assert.False(await env.Service.HasActiveClassInActiveYearAsync());
+    }
+
+    [Fact]
+    public async Task HasActiveClassInActiveYearAsync_ReturnsFalse_WhenNoActiveYearExists()
+    {
+        using var env = new Env();
+        await SeedClassAsync(env, SchoolYearStatus.Closed);
+        await SeedYearAsync(env, SchoolYearStatus.Planned, 2027);
+
+        Assert.False(await env.Service.HasActiveClassInActiveYearAsync());
+    }
 }
