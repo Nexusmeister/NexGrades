@@ -43,11 +43,13 @@ From `src/NexGrades/`, before handing back, both of these succeed, the same chec
 test you added on purpose to show a production bug, the test run must pass:
 
 ```sh
-CI=true dotnet build NexGrades.slnx -warnaserror --no-incremental
+export CI=true
+dotnet build NexGrades.slnx -warnaserror --no-incremental
 dotnet test -warnaserror
 ```
 
-In PowerShell, set the variable first: `$env:CI = 'true'; dotnet build NexGrades.slnx -warnaserror --no-incremental`.
+In PowerShell there is no `export`. Set the variable first with `$env:CI = 'true'`; it applies to every later command
+in that session.
 The build must report `0 Warning(s)` and `0 Error(s)` in the summary (German: `0 Warnung(en)`, `0 Fehler`). Read the
 summary lines, not only the tail of the output.
 
