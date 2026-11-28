@@ -249,7 +249,7 @@ All keys are defined in `Styles.xaml`.
 | `Ng.EmptyState` | `ContentControl` | A secondary `Body` message | Not a tab stop |
 | `Ng.EmptyState.WhenNoItems` | `ContentControl` | Shows the message while the collection in `Tag` is empty | Extends `Ng.EmptyState`. Used on the grade sheet, which has no loaded flag. |
 | `Ng.EmptyState.WhenNoItemsAfterLoad` | `ContentControl` | Shows the message while the collection in `Tag` is empty and `ViewModel.HasLoaded` is true | Extends `Ng.EmptyState`. Used on the Classes, Students and Subjects overviews. |
-| `Ng.DataGrid` | `ui:DataGrid` | Read-only, single row selection, 32 row height, no add, delete or row resizing (columns can still be resized). Its `RowStyle` is `Ng.DataGridRow`, which uses WPF-UI's row look (see [Semantic colours](#semantic-colours)). | Overview grids and the grade sheet extend it |
+| `Ng.DataGrid` | `ui:DataGrid` | Read-only, single row selection (the grade sheet overrides the selection unit to `Cell`, see [Semantic colours](#semantic-colours)), 32 row height, no add, delete or row resizing (columns can still be resized). Its `RowStyle` is `Ng.DataGridRow`, which uses WPF-UI's row look (see [Semantic colours](#semantic-colours)). | Overview grids and the grade sheet extend it |
 | `Ng.DataGridText` | `TextBlock` (element style) | Horizontal margin `Ng.Margin.CellText`, vertically centred | For every `DataGridTextColumn`; the library margin otherwise makes rows taller than 32 |
 | `Ng.DataGridText.Numeric` | `TextBlock` (element style) | Extends `Ng.DataGridText`; right aligned, with tabular figures | For numeric columns |
 | `Ng.Surface.Item` | `Border` | A bordered item surface with 16 padding and a corner radius of 4 | Used by a school year row |
