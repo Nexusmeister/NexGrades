@@ -34,10 +34,9 @@ does, never what you assume it does.
   the directory you state.
 - Don't document planned features as if they existed. If something is planned, say so.
 - Wrap Markdown prose, XML doc comments and comments in config files (`.props`, `.yml`, `.csproj`) at about 120
-  characters. 120 is a hard ceiling for every line the writer adds or changes, and the width for new paragraphs.
-  An edited paragraph keeps its own wrap width if that width is at most 120; otherwise it is re-wrapped to 120.
-  Pre-existing long lines in paragraphs the writer does not touch are left alone. Keep the file's indentation for
-  continuation lines.
+  characters. 120 is a hard ceiling for every line you add or change, and the width for new paragraphs. An edited
+  paragraph keeps its own wrap width if that width is at most 120; otherwise it is re-wrapped to 120. Pre-existing
+  long lines in paragraphs you do not touch are left alone. Keep the file's indentation for continuation lines.
 - Before handing back, run Grep with the regex `^.{121,}$` on each changed file (it finds lines over 120
   characters). It also finds pre-existing long lines, so judge which hits you added or changed, and re-wrap those.
   Keep an edited paragraph evenly wrapped, without a short line in the middle.

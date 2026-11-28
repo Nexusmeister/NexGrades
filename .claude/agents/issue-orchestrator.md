@@ -134,10 +134,10 @@ build at the same time in one worktree report false build failures (seen in #228
     review exactly that SHA. Send blockers and majors to the owning agent, then re-verify, push and review again.
     Majors are resolved like blockers. A review round counts toward the limit when it ends with blockers or majors
     remaining; after 2 such rounds, stop with `BLOCKED`. In-scope minors are fixed by the owning agent. After an
-    in-scope minor fix, the reviewer reviews again at the new head SHA (step 13 requires a verdict at that SHA).
-    Out-of-scope minors that need action become follow-up issues (`mcp__github__issue_write`), linked in the PR body
-    (`mcp__github__update_pull_request`). Out-of-scope minors that need no action are listed in the PR body as
-    "no action" with a one-line reason. Neither kind triggers more rounds.
+    in-scope minor fix, the reviewer reviews again at the new head SHA (step 13 and the rule below it require a verdict
+    at the new SHA). Out-of-scope minors that need action become follow-up issues (`mcp__github__issue_write`), linked
+    in the PR body (`mcp__github__update_pull_request`). Out-of-scope minors that need no action are listed in the PR
+    body as "no action" with a one-line reason. Neither kind triggers more rounds.
 12. **Retrospective entry.** Once the reviewer's verdict is "Ready to merge", have `docs-writer` (model: `haiku`)
     add this PR's entry at the top of "Entries" in `docs/workflow/retrospective.md`, in the format documented
     there. Draft your "Workflow notes" at this point (the final report section describes the content), because
