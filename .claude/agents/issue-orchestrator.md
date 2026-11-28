@@ -83,15 +83,17 @@ build at the same time in one worktree report false build failures (seen in #228
    (seen in #202 and #232). Skip `docs-writer` when
    there is no user-visible change and no change to a command, convention or the domain model.
 6. **Verify yourself** in the worktree, from `src/NexGrades/`, before the first push. Run the CI-equivalent checks
-   (the same as `verify-and-merge` item 5) in Git Bash:
+   (the same checks as `verify-and-merge` item 5, with the build also run with `--no-incremental`) in Git Bash:
 
    ```sh
-   CI=true dotnet build NexGrades.slnx -warnaserror --no-incremental
+   export CI=true
+   dotnet build NexGrades.slnx -warnaserror --no-incremental
    dotnet test -warnaserror
    dotnet format NexGrades.slnx --verify-no-changes
    ```
 
-   In PowerShell, set the variable first, because PowerShell has no inline `CI=true` prefix:
+   In PowerShell there is no `export`. Set the variable first with `$env:CI = 'true'`; it applies to every later
+   command in that session:
 
    ```powershell
    $env:CI = 'true'; dotnet build NexGrades.slnx -warnaserror --no-incremental
@@ -136,10 +138,11 @@ build at the same time in one worktree report false build failures (seen in #228
 11. **Review: `reviewer`.** Review the PR head SHA with `git diff origin/<base>...<sha>`, and tell the
     reviewer to review exactly that SHA. Send blockers and majors to the owning agent, then re-verify,
     push and review again. Majors are resolved like blockers. A review round counts toward the limit when
-    it ends with blockers or majors remaining; after 2 such rounds, stop with `BLOCKED`. Minor or
-    non-blocking findings that are out of scope become follow-up issues (`mcp__github__issue_write`),
-    linked in the PR body (`mcp__github__update_pull_request`) or in a PR comment
-    (`mcp__github__add_issue_comment`); they don't trigger more rounds.
+    it ends with blockers or majors remaining; after 2 such rounds, stop with `BLOCKED`. Minor or non-blocking
+    findings that are out of scope become follow-up issues (`mcp__github__issue_write`), linked in the PR body
+    (`mcp__github__update_pull_request`). The other minor or non-blocking findings are listed in the PR body as
+    "no action" with a one-line reason.
+    Neither kind triggers more rounds.
 12. **Retrospective entry.** Once the reviewer's verdict is "Ready to merge", have `docs-writer` (model: `haiku`)
     add this PR's entry at the top of "Entries" in `docs/workflow/retrospective.md`, in the format documented
     there. Draft your "Workflow notes" at this point (the final report section describes the content), because
@@ -152,7 +155,9 @@ build at the same time in one worktree report false build failures (seen in #228
 13. **Stop at merge-ready:** CI is green on the head SHA (the one after the entry commit), the smoke start passed
     at that SHA or at the last commit that changed more than `docs/workflow/retrospective.md` (App-touching PRs),
     and the latest reviewer verdict, at that SHA or at an earlier one allowed by
-    the rule below, has no finding of severity blocker or major and says "Ready to merge". Do not merge.
+    the rule below, has no finding of severity blocker or major and says "Ready to merge". Every minor or
+    non-blocking finding is either a follow-up issue whose number is linked in the PR body, or is listed in the PR
+    body as "no action" with a one-line reason. Do not merge.
     Once CI is green at the head SHA, send the final report right away;
     no background work may still be running at that point (don't start waits you won't need).
 
@@ -206,7 +211,7 @@ Send exactly one report, written once, as the very last action of the run. At mo
 - reviewer verdict, the model used and the SHA it reviewed (the head SHA is later when only the retrospective
   entry was added after it)
 - that the retrospective entry is in the PR
-- follow-up issues filed
+- follow-up issues: the issue number for each minor finding, or "none: the reviewer reported no minors"
 - manual checks still needed
 - worktree path
 
