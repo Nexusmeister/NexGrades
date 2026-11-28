@@ -64,7 +64,6 @@
   <data name="Students_Overview_NoSelection_Message" xml:space="preserve"><value>Wählen Sie eine Schülerin / einen Schüler zum Bearbeiten aus.</value></data>
   <data name="Students_Overview_NoClass_Title" xml:space="preserve"><value>Noch keine Klasse vorhanden</value></data>
   <data name="Students_Overview_NoClass_Message" xml:space="preserve"><value>Im aktiven Schuljahr gibt es noch keine Klasse. Legen Sie zuerst eine Klasse an und fügen Sie dann Schülerinnen und Schüler hinzu.</value></data>
-  <data name="Students_Overview_NoClass_CreateClass" xml:space="preserve"><value>Klasse anlegen</value></data>
   <data name="Students_Overview_AddCheck_Failed" xml:space="preserve"><value>Es konnte nicht geprüft werden, ob eine Klasse vorhanden ist. Bitte versuchen Sie es erneut.</value></data>
   <data name="Students_ExportDialog_Dates_Required" xml:space="preserve"><value>Geben Sie ein Startdatum und ein Enddatum ein.</value></data>
   <data name="Students_ExportDialog_End_TooFar" xml:space="preserve"><value>Das Enddatum liegt zu weit in der Zukunft.</value></data>

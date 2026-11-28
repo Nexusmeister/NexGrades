@@ -97,7 +97,7 @@ public partial class StudentsOverviewViewModel(
             {
                 Title = TextResources.Text("Students_Overview_NoClass_Title"),
                 Content = TextResources.Text("Students_Overview_NoClass_Message"),
-                PrimaryButtonText = TextResources.Text("Students_Overview_NoClass_CreateClass"),
+                PrimaryButtonText = TextResources.Text("Classes_Overview_Add"),
                 CloseButtonText = TextResources.Text("Common_Cancel"),
             },
             cancellationToken);
