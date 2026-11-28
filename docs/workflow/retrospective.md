@@ -37,6 +37,21 @@ of paying for the same mistake again.
 
 ## Entries
 
+### 2026-11-28: PR #264 (issue #242) Harden superseded-load tests in the Classes overview
+
+- **Cost and friction:** none. No CI fix round and no denied actions. One review round (reviewer, sonnet) gave no
+  blockers or majors and three minors, all listed as no action. No review finding was one the tester should have
+  caught. The tester noted that the production catch logs a superseded failure unconditionally, so a test cannot
+  assert that no log line is written; the new test asserts `HasLoaded` and the list instead. Three role-agent runs:
+  tester (sonnet), reviewer (sonnet) and docs-writer (haiku). No architect, csharp-coder or ui-designer run. The
+  smoke start does not apply, because the change is test-only.
+- **Lessons:**
+  - When production code logs a path unconditionally, assert the observable state (here `HasLoaded` and the list)
+    instead of the absence of a log line.
+  - Run the mutation check before the report: inverting the version check must fail the new test. The tester did this.
+- **Repeat check:** the mutation-check lesson of PR #238 was followed here, so it is not repeated. The log-assertion
+  lesson is new.
+
 ### 2026-11-28: PR #262 (issue #184) Warn on Add student when no active class exists
 
 - **Cost and friction:** one fix round from the lead, and no CI fix round and no retries. The lead sent the PR back
