@@ -37,6 +37,22 @@ of paying for the same mistake again.
 
 ## Entries
 
+### 2026-11-28: PR #263 (issues #258, #253) Docs minors: grade sheet cell selection and unguarded YearLock.ShowAsync
+
+- **Cost and friction:** no CI fix rounds. Two haiku review passes, neither with blockers or majors. Pass 1 found three
+  in-scope wording minors (the Ng.DataGrid table row should mention the grade sheet's Cell selection, the `ShowAsync`
+  "shared state" mechanism was imprecise, the transient-view-model premise was unstated), fixed in one docs-writer run.
+  The docs-writer's first wording of the `ShowAsync` mechanism was inexact and should have been checked against
+  `YearLockViewModel` and `SchoolYearLockMonitor`. Pass 2 found two minors recorded as no action: the Ng.DataGrid row
+  still says "Read-only" although the grade sheet sets `IsReadOnly` false (pre-existing wording, the page text already
+  says the sheet is editable), and "once" in the `OnNavigatedToAsync` clause rests on the framework's call pattern.
+  About 5 agent runs, all haiku.
+- **Lessons:**
+  - When documenting why an unguarded await is safe, have the docs-writer check the mechanism in the code, not only
+    the call site.
+  - An exemption clause should state the premise it depends on.
+- **Repeat check:** none.
+
 ### 2026-11-28: PR #262 (issue #184) Warn on Add student when no active class exists
 
 - **Cost and friction:** one fix round from the lead, and no CI fix round and no retries. The lead sent the PR back
