@@ -150,24 +150,15 @@
         </Style.Triggers>
     </Style>
 
-    <Style x:Key="Ng.DataGridRow" TargetType="DataGridRow" BasedOn="{StaticResource {x:Type DataGridRow}}">
+    <!-- Based on the WPF-UI row style, not the plain WPF DataGridRow style. WPF-UI only defines its row style as the keyed
+         DefaultDataGridRowStyle (transparent background, themed hover and selected fills), and a RowStyle on the grid
+         replaces it. The plain WPF style would paint rows white with light text in dark mode. Only the row margin is
+         ours: WPF-UI adds 2 px above and below, which would make rows taller than Ng.Size.RowHeight. -->
+    <Style x:Key="Ng.DataGridRow" TargetType="DataGridRow" BasedOn="{StaticResource DefaultDataGridRowStyle}">
         <Setter Property="Margin" Value="0" />
-        <!-- A selected row looks the same focused or not; the system selection colours would turn white in dark mode. -->
-        <Style.Triggers>
-            <Trigger Property="IsSelected" Value="True">
-                <Setter Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}" />
-                <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
-            </Trigger>
-        </Style.Triggers>
     </Style>
 
     <Style x:Key="Ng.DataGrid" TargetType="ui:DataGrid" BasedOn="{StaticResource {x:Type ui:DataGrid}}">
-        <Style.Resources>
-            <SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}" Color="{DynamicResource ControlFillColorSecondary}" />
-            <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightBrushKey}" Color="{DynamicResource ControlFillColorSecondary}" />
-            <SolidColorBrush x:Key="{x:Static SystemColors.HighlightTextBrushKey}" Color="{DynamicResource TextFillColorPrimary}" />
-            <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightTextBrushKey}" Color="{DynamicResource TextFillColorPrimary}" />
-        </Style.Resources>
         <Setter Property="AutoGenerateColumns" Value="False" />
         <Setter Property="IsReadOnly" Value="True" />
         <Setter Property="SelectionMode" Value="Single" />
