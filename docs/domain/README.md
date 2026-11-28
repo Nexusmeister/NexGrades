@@ -34,7 +34,9 @@ column.
 - **Student**: a person; not year-scoped. See [Students and enrollment](students-and-enrollment.md).
 - **Enrollment**: a student's membership of a class instance, with `JoinedOn` and `LeftOn`. See [Students and enrollment](students-and-enrollment.md).
 - **Subject**: a catalogue entry (for example "Mathematik"); not year-scoped. See [Subjects, buckets and participation](subjects-buckets-and-participation.md).
-- **BucketTemplate**: a subject's default bucket layout, copied into each new subject instance. See [Subjects, buckets and participation](subjects-buckets-and-participation.md).
+- **BucketTemplate**: one row of a subject's bucket layout. Its active templates are copied into each new
+  subject instance; an archived one is kept, not copied, and can be restored. See
+  [Subjects, buckets and participation](subjects-buckets-and-participation.md).
 - **SubjectInstance**: a subject taught to one class instance in one year. See [Subjects, buckets and participation](subjects-buckets-and-participation.md).
 - **GradeBucket**: a weighted group of grades in a subject instance, copied from the templates. See [Subjects, buckets and participation](subjects-buckets-and-participation.md).
 - **Assessment**: one graded occasion in a bucket and one column of the grade sheet. See [Grades, assessments and averages](grades-assessments-and-averages.md).
@@ -56,7 +58,8 @@ short-lived context per method.
 - `ClassService`: creating and renaming classes.
 - `StudentService`: creating and renaming students, enrolling them on creation.
 - `EnrollmentService`: enrolling a student, with the one-enrollment-per-year rule.
-- `SubjectService`: adding subjects to the catalogue and editing their name and short code.
+- `SubjectService`: adding subjects to the catalogue, and editing their name, short code and bucket layout
+  (the templates, including archiving and restoring them).
 - `GradeService`: recording, changing, voiding and restoring grades; final grade overrides.
 - `AssessmentService`: creating, editing, voiding and restoring assessments.
 - `GradeSheetService`: the grade sheet of a subject instance and the grades of one student in one year.

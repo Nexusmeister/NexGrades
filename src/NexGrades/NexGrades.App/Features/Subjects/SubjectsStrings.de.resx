@@ -23,4 +23,22 @@
   <data name="Subjects_DetailPage_ShortCode_TooLong_Format" xml:space="preserve"><value>Das Kürzel darf höchstens {0} Zeichen lang sein.</value><comment>{0} is the maximum number of characters.</comment></data>
   <data name="Subjects_DetailPage_Save_Failed_Format" xml:space="preserve"><value>Das Fach konnte nicht gespeichert werden. Geben Sie einen Namen mit bis zu {0} Zeichen und ein Kürzel mit bis zu {1} Zeichen ein.</value><comment>{0} is the maximum length of the subject name; {1} is the maximum length of the short code.</comment></data>
   <data name="Subjects_DetailPage_Saved" xml:space="preserve"><value>Das Fach wurde gespeichert.</value></data>
+  <data name="Subjects_DetailPage_Templates_Header" xml:space="preserve"><value>Bewertungsbereiche</value></data>
+  <data name="Subjects_DetailPage_Templates_Intro" xml:space="preserve"><value>Noten werden je Bewertungsbereich mit diesen Gewichtungen gemittelt. Änderungen gelten für Klassen, denen dieses Fach ab jetzt zugeordnet wird. Klassen, die das Fach schon haben, behalten ihre Bewertungsbereiche.</value></data>
+  <data name="Subjects_DetailPage_Templates_DefaultName" xml:space="preserve"><value>Noten</value></data>
+  <data name="Subjects_DetailPage_Templates_Name_Header" xml:space="preserve"><value>Bezeichnung</value></data>
+  <data name="Subjects_DetailPage_Templates_Weight_Header" xml:space="preserve"><value>Gewichtung (%)</value></data>
+  <data name="Subjects_DetailPage_Templates_Add" xml:space="preserve"><value>Bewertungsbereich hinzufügen</value></data>
+  <data name="Subjects_DetailPage_Templates_MoveUp_Tooltip" xml:space="preserve"><value>Nach oben verschieben</value></data>
+  <data name="Subjects_DetailPage_Templates_MoveDown_Tooltip" xml:space="preserve"><value>Nach unten verschieben</value></data>
+  <data name="Subjects_DetailPage_Templates_Archive_Tooltip" xml:space="preserve"><value>Bewertungsbereich archivieren</value></data>
+  <data name="Subjects_DetailPage_Templates_Archived_Header" xml:space="preserve"><value>Archivierte Bewertungsbereiche</value></data>
+  <data name="Subjects_DetailPage_Templates_Restore" xml:space="preserve"><value>Wiederherstellen</value></data>
+  <data name="Subjects_DetailPage_Templates_Restore_Tooltip" xml:space="preserve"><value>Bewertungsbereich wiederherstellen</value></data>
+  <data name="Subjects_DetailPage_Templates_Total_Format" xml:space="preserve"><value>Summe: {0} %</value><comment>{0} is the sum of the weights of the active grade categories, in percent.</comment></data>
+  <data name="Subjects_DetailPage_Templates_NoActive" xml:space="preserve"><value>Mindestens ein Bewertungsbereich muss erhalten bleiben.</value></data>
+  <data name="Subjects_DetailPage_Templates_NameEmpty_Format" xml:space="preserve"><value>Geben Sie eine Bezeichnung für Bewertungsbereich {0} ein.</value><comment>{0} is the row number of the grade category.</comment></data>
+  <data name="Subjects_DetailPage_Templates_NameTooLong_Format" xml:space="preserve"><value>Die Bezeichnung von Bewertungsbereich {0} darf höchstens {1} Zeichen lang sein.</value><comment>{0} is the row number of the grade category; {1} is the maximum number of characters.</comment></data>
+  <data name="Subjects_DetailPage_Templates_WeightInvalid_Format" xml:space="preserve"><value>Geben Sie die Gewichtung von Bewertungsbereich {0} als ganze Zahl von {1} bis {2} ein.</value><comment>{0} is the row number of the grade category; {1} is the smallest weight and {2} the largest weight, in percent.</comment></data>
+  <data name="Subjects_DetailPage_Templates_TotalNotHundred_Format" xml:space="preserve"><value>Die Gewichtungen ergeben zusammen {0} %. Sie müssen genau {1} % ergeben.</value><comment>{0} is the sum of the weights of the active grade categories; {1} is the required total, in percent.</comment></data>
 </root>

@@ -133,8 +133,16 @@ proposal, and notes. The English column is quoted from the code where it exists.
 |---|---|---|
 | grade | Note | Culture-neutral tokens "1+", "2-" stay as they are. |
 | grade sheet | Notenübersicht | The screen with one row per student and one column per assessment. |
-| grade bucket, grade category | Bewertungsbereich | Alternative: "Leistungsbereich" (choice 4). The English UI will use "grade category" (choice 4). |
+| grade bucket, grade category | Bewertungsbereich | Alternative: "Leistungsbereich" (choice 4). The English UI uses "grade category" (choice 4). |
 | weight | Gewichtung | For example "Gewichtung 40 %". |
+| weight (%) (column header) | Gewichtung (%) | Column header of the grade categories on the subject page. English: "Weight (%)". |
+| total of the weights | Summe: {0} % | One format string with the sum of the active weights. English: "Total: {0}%". |
+| add grade category | Bewertungsbereich hinzufügen | Button on the subject page. Adds a row to the end of the active list. |
+| archive grade category | Bewertungsbereich archivieren | Button on an active row. The category is kept, not deleted, and can be restored. |
+| restore grade category | Bewertungsbereich wiederherstellen | Button on an archived row. The category goes to the end of the active list. |
+| archived grade categories | Archivierte Bewertungsbereiche | Section heading on the subject page. |
+| move up | Nach oben verschieben | Tooltip of the up arrow on an active row. |
+| move down | Nach unten verschieben | Tooltip of the down arrow on an active row. |
 | average | Durchschnitt | Shown with a decimal comma: "2,3". An empty bucket shows no average. |
 | proposal | Vorschlag | The proposed final grade, derived from the average. Column header today: "Proposal". |
 | final grade | Zeugnisnote | Alternative: "Endnote" (choice 2). Column header today: "Final grade". |

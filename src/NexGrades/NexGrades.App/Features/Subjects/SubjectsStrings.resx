@@ -23,4 +23,22 @@
   <data name="Subjects_DetailPage_ShortCode_TooLong_Format" xml:space="preserve"><value>The short code can be at most {0} characters.</value><comment>{0} is the maximum number of characters.</comment></data>
   <data name="Subjects_DetailPage_Save_Failed_Format" xml:space="preserve"><value>The subject could not be saved. Enter a name of up to {0} characters and a short code of up to {1} characters.</value><comment>{0} is the maximum length of the subject name; {1} is the maximum length of the short code.</comment></data>
   <data name="Subjects_DetailPage_Saved" xml:space="preserve"><value>Subject has been saved.</value></data>
+  <data name="Subjects_DetailPage_Templates_Header" xml:space="preserve"><value>Grade categories</value></data>
+  <data name="Subjects_DetailPage_Templates_Intro" xml:space="preserve"><value>Grades are averaged per category with these weights. Changes apply to classes that get this subject from now on. Classes that already have it keep their categories.</value></data>
+  <data name="Subjects_DetailPage_Templates_DefaultName" xml:space="preserve"><value>Grades</value></data>
+  <data name="Subjects_DetailPage_Templates_Name_Header" xml:space="preserve"><value>Category name</value></data>
+  <data name="Subjects_DetailPage_Templates_Weight_Header" xml:space="preserve"><value>Weight (%)</value></data>
+  <data name="Subjects_DetailPage_Templates_Add" xml:space="preserve"><value>Add grade category</value></data>
+  <data name="Subjects_DetailPage_Templates_MoveUp_Tooltip" xml:space="preserve"><value>Move up</value></data>
+  <data name="Subjects_DetailPage_Templates_MoveDown_Tooltip" xml:space="preserve"><value>Move down</value></data>
+  <data name="Subjects_DetailPage_Templates_Archive_Tooltip" xml:space="preserve"><value>Archive grade category</value></data>
+  <data name="Subjects_DetailPage_Templates_Archived_Header" xml:space="preserve"><value>Archived grade categories</value></data>
+  <data name="Subjects_DetailPage_Templates_Restore" xml:space="preserve"><value>Restore</value></data>
+  <data name="Subjects_DetailPage_Templates_Restore_Tooltip" xml:space="preserve"><value>Restore grade category</value></data>
+  <data name="Subjects_DetailPage_Templates_Total_Format" xml:space="preserve"><value>Total: {0}%</value><comment>{0} is the sum of the weights of the active grade categories, in percent.</comment></data>
+  <data name="Subjects_DetailPage_Templates_NoActive" xml:space="preserve"><value>Keep at least one grade category.</value></data>
+  <data name="Subjects_DetailPage_Templates_NameEmpty_Format" xml:space="preserve"><value>Enter a name for grade category {0}.</value><comment>{0} is the row number of the grade category.</comment></data>
+  <data name="Subjects_DetailPage_Templates_NameTooLong_Format" xml:space="preserve"><value>The name of grade category {0} can be at most {1} characters.</value><comment>{0} is the row number of the grade category; {1} is the maximum number of characters.</comment></data>
+  <data name="Subjects_DetailPage_Templates_WeightInvalid_Format" xml:space="preserve"><value>Enter the weight of grade category {0} as a whole number from {1} to {2}.</value><comment>{0} is the row number of the grade category; {1} is the smallest weight and {2} the largest weight, in percent.</comment></data>
+  <data name="Subjects_DetailPage_Templates_TotalNotHundred_Format" xml:space="preserve"><value>The weights add up to {0}%. They must add up to exactly {1}%.</value><comment>{0} is the sum of the weights of the active grade categories; {1} is the required total, in percent.</comment></data>
 </root>

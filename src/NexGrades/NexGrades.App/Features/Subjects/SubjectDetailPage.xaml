@@ -46,6 +46,7 @@
         </WrapPanel>
 
         <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
+            <StackPanel>
             <ds:FormPanel Style="{StaticResource Ng.FormPanel}">
                 <HeaderedContentControl Header="{loc:Text Subjects_DetailPage_Name_Header}"
                                         Style="{StaticResource Ng.FormField}">
@@ -66,6 +67,134 @@
                                 Text="{Binding ViewModel.ShortCode, UpdateSourceTrigger=PropertyChanged}" />
                 </HeaderedContentControl>
             </ds:FormPanel>
+
+            <HeaderedContentControl Header="{loc:Text Subjects_DetailPage_Templates_Header}"
+                                    Style="{StaticResource Ng.Section}">
+                <ds:FormPanel Style="{StaticResource Ng.FormPanel}">
+                    <ui:TextBlock Text="{loc:Text Subjects_DetailPage_Templates_Intro}"
+                                  FontTypography="Caption"
+                                  Appearance="Secondary"
+                                  TextWrapping="Wrap"
+                                  Margin="{StaticResource Ng.Margin.Related}" />
+
+                    <Grid Margin="{StaticResource Ng.Margin.Tight}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <ui:TextBlock Grid.Column="0"
+                                      FontTypography="BodyStrong"
+                                      Text="{loc:Text Subjects_DetailPage_Templates_Name_Header}" />
+                        <ui:TextBlock Grid.Column="1"
+                                      FontTypography="BodyStrong"
+                                      Width="96"
+                                      Margin="{StaticResource Ng.Margin.InlineGap}"
+                                      Text="{loc:Text Subjects_DetailPage_Templates_Weight_Header}" />
+                        <Border Grid.Column="2" Width="144" />
+                    </Grid>
+
+                    <ItemsControl ItemsSource="{Binding ViewModel.Templates}"
+                                  KeyboardNavigation.TabNavigation="Continue">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Grid Margin="{StaticResource Ng.Margin.Related}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <ui:TextBox Grid.Column="0"
+                                                Margin="{StaticResource Ng.Margin.InlineGap}"
+                                                AutomationProperties.Name="{loc:Text Subjects_DetailPage_Templates_Name_Header}"
+                                                MaxLength="{Binding DataContext.ViewModel.MaxTemplateNameLength, RelativeSource={RelativeSource AncestorType=Page}, Mode=OneTime}"
+                                                Text="{Binding Name, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                    <StackPanel Grid.Column="1"
+                                                Orientation="Horizontal"
+                                                Margin="{StaticResource Ng.Margin.InlineGap}">
+                                        <ui:TextBox Width="64"
+                                                    MaxLength="3"
+                                                    AutomationProperties.Name="{loc:Text Subjects_DetailPage_Templates_Weight_Header}"
+                                                    Text="{Binding WeightText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                        <ui:TextBlock Text="%"
+                                                      VerticalAlignment="Center"
+                                                      Margin="{StaticResource Ng.Margin.InlineGap}" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2" Orientation="Horizontal">
+                                        <ui:Button Margin="{StaticResource Ng.Margin.InlineGap}"
+                                                   Icon="{ui:SymbolIcon ArrowUp24}"
+                                                   ToolTip="{loc:Text Subjects_DetailPage_Templates_MoveUp_Tooltip}"
+                                                   AutomationProperties.Name="{loc:Text Subjects_DetailPage_Templates_MoveUp_Tooltip}"
+                                                   Command="{Binding DataContext.ViewModel.MoveTemplateUpCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                                   CommandParameter="{Binding}" />
+                                        <ui:Button Margin="{StaticResource Ng.Margin.InlineGap}"
+                                                   Icon="{ui:SymbolIcon ArrowDown24}"
+                                                   ToolTip="{loc:Text Subjects_DetailPage_Templates_MoveDown_Tooltip}"
+                                                   AutomationProperties.Name="{loc:Text Subjects_DetailPage_Templates_MoveDown_Tooltip}"
+                                                   Command="{Binding DataContext.ViewModel.MoveTemplateDownCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                                   CommandParameter="{Binding}" />
+                                        <ui:Button Icon="{ui:SymbolIcon Archive24}"
+                                                   ToolTip="{loc:Text Subjects_DetailPage_Templates_Archive_Tooltip}"
+                                                   AutomationProperties.Name="{loc:Text Subjects_DetailPage_Templates_Archive_Tooltip}"
+                                                   Command="{Binding DataContext.ViewModel.ArchiveTemplateCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                                   CommandParameter="{Binding}" />
+                                    </StackPanel>
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <ui:Button Margin="{StaticResource Ng.Margin.Block}"
+                               Content="{loc:Text Subjects_DetailPage_Templates_Add}"
+                               Icon="{ui:SymbolIcon Add24}"
+                               Command="{Binding ViewModel.AddTemplateCommand}" />
+
+                    <ui:TextBlock Text="{Binding ViewModel.WeightTotalText}"
+                                  FontTypography="BodyStrong"
+                                  TextWrapping="Wrap"
+                                  Margin="{StaticResource Ng.Margin.Related}" />
+                    <ui:InfoBar IsClosable="False"
+                                Severity="Warning"
+                                Message="{Binding ViewModel.TemplateIssueText}"
+                                IsOpen="{Binding ViewModel.HasTemplateIssue, Mode=OneWay}" />
+
+                    <StackPanel Visibility="{Binding ViewModel.HasArchivedTemplates, Converter={StaticResource BooleanToVisibilityConverter}}">
+                        <ui:TextBlock FontTypography="BodyStrong"
+                                      Text="{loc:Text Subjects_DetailPage_Templates_Archived_Header}"
+                                      Margin="{StaticResource Ng.Margin.Related}" />
+                        <ItemsControl ItemsSource="{Binding ViewModel.ArchivedTemplates}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Margin="{StaticResource Ng.Margin.Related}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <ui:TextBlock Grid.Column="0"
+                                                      VerticalAlignment="Center"
+                                                      TextTrimming="CharacterEllipsis"
+                                                      Margin="{StaticResource Ng.Margin.InlineGap}"
+                                                      Text="{Binding Name}" />
+                                        <ui:TextBlock Grid.Column="1"
+                                                      VerticalAlignment="Center"
+                                                      Appearance="Secondary"
+                                                      Margin="{StaticResource Ng.Margin.InlineGap}"
+                                                      Text="{Binding WeightText, StringFormat='{}{0} %'}" />
+                                        <ui:Button Grid.Column="2"
+                                                   Content="{loc:Text Subjects_DetailPage_Templates_Restore}"
+                                                   Icon="{ui:SymbolIcon ArrowUndo24}"
+                                                   ToolTip="{loc:Text Subjects_DetailPage_Templates_Restore_Tooltip}"
+                                                   Command="{Binding DataContext.ViewModel.RestoreTemplateCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                                   CommandParameter="{Binding}" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </ds:FormPanel>
+            </HeaderedContentControl>
+            </StackPanel>
         </ScrollViewer>
     </Grid>
 </Page>
