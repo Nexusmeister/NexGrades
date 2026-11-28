@@ -154,9 +154,9 @@ build at the same time in one worktree report false build failures (seen in #228
 13. **Stop at merge-ready:** CI is green on the head SHA (the one after the entry commit), the smoke start passed
     at that SHA or at the last commit that changed more than `docs/workflow/retrospective.md` (App-touching PRs),
     and the latest reviewer verdict, at that SHA or at an earlier one allowed by
-    the rule below, has no finding of severity blocker or major and says "Ready to merge". Every minor or
+    the rule below, has no finding of severity blocker or major and says "Ready to merge". Every out-of-scope minor or
     non-blocking finding is either a follow-up issue whose number is linked in the PR body, or is listed in the PR
-    body as "no action" with a one-line reason. Do not merge.
+    body as "no action" with a one-line reason. In-scope ones are fixed (step 11). Do not merge.
     Once CI is green at the head SHA, send the final report right away;
     no background work may still be running at that point (don't start waits you won't need).
 
