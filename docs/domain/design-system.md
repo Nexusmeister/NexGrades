@@ -165,7 +165,7 @@ All colours are theme brushes, used through `DynamicResource`. No XAML file in t
 | Closed or unlocked year | A `ui:InfoBar` in `YearLockBar` | A lock icon and text |
 | Keyboard focus | `AccentFillColorDefaultBrush` | A 2-pixel border on a grade cell |
 | Selected grade cell | `ControlFillColorSecondaryBrush` | The cell fill |
-| Grid row, hovered or selected | WPF-UI's themed row style: transparent, with the `ListViewItemBackgroundPointerOver` fill on hover and on selection, and an accent pill when selected | `Ng.DataGridRow` is based on WPF-UI's `DefaultDataGridRowStyle` and sets only the row margin to 0. Neither `Ng.DataGridRow` nor `Ng.DataGrid` sets a selection brush. A new row style must use the same base, never the system `DataGridRow` style, which paints rows white with light text in dark mode. |
+| Grid row, hovered or selected | WPF-UI's themed row style: transparent, with the `ListViewItemBackgroundPointerOver` fill on hover and on selection, and an accent pill when selected | `Ng.DataGridRow` is based on WPF-UI's `DefaultDataGridRowStyle` and sets only the row margin to 0. Neither `Ng.DataGridRow` nor `Ng.DataGrid` sets a selection brush. A new row style must use the same base, never the system `DataGridRow` style, which paints rows white with light text in dark mode. The grade sheet (`GradeSheetPage`) uses `Ng.DataGrid` with `SelectionUnit="Cell"`, so its rows inherit `Ng.DataGridRow` but are never selected and only the row hover fill applies there. |
 | Lines and borders | `ControlStrokeColorDefaultBrush` | Borders of cards and item surfaces |
 | Card and item background | `CardBackgroundFillColorSecondaryBrush` | `Ng.Surface.Item` |
 
@@ -249,7 +249,7 @@ All keys are defined in `Styles.xaml`.
 | `Ng.EmptyState` | `ContentControl` | A secondary `Body` message | Not a tab stop |
 | `Ng.EmptyState.WhenNoItems` | `ContentControl` | Shows the message while the collection in `Tag` is empty | Extends `Ng.EmptyState`. Used on the grade sheet, which has no loaded flag. |
 | `Ng.EmptyState.WhenNoItemsAfterLoad` | `ContentControl` | Shows the message while the collection in `Tag` is empty and `ViewModel.HasLoaded` is true | Extends `Ng.EmptyState`. Used on the Classes, Students and Subjects overviews. |
-| `Ng.DataGrid` | `ui:DataGrid` | Read-only, single row selection, 32 row height, no add, delete or row resizing (columns can still be resized). Its `RowStyle` is `Ng.DataGridRow`, which uses WPF-UI's row look (see [Semantic colours](#semantic-colours)). | Overview grids and the grade sheet extend it |
+| `Ng.DataGrid` | `ui:DataGrid` | Read-only, single row selection (the grade sheet overrides the selection unit to `Cell`, see [Semantic colours](#semantic-colours)), 32 row height, no add, delete or row resizing (columns can still be resized). Its `RowStyle` is `Ng.DataGridRow`, which uses WPF-UI's row look (see [Semantic colours](#semantic-colours)). | Overview grids and the grade sheet extend it |
 | `Ng.DataGridText` | `TextBlock` (element style) | Horizontal margin `Ng.Margin.CellText`, vertically centred | For every `DataGridTextColumn`; the library margin otherwise makes rows taller than 32 |
 | `Ng.DataGridText.Numeric` | `TextBlock` (element style) | Extends `Ng.DataGridText`; right aligned, with tabular figures | For numeric columns |
 | `Ng.Surface.Item` | `Border` | A bordered item surface with 16 padding and a corner radius of 4 | Used by a school year row |
