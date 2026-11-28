@@ -37,6 +37,21 @@ of paying for the same mistake again.
 
 ## Entries
 
+### 2026-11-28: PR #262 (issue #184) Warn on Add student when no active class exists
+
+- **Cost and friction:** no CI fix round and no retries. One review round gave "Ready to merge" with no blockers or
+  majors and two minors, both recorded as no action: a cancellation while the dialog is open propagates, but the
+  `AsyncRelayCommand` absorbs it; and the view-model test for the planned year repeats the Domain test. Nothing in
+  the review was a finding a role should have caught. One tester shell command (`git checkout -p`) was denied by the
+  permission classifier, with no impact. Six role-agent runs: architect, csharp-coder, tester, docs-writer (sonnet and
+  haiku) and reviewer (sonnet). No ui-designer run, because the change has no XAML. Waiting in this harness was noisy:
+  many sleep rounds returned instantly.
+- **Lessons:**
+  - Give every wait a deadline checked against `date`, never a count of sleep rounds.
+  - Keep interactive git commands such as `git checkout -p` out of role briefs; the permission classifier denied one.
+- **Repeat check:** the wait lesson repeats PR #196, #219, #226, #233, #234, #238, #240, #255 and #257. It is already a
+  rule in `.claude/agents/issue-orchestrator.md`, so no new escalation. The interactive-git lesson is new.
+
 ### 2026-11-25: PR #257 (issues #179, #180, #181, #182) Selected DataGrid rows readable in dark mode
 
 - **Cost and friction:** one fix round. The first diagnosis said only the selected state was wrong, and it was not
