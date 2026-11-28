@@ -518,4 +518,36 @@ public class RolloverServiceTests
 
         Assert.Equal(legacyName, created.Name);
     }
+
+    [Fact]
+    public async Task RollClassInstanceForwardAsync_CopiesOnlyActiveTemplates_InSortOrder()
+    {
+        using var db = new SqliteTestDatabase();
+        await using var context = db.CreateContext();
+
+        var yearOld = new SchoolYear { Label = "2025/26", StartDate = new DateTime(2025, 8, 1), EndDate = new DateTime(2026, 7, 31) };
+        var yearNew = new SchoolYear { Label = "2026/27", StartDate = new DateTime(2026, 8, 1), EndDate = new DateTime(2027, 7, 31) };
+        var group = new ClassGroup { CohortLabel = "Kohorte 2019", FoundedInSchoolYear = yearOld };
+        var oldInstance = new ClassInstance { ClassGroup = group, SchoolYear = yearOld, Name = "5A" };
+        var subject = new Subject { Name = "Mathematik", ShortCode = "MA" };
+        var subjectInstance = new SubjectInstance { ClassInstance = oldInstance, Subject = subject };
+        context.AddRange(yearOld, yearNew, group, oldInstance, subject, subjectInstance);
+        context.BucketTemplates.AddRange(
+            new BucketTemplate { Subject = subject, Name = "Mitarbeit", Weight = 20m, SortOrder = 3 },
+            new BucketTemplate { Subject = subject, Name = "Alt", Weight = 50m, SortOrder = 2, ArchivedOn = new DateTime(2026, 1, 1) },
+            new BucketTemplate { Subject = subject, Name = "Schriftlich", Weight = 80m, SortOrder = 1 });
+        await context.SaveChangesAsync();
+
+        var service = new RolloverService(db.CreateContextFactory(), new FixedClock(new DateTime(2026, 7, 15)));
+        var newInstance = await service.RollClassInstanceForwardAsync(oldInstance.Id, yearNew.Id, "6A");
+
+        await using var verify = db.CreateContext();
+        var buckets = await verify.GradeBuckets.AsNoTracking()
+            .Where(gb => gb.SubjectInstance.ClassInstanceId == newInstance.Id)
+            .OrderBy(gb => gb.Id)
+            .ToListAsync();
+        Assert.Equal(["Schriftlich", "Mitarbeit"], buckets.Select(b => b.Name));
+        Assert.Equal([80m, 20m], buckets.Select(b => b.Weight));
+        Assert.Equal([1, 3], buckets.Select(b => b.SortOrder));
+    }
 }

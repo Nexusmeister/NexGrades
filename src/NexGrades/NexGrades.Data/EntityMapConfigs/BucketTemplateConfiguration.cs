@@ -17,6 +17,8 @@ public class BucketTemplateConfiguration : IEntityTypeConfiguration<BucketTempla
         // Decimal weight maps to TEXT, not REAL, to avoid float drift in weighted averages.
         builder.Property(e => e.Weight).HasColumnType("TEXT");
 
+        builder.Property(e => e.ArchivedOn);
+
         builder.HasOne(e => e.Subject)
             .WithMany(s => s.BucketTemplates)
             .HasForeignKey(e => e.SubjectId)

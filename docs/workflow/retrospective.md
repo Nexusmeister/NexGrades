@@ -37,6 +37,32 @@ of paying for the same mistake again.
 
 ## Entries
 
+### 2026-11-28: PR #272 (issue #267) Edit a subject's grade bucket templates on the subject page
+
+- **Cost and friction:** 16 role-agent runs (architect opus; csharp-coder opus once and sonnet twice; ui-designer
+  sonnet three times; tester sonnet four times; docs-writer haiku twice; reviewer opus three times). The first tester
+  run and the work in flight were cut off by the 5-hour usage limit and had to be restarted by the lead's resume
+  message. The second tester run found the view-model tests had barely been written, so the first run's partial work
+  was wasted. Two reviewer rounds: the first (Ready to merge) still had six in-scope minors (archive allowed with an
+  invalid name, thousands separator accepted in weight text, archived weight truncated, hard-coded percent signs,
+  identical automation names on every row, no superseded-load test), and the second three smaller ones (header column
+  alignment after the label was removed, archived row showing unreadable weight text, stale doc sentence). Each
+  needed a coder or designer, tester and re-review pass. A tester mutation script round-tripped files with PowerShell
+  5.1 `Get-Content -Raw` and damaged non-ASCII characters. The tester noticed and repaired them, and later runs used
+  byte copies (`cp`, `cmp`). Sleep-based waiting for long agent runs was noisy: the harness completed counted sleeps
+  instantly and flooded notifications. No CI fix round (CI result is recorded in the PR).
+- **Lessons:**
+  - Brief the ui-designer on accessibility (per-row automation names) and on localizing every visible string,
+    including units such as percent signs, so the reviewer does not find them.
+  - Ask the tester for a superseded-load test whenever a view model gets a version guard.
+  - When a label or column is removed, check the header and row widths.
+  - Tell testers to use `cp` and `cmp` for mutation checks, never `Get-Content -Raw` round-trips in PowerShell 5.1.
+  - For long agent runs, wait with one date-checked until-loop with a long deadline instead of many short sleeps.
+- **Repeat check:** the wait lesson repeats PR #196, #219, #226, #233, #234, #238, #240, #255, #257, #262, #266 and
+  #269; it is already a rule in `.claude/agents/issue-orchestrator.md`, so no new escalation. The version-guard test
+  lesson repeats PR #212 and PR #238 (test the version guard in isolation, with a superseded load), so it goes to the
+  lead under the Escalation rule. The other lessons are new.
+
 ### 2026-11-28: PR #269 (issue #227) Class page follows the year-lock convention
 
 - **Cost and friction:** none blocking. No retries, no blocked agents, no CI fix round and no denied actions. One

@@ -47,8 +47,9 @@ after the class's own year, in one transaction:
 - A new instance of the same cohort and teacher is created in the target year, with the new name. The new name is at most 20 characters, unless it is the old name unchanged.
 - Active enrollments are carried over, through the same one-enrollment-per-year check that
   `EnrollmentService` uses. See [Students and enrollment](students-and-enrollment.md).
-- Each subject instance is copied. Its buckets are copied from the current `BucketTemplate` rows, not from
-  the old snapshot. Participation overrides are copied for the students who carried over. See
+- Each subject instance is copied. Its buckets are copied from the subject's current active `BucketTemplate` rows, in
+  sort order, not from the old snapshot. Archived templates are skipped, and a subject with no templates gets no
+  buckets. Participation overrides are copied for the students who carried over. See
   [Subjects, buckets and participation](subjects-buckets-and-participation.md).
 
 A cohort can have only one class in the target year.

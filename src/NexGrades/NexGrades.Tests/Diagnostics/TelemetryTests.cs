@@ -357,7 +357,7 @@ public class TelemetryTests
         using var capture = new TelemetryCapture();
         using var env = new Env();
 
-        await new SubjectService(env.Db.CreateContextFactory()).CreateSubjectAsync("Test Subject", "TS");
+        await new SubjectService(env.Db.CreateContextFactory(), env.Clock).CreateSubjectAsync("Test Subject", "TS", BucketTemplateLayout.CreateDefault("Noten"));
 
         var span = Assert.Single(capture.SpansFor("SubjectService.CreateSubject"));
         Assert.Equal(NexGradesTelemetry.Outcomes.Success, OutcomeOf(span));

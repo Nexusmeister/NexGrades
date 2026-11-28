@@ -221,7 +221,8 @@ public sealed class RolloverService(IDbContextFactory<AppDbContext> contextFacto
 
     /// <summary>
     /// Steps 4 and 5 of the rollover: one new <see cref="SubjectInstance"/> per old one, with buckets copied
-    /// from the current templates and participation overrides copied for the students who carried over.
+    /// from the current active templates (archived ones are skipped) and participation overrides copied for the
+    /// students who carried over. A subject without templates gets no buckets.
     /// </summary>
     private static async Task CopySubjectInstancesAsync(
         AppDbContext context,
@@ -233,7 +234,7 @@ public sealed class RolloverService(IDbContextFactory<AppDbContext> contextFacto
         // Step 4 & 5: one new SubjectInstance per old one, buckets copied from the CURRENT live
         // BucketTemplate rows (not the old instance's GradeBucket snapshot — this is the mechanism that
         // lets a template edit affect only future years), and participation overrides copied (not shared)
-        // for the students who carried over.
+        // for the students who carried over. Archived templates are not copied.
         foreach (var oldSubjectInstance in oldInstance.SubjectInstances)
         {
             var newSubjectInstance = new SubjectInstance
@@ -245,7 +246,10 @@ public sealed class RolloverService(IDbContextFactory<AppDbContext> contextFacto
             context.SubjectInstances.Add(newSubjectInstance);
             await context.SaveChangesAsync(cancellationToken);
 
-            foreach (var template in oldSubjectInstance.Subject.BucketTemplates)
+            foreach (var template in oldSubjectInstance.Subject.BucketTemplates
+                .Where(t => t.ArchivedOn is null)
+                .OrderBy(t => t.SortOrder)
+                .ThenBy(t => t.Id))
             {
                 context.GradeBuckets.Add(new GradeBucket
                 {

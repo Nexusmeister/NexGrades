@@ -9,29 +9,71 @@ A `Subject` is a catalogue entry (for example "Mathematik") with a name and a sh
 year-scoped. `SubjectService.CreateSubjectAsync` adds subjects to the catalogue, and `SubjectService.UpdateSubjectAsync`
 edits an existing one (see below). `Subject.IsActive` is stored only; no Domain or App code reads it yet.
 
-A `Subject` owns `BucketTemplate` rows: its default bucket layout, each with a name, a weight and a sort
-order. A template is copied into a `GradeBucket` whenever a subject instance is created. Editing a template
-afterwards affects only subject instances created afterwards.
+A `Subject` owns `BucketTemplate` rows, which together are its bucket layout. Each template has a name, a weight, a
+sort order and an `ArchivedOn` date that is `null` while the template is active. The active templates are copied into
+`GradeBucket` snapshots whenever a subject instance is created. Editing a template afterwards affects only subject
+instances created afterwards.
 
-No Domain or App code creates or edits templates today; they are read by the rollover. Editing templates is
-the model's intent, not a current feature.
+## Subject form
 
-## Editing a subject
+The subject form (`SubjectDetailPage` with `SubjectDetailViewModel`) serves Add and Edit. Its title is "Add subject"
+or "Edit subject". The Subjects overview has an Edit subject action that opens it with the subject's id. The form
+edits the name, the short code and the whole bucket layout. One save is one `SubjectService` call that takes all of
+them: `CreateSubjectAsync` for a new subject, `UpdateSubjectAsync` for an existing one. Both take the whole layout in
+display order, where the position in the list becomes the sort order, and archived templates are included.
 
-`SubjectService.UpdateSubjectAsync` changes the name and the short code of an existing subject. The rules and
-limits are the same as for `CreateSubjectAsync`: both values are trimmed, must not be empty, and must not exceed
-`SubjectService.MaxNameLength` (50) and `SubjectService.MaxShortCodeLength` (10). Saving a subject with its values
-unchanged is allowed, and names and short codes need not be unique. An unknown id and any violated rule
-throw `InvariantViolationException`.
+The form lists the active templates first, each with a name and a weight in percent, and shows the sum of the active
+weights. An active row can be moved up, moved down or archived; the last active row cannot be archived. Add appends a
+new empty row to the active list. Archived templates are listed below, read-only, with a restore action that puts the
+template back at the end of the active list. A row added in the same edit is removed rather than archived. A saved
+row whose name is empty or longer than 50 characters cannot be archived until the name is fixed, because archived
+rows are read-only and the name could no longer be corrected. Archiving a saved row whose weight text is not a
+number first puts the stored (loaded) weight back, then moves the row to the archived list. The form checks the
+layout while the user types and shows the first problem, and Save is refused while one exists. The Domain checks
+the layout again on save.
 
-The edit changes only the catalogue entry. It does not change the subject's `BucketTemplate` rows. A past year keeps
-its `GradeBucket` snapshots and their weights, because those were copied when the subject instance was created. The
-subject's name and short code are not snapshotted, though: a past year's `SubjectInstance` refers to the same
-`Subject` row, so it shows the new name and code. A subject is not year-scoped, so no closed-year lock applies to
-the edit.
+`UpdateSubjectAsync` changes the name and the short code of an existing subject. Both values are trimmed, must not be
+empty, and must not exceed `SubjectService.MaxNameLength` (50) and `SubjectService.MaxShortCodeLength` (10). Saving
+unchanged values is allowed, and names and short codes need not be unique. An unknown id and any violated rule throw
+`InvariantViolationException`. A subject is not year-scoped, so no closed-year lock applies to the edit.
 
-The Subjects overview has an Edit subject action that opens `SubjectDetailPage` with the subject's id. The same
-page serves Add and Edit. Its title is "Add subject" or "Edit subject".
+## Layout rules
+
+`BucketTemplateLayout` holds the rules, and `SubjectService` enforces them on save:
+
+- Every template, archived ones included, has a name. After trimming it is not empty and is at most 50 characters
+  (`BucketTemplateLayout.MaxNameLength`).
+- Every active template has a whole-percent weight from 1 to 100. An archived template keeps its weight, but the
+  weight is not checked.
+- The weights of the active templates add up to exactly 100.
+- At least one template is active.
+
+`BucketTemplateLayout.Validate` returns each finding as a `BucketTemplateIssue`: a kind, the row position and, for a
+weight, the value. It never carries a template name. The App words the findings in the UI language
+(`BucketTemplateIssueText`). When a save breaks a rule, `SubjectService` throws `InvariantViolationException` for the
+first finding. The message names the subject id, the row index and the weight, never a template name.
+
+## Archiving and restoring
+
+Templates are never deleted. Archiving a saved template sets `ArchivedOn` to `IClock`'s now, and a template that is
+already archived keeps its date when the subject is saved again. Restoring clears `ArchivedOn`. An archived template:
+
+- is not copied into new subject instances;
+- keeps its name and weight, so a restore brings it back as it was;
+- does not count towards the weight total.
+
+A stored template that is left out of the list makes the save fail, because a template leaves the layout only by
+being archived. A template that does not exist yet cannot start archived.
+
+## Default layout
+
+A new subject starts with one active template that has the whole weight, named "Grades" (German "Noten"). The Domain
+has no UI language, so the App passes the name in: `BucketTemplateLayout.CreateDefault` builds the layout, and
+`SubjectService.GetSubjectForEditAsync` uses it for a subject that has no templates.
+
+A subject without templates is not backfilled. `GetSubjectForEditAsync` shows the default row without storing it, and
+the row is stored when the subject is next saved with the form. Until then the rollover copies no buckets for that
+subject, because it copies only stored active templates.
 
 ## SubjectInstance
 
@@ -42,10 +84,16 @@ per class instance (unique index). It has an optional teacher, its `GradeBucket`
 
 ## GradeBucket snapshots
 
-A `GradeBucket` is a snapshot. It is copied from the subject's `BucketTemplate`s when the `SubjectInstance`
+A `GradeBucket` is a snapshot. It is copied from the subject's active `BucketTemplate`s when the `SubjectInstance`
 is created, and is then independently editable (the model's intent; nothing edits a bucket yet). It
 deliberately has no foreign key back to the template. That independence is the point: editing a template
-later must never reach backwards into a past year and silently change a computed average.
+later must never reach backwards into a past year and silently change a computed average. Existing buckets never
+change when a template is edited, archived or restored.
+
+The rollover is the only code that creates a subject instance and its buckets today (see
+[Classes, cohorts and rollover](classes-cohorts-and-rollover.md)). It copies the stored active templates in sort order
+(then id), with the same name, weight and sort order. Archived templates are skipped. A subject with no stored
+templates gets no buckets.
 
 The subject average uses the snapshotted `GradeBucket.Weight`, never the live `BucketTemplate.Weight`. See
 [Grades, assessments and averages](grades-assessments-and-averages.md).
@@ -69,14 +117,23 @@ See [Rules by area](../../AGENTS.md#rules-by-area) in `AGENTS.md`.
 
 - `NexGrades.Data/Entities/Subject.cs`
 - `NexGrades.Data/Entities/BucketTemplate.cs`
+- `NexGrades.Data/EntityMapConfigs/BucketTemplateConfiguration.cs`
 - `NexGrades.Data/Entities/SubjectInstance.cs`
 - `NexGrades.Data/Entities/GradeBucket.cs`
 - `NexGrades.Data/Entities/SubjectParticipation.cs`
 - `NexGrades.Data/Entities/ParticipationMode.cs`
 - `NexGrades.Domain/Services/SubjectService.cs`
+- `NexGrades.Domain/Services/SubjectDetails.cs`
+- `NexGrades.Domain/Services/BucketTemplateLayout.cs`
+- `NexGrades.Domain/Services/BucketTemplateDraft.cs`
+- `NexGrades.Domain/Services/BucketTemplateIssue.cs`
+- `NexGrades.Domain/Services/BucketTemplateIssueKind.cs`
 - `NexGrades.Domain/Services/RolloverService.cs`
 - `NexGrades.App/Features/Subjects/SubjectsOverviewViewModel.cs`
 - `NexGrades.App/Features/Subjects/SubjectDetailViewModel.cs`
+- `NexGrades.App/Features/Subjects/SubjectDetailPage.xaml`
+- `NexGrades.App/Features/Subjects/BucketTemplateRow.cs`
+- `NexGrades.App/Features/Subjects/BucketTemplateIssueText.cs`
 
 ## Related
 
