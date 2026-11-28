@@ -472,7 +472,7 @@ public partial class SubjectDetailViewModel : ViewModel
         }
         catch (InvariantViolationException ex)
         {
-            // A rule the form could not check itself, such as a duplicate name; the Domain message is redacted in the log.
+            // A rule the form could not check itself, such as an empty name or short code; the Domain message is redacted in the log.
             LogSaveRejected(ex);
             ShowError(TextResources.Format(
                 "Subjects_DetailPage_Save_Failed_Format", SubjectService.MaxNameLength, SubjectService.MaxShortCodeLength));
@@ -489,7 +489,7 @@ public partial class SubjectDetailViewModel : ViewModel
         _leaveGuard.LeaveWithoutPrompt(_navigation.GoBack);
     }
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Loading the subject for editing failed.")]
+    [LoggerMessage(Level = LogLevel.Error, Message = "Loading the subject for editing failed.")]
     private partial void LogLoadFailed(Exception exception);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Saving the subject was rejected by a business rule.")]

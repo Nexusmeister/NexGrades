@@ -34,7 +34,7 @@ the layout again on save.
 
 While an existing subject is loading (`IsLoading`), and after a failed or not-found load, Save is disabled:
 `SaveCommand` cannot run and `SaveAsync` returns early, so the add-state form can never create a new subject by
-mistake. A failed load (any exception except cancellation) is logged at `Warning` with a fixed template and no record
+mistake. A failed load (any exception except cancellation) is logged at `Error` with a fixed template and no record
 content, and it shows a "could not be loaded" snackbar and navigates back, but only for the newest load (see
 [Async loads in view models](async-loads-in-view-models.md)). A not-found id shows the not-found snackbar and stays on
 the page with Save disabled. A save that the Domain rejects with `InvariantViolationException` shows a message that

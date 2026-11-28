@@ -137,7 +137,7 @@ public class SubjectDetailViewModelFailureTests
     [Theory]
     [InlineData("sqlite")]
     [InlineData("invalidoperation")]
-    public Task OnNavigatedToAsync_LogsWarningShowsErrorAndLeaves_WhenTheReadFailsAsync(string kind) => StaTestRunner.RunAsync(async () =>
+    public Task OnNavigatedToAsync_LogsErrorShowsErrorAndLeaves_WhenTheReadFailsAsync(string kind) => StaTestRunner.RunAsync(async () =>
     {
         using var env = new LockTestEnvironment(new DateTime(2025, 10, 1));
         var id = await SeedSubjectAsync(env);
@@ -148,7 +148,7 @@ public class SubjectDetailViewModelFailureTests
         await viewModel.OpenAsync(id);
 
         var entry = Assert.Single(logger.Entries);
-        Assert.Equal(LogLevel.Warning, entry.Level);
+        Assert.Equal(LogLevel.Error, entry.Level);
         Assert.NotNull(entry.Exception);
         Assert.Equal(MakeException(kind).GetType(), entry.Exception.GetType());
         Assert.DoesNotContain(SeededName, entry.Message, StringComparison.Ordinal);
@@ -315,7 +315,7 @@ public class SubjectDetailViewModelFailureTests
         await olderLoad;
 
         var entry = Assert.Single(logger.Entries);
-        Assert.Equal(LogLevel.Warning, entry.Level);
+        Assert.Equal(LogLevel.Error, entry.Level);
         Assert.IsType<InvalidOperationException>(entry.Exception);
         Assert.Empty(env.FakeSnackbar.Titles);
         Assert.Equal(0, fakeNavigation.GoBackCalls);
