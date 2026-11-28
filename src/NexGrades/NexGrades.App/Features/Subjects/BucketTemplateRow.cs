@@ -70,15 +70,30 @@ public sealed partial class BucketTemplateRow : ObservableObject
 
         // A whole weight is shown without decimals; a non-whole one (stored before the whole-percent rule) is shown
         // exactly, never rounded, so the user sees what the validation complains about.
-        var whole = decimal.Truncate(draft.Weight);
         return new BucketTemplateRow
         {
             Id = draft.Id,
             Name = draft.Name,
-            WeightText = (draft.Weight == whole ? whole : draft.Weight).ToString(culture),
+            WeightText = FormatWeight(draft.Weight, culture),
             IsArchived = draft.IsArchived,
             LoadedWeight = draft.Weight,
         };
+    }
+
+    /// <summary>Resets <see cref="WeightText"/> to <see cref="LoadedWeight"/>, shown as when the row was loaded.</summary>
+    /// <param name="culture">The format culture of the weight text.</param>
+    public void ResetWeightText(CultureInfo culture)
+    {
+        if (LoadedWeight is { } weight)
+        {
+            WeightText = FormatWeight(weight, culture);
+        }
+    }
+
+    private static string FormatWeight(decimal weight, CultureInfo culture)
+    {
+        var whole = decimal.Truncate(weight);
+        return (weight == whole ? whole : weight).ToString(culture);
     }
 
     /// <summary>Reads <see cref="WeightText"/> as a number in <paramref name="culture"/>.</summary>

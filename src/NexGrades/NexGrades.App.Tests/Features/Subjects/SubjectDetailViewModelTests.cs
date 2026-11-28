@@ -387,6 +387,49 @@ public class SubjectDetailViewModelTests
         Assert.True(viewModel.HasArchivedTemplates);
     });
 
+    [Theory]
+    [InlineData("abc")]
+    [InlineData("")]
+    public Task ArchiveTemplateCommand_RestoresLoadedWeightText_ForSavedRowWithUnreadableWeightAsync(string typed) => StaTestRunner.RunAsync(async () =>
+    {
+        using var env = new LockTestEnvironment(new DateTime(2025, 10, 1));
+        var (id, _) = await SeedSubjectWithTemplatesAsync(env, ("Written", 100m, false), ("Oral", 40m, false));
+        var (dialogs, _) = FakeContentDialogService.Create(ContentDialogResult.None);
+        var viewModel = new OpenableSubjectViewModel(env, dialogs);
+        await viewModel.OpenAsync(id);
+        var saved = viewModel.Templates[1];
+        saved.WeightText = typed;
+
+        viewModel.ArchiveTemplateCommand.Execute(saved);
+
+        Assert.Equal([saved], viewModel.ArchivedTemplates);
+        Assert.Equal("40", saved.WeightText);
+
+        await viewModel.SaveCommand.ExecuteAsync(null);
+
+        Assert.Equal(["Success"], env.FakeSnackbar.Titles);
+        var stored = await ReadTemplatesAsync(env);
+        Assert.Equal([100m, 40m], stored.Select(t => t.Weight));
+        Assert.NotNull(stored[1].ArchivedOn);
+    });
+
+    [Fact]
+    public Task ArchiveTemplateCommand_KeepsTypedWeightText_WhenItIsReadableAsync() => StaTestRunner.RunAsync(async () =>
+    {
+        using var env = new LockTestEnvironment(new DateTime(2025, 10, 1));
+        var (id, _) = await SeedSubjectWithTemplatesAsync(env, ("Written", 100m, false), ("Oral", 40m, false));
+        var (dialogs, _) = FakeContentDialogService.Create(ContentDialogResult.None);
+        var viewModel = new OpenableSubjectViewModel(env, dialogs);
+        await viewModel.OpenAsync(id);
+        var saved = viewModel.Templates[1];
+        saved.WeightText = "25";
+
+        viewModel.ArchiveTemplateCommand.Execute(saved);
+
+        Assert.Equal([saved], viewModel.ArchivedTemplates);
+        Assert.Equal("25", saved.WeightText);
+    });
+
     [Fact]
     public void ArchiveTemplateCommand_CannotExecute_ForLastActiveRow()
     {

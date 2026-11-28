@@ -31,6 +31,38 @@ public class BucketTemplateRowTests
     }
 
     [Fact]
+    public void ResetWeightText_RestoresWholeLoadedWeightWithoutDecimals()
+    {
+        var row = BucketTemplateRow.FromDraft(new BucketTemplateDraft(1, "Written", 40.0m, false), English);
+        row.WeightText = "abc";
+
+        row.ResetWeightText(English);
+
+        Assert.Equal("40", row.WeightText);
+    }
+
+    [Fact]
+    public void ResetWeightText_RestoresNonWholeLoadedWeightExactly_InGermanCulture()
+    {
+        var row = BucketTemplateRow.FromDraft(new BucketTemplateDraft(1, "Written", 60.5m, false), German);
+        row.WeightText = string.Empty;
+
+        row.ResetWeightText(German);
+
+        Assert.Equal("60,5", row.WeightText);
+    }
+
+    [Fact]
+    public void ResetWeightText_LeavesText_WhenLoadedWeightIsNull()
+    {
+        var row = new BucketTemplateRow { WeightText = "abc" };
+
+        row.ResetWeightText(English);
+
+        Assert.Equal("abc", row.WeightText);
+    }
+
+    [Fact]
     public void TryGetWeight_ReturnsFalse_ForNonNumericText()
     {
         var row = new BucketTemplateRow { WeightText = "abc" };

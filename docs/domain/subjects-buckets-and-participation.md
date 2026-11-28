@@ -25,9 +25,12 @@ display order, where the position in the list becomes the sort order, and archiv
 The form lists the active templates first, each with a name and a weight in percent, and shows the sum of the active
 weights. An active row can be moved up, moved down or archived; the last active row cannot be archived. Add appends a
 new empty row to the active list. Archived templates are listed below, read-only, with a restore action that puts the
-template back at the end of the active list. A row added in the same edit is removed rather than archived. The form
-checks the layout while the user types and shows the first problem, and Save is refused while one exists. The Domain
-checks the layout again on save.
+template back at the end of the active list. A row added in the same edit is removed rather than archived. A saved
+row whose name is empty or longer than 50 characters cannot be archived until the name is fixed, because archived
+rows are read-only and the name could no longer be corrected. Archiving a saved row whose weight text is not a
+number first puts the stored (loaded) weight back, then moves the row to the archived list. The form checks the
+layout while the user types and shows the first problem, and Save is refused while one exists. The Domain checks
+the layout again on save.
 
 `UpdateSubjectAsync` changes the name and the short code of an existing subject. Both values are trimmed, must not be
 empty, and must not exceed `SubjectService.MaxNameLength` (50) and `SubjectService.MaxShortCodeLength` (10). Saving

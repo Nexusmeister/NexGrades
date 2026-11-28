@@ -245,6 +245,13 @@ public partial class SubjectDetailViewModel : ViewModel
         }
         else
         {
+            // The archived row is read-only and save stores LoadedWeight when the typed text is not a number, so show
+            // that weight rather than the unreadable text.
+            if (row.LoadedWeight is not null && !row.TryGetWeight(CultureInfo.CurrentCulture, out _))
+            {
+                row.ResetWeightText(CultureInfo.CurrentCulture);
+            }
+
             row.IsArchived = true;
             ArchivedTemplates.Add(row);
         }
