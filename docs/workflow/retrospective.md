@@ -37,6 +37,18 @@ of paying for the same mistake again.
 
 ## Entries
 
+### 2026-11-28: PR #265 (issue #241) Align the German final grade override no-proposal tooltip
+
+- **Cost and friction:** none blocking. No retries and no CI fix round. One review round (reviewer, haiku) gave
+  "Ready to merge" with no blockers or majors. Its one minor was that no test pins the German no-proposal tooltip
+  text; it is recorded as no action, because the change is a single resource value. The smoke start passed. Three
+  role-agent runs, all on haiku: csharp-coder, reviewer and docs-writer. No architect, tester or ui-designer run,
+  because the change is one value in `GradesStrings.de.resx`.
+- **Lessons:**
+  - When a resource string changes, name in the brief whether a test pins it, or say why none does.
+- **Repeat check:** the lesson repeats PR #240 (name each changed resource string that needs a test, or say why none
+  is pinned), so it goes to the lead under the Escalation rule.
+
 ### 2026-11-28: PR #264 (issue #242) Harden superseded-load tests in the Classes overview
 
 - **Cost and friction:** none. No CI fix round and no denied actions. One review round (reviewer, sonnet) gave no
