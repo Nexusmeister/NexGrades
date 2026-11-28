@@ -165,7 +165,7 @@ All colours are theme brushes, used through `DynamicResource`. No XAML file in t
 | Closed or unlocked year | A `ui:InfoBar` in `YearLockBar` | A lock icon and text |
 | Keyboard focus | `AccentFillColorDefaultBrush` | A 2-pixel border on a grade cell |
 | Selected grade cell | `ControlFillColorSecondaryBrush` | The cell fill |
-| Grid row, hovered or selected | WPF-UI's themed row style: transparent, with the `ListViewItemBackgroundPointerOver` fill on hover and on selection, and an accent pill when selected | `Ng.DataGridRow` is based on WPF-UI's `DefaultDataGridRowStyle` and sets only the row margin to 0. Neither `Ng.DataGridRow` nor `Ng.DataGrid` sets a selection brush. A new row style must use the same base, never the system `DataGridRow` style, which paints rows white with light text in dark mode. |
+| Grid row, hovered or selected | WPF-UI's themed row style: transparent, with the `ListViewItemBackgroundPointerOver` fill on hover and on selection, and an accent pill when selected | `Ng.DataGridRow` is based on WPF-UI's `DefaultDataGridRowStyle` and sets only the row margin to 0. Neither `Ng.DataGridRow` nor `Ng.DataGrid` sets a selection brush. A new row style must use the same base, never the system `DataGridRow` style, which paints rows white with light text in dark mode. The grade sheet (`GradeSheetPage`) uses `Ng.DataGrid` with `SelectionUnit="Cell"`, so its rows inherit `Ng.DataGridRow` but are never selected and only the row hover fill applies there. |
 | Lines and borders | `ControlStrokeColorDefaultBrush` | Borders of cards and item surfaces |
 | Card and item background | `CardBackgroundFillColorSecondaryBrush` | `Ng.Surface.Item` |
 

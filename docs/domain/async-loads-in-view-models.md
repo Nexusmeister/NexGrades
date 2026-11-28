@@ -35,7 +35,10 @@ Rules:
 - After each `await` whose result the view model assigns, check `version != _loadVersion` and return before
   assigning anything. A superseded run does not assign its result. A step that only re-applies the current state,
   such as `ApplyWritability()` after `await YearLock.ShowAsync(...)`, is harmless when repeated and may run
-  without the check.
+  without the check. `YearLock.ShowAsync` itself also runs without it in `GradeSheetViewModel.LoadAsync`. It changes
+  shared state (it points the lock at the sheet's year), which is benign there because a superseded and a newer run
+  load the same subject instance, hence the same year. Do not copy that pattern for an await that changes state
+  across years.
 - A `finally` that clears a busy flag (`IsLoading`, `_isRefreshing`) clears it only when `version == _loadVersion`,
   so an old run does not switch the flag off while a newer run is still loading.
 - A catch that changes state (hiding a card, clearing a list, showing an error) does so only when
