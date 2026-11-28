@@ -36,6 +36,13 @@
   <data name="Subjects_DetailPage_Templates_Restore" xml:space="preserve"><value>Wiederherstellen</value></data>
   <data name="Subjects_DetailPage_Templates_Restore_Tooltip" xml:space="preserve"><value>Bewertungsbereich wiederherstellen</value></data>
   <data name="Subjects_DetailPage_Templates_Total_Format" xml:space="preserve"><value>Summe: {0} %</value><comment>{0} is the sum of the weights of the active grade categories, in percent.</comment></data>
+  <data name="Subjects_DetailPage_Templates_Weight_Format" xml:space="preserve"><value>{0} %</value><comment>{0} is the weight of a grade category, in percent.</comment></data>
+  <data name="Subjects_DetailPage_Templates_Row_Name_Automation_Format" xml:space="preserve"><value>Bezeichnung von Bewertungsbereich {0}</value><comment>{0} is the row number of the grade category, starting at 1.</comment></data>
+  <data name="Subjects_DetailPage_Templates_Row_Weight_Automation_Format" xml:space="preserve"><value>Gewichtung von Bewertungsbereich {0}</value><comment>{0} is the row number of the grade category, starting at 1.</comment></data>
+  <data name="Subjects_DetailPage_Templates_Row_MoveUp_Automation_Format" xml:space="preserve"><value>Bewertungsbereich {0} nach oben verschieben</value><comment>{0} is the row number of the grade category, starting at 1.</comment></data>
+  <data name="Subjects_DetailPage_Templates_Row_MoveDown_Automation_Format" xml:space="preserve"><value>Bewertungsbereich {0} nach unten verschieben</value><comment>{0} is the row number of the grade category, starting at 1.</comment></data>
+  <data name="Subjects_DetailPage_Templates_Row_Archive_Automation_Format" xml:space="preserve"><value>Bewertungsbereich {0} archivieren</value><comment>{0} is the row number of the grade category, starting at 1.</comment></data>
+  <data name="Subjects_DetailPage_Templates_Archived_Restore_Automation_Format" xml:space="preserve"><value>Bewertungsbereich {0} wiederherstellen</value><comment>{0} is the name of the archived grade category.</comment></data>
   <data name="Subjects_DetailPage_Templates_NoActive" xml:space="preserve"><value>Mindestens ein Bewertungsbereich muss erhalten bleiben.</value></data>
   <data name="Subjects_DetailPage_Templates_NameEmpty_Format" xml:space="preserve"><value>Geben Sie eine Bezeichnung für Bewertungsbereich {0} ein.</value><comment>{0} is the row number of the grade category.</comment></data>
   <data name="Subjects_DetailPage_Templates_NameTooLong_Format" xml:space="preserve"><value>Die Bezeichnung von Bewertungsbereich {0} darf höchstens {1} Zeichen lang sein.</value><comment>{0} is the row number of the grade category; {1} is the maximum number of characters.</comment></data>

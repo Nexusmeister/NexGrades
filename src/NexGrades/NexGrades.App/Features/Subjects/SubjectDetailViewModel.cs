@@ -212,7 +212,19 @@ public partial class SubjectDetailViewModel : ViewModel
         OnTemplatesChanged();
     }
 
-    private bool CanArchiveTemplate(BucketTemplateRow? row) => row is not null && Templates.Contains(row) && Templates.Count > 1;
+    // A saved category with a blank or too long name cannot be archived: the archived row is read-only, so the user
+    // could no longer fix the name that the save then rejects.
+    private bool CanArchiveTemplate(BucketTemplateRow? row) =>
+        row is not null
+        && Templates.Contains(row)
+        && Templates.Count > 1
+        && (row.Id is null || IsValidTemplateName(row.Name));
+
+    private static bool IsValidTemplateName(string? name)
+    {
+        var length = (name ?? string.Empty).Trim().Length;
+        return length > 0 && length <= BucketTemplateLayout.MaxNameLength;
+    }
 
     /// <summary>
     /// Archives a saved category (it moves to the archived list and is stored as archived on save), or simply removes
@@ -257,11 +269,24 @@ public partial class SubjectDetailViewModel : ViewModel
         OnTemplatesChanged();
     }
 
-    private void OnTemplateRowPropertyChanged(object? sender, PropertyChangedEventArgs e) => UpdateTemplateSummary();
+    private void OnTemplateRowPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(BucketTemplateRow.Name))
+        {
+            ArchiveTemplateCommand.NotifyCanExecuteChanged();
+        }
+
+        UpdateTemplateSummary();
+    }
 
     /// <summary>Refreshes everything that depends on the lists themselves: the command states, the archived flag and the summary.</summary>
     private void OnTemplatesChanged()
     {
+        for (var index = 0; index < Templates.Count; index++)
+        {
+            Templates[index].Number = index + 1;
+        }
+
         OnPropertyChanged(nameof(HasArchivedTemplates));
         MoveTemplateUpCommand.NotifyCanExecuteChanged();
         MoveTemplateDownCommand.NotifyCanExecuteChanged();

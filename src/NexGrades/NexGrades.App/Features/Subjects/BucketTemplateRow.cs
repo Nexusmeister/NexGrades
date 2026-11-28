@@ -1,5 +1,6 @@
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
+using NexGrades.App.Localization;
 using NexGrades.Domain.Services;
 
 namespace NexGrades.App.Features.Subjects;
@@ -14,10 +15,39 @@ public sealed partial class BucketTemplateRow : ObservableObject
     public int? Id { get; init; }
 
     /// <summary>The category name, as typed.</summary>
-    [ObservableProperty] private string _name = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(RestoreAutomationName))]
+    private string _name = string.Empty;
 
     /// <summary>The weight in percent, as typed in the format culture.</summary>
     [ObservableProperty] private string _weightText = string.Empty;
+
+    /// <summary>The 1-based position in the active list, kept up to date by the view model; 0 until the row is listed.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(NameAutomationName))]
+    [NotifyPropertyChangedFor(nameof(WeightAutomationName))]
+    [NotifyPropertyChangedFor(nameof(MoveUpAutomationName))]
+    [NotifyPropertyChangedFor(nameof(MoveDownAutomationName))]
+    [NotifyPropertyChangedFor(nameof(ArchiveAutomationName))]
+    private int _number;
+
+    /// <summary>Screen reader name of the name box, with the row <see cref="Number"/>.</summary>
+    public string NameAutomationName => TextResources.Format("Subjects_DetailPage_Templates_Row_Name_Automation_Format", Number);
+
+    /// <summary>Screen reader name of the weight box, with the row <see cref="Number"/>.</summary>
+    public string WeightAutomationName => TextResources.Format("Subjects_DetailPage_Templates_Row_Weight_Automation_Format", Number);
+
+    /// <summary>Screen reader name of the move-up button, with the row <see cref="Number"/>.</summary>
+    public string MoveUpAutomationName => TextResources.Format("Subjects_DetailPage_Templates_Row_MoveUp_Automation_Format", Number);
+
+    /// <summary>Screen reader name of the move-down button, with the row <see cref="Number"/>.</summary>
+    public string MoveDownAutomationName => TextResources.Format("Subjects_DetailPage_Templates_Row_MoveDown_Automation_Format", Number);
+
+    /// <summary>Screen reader name of the archive button, with the row <see cref="Number"/>.</summary>
+    public string ArchiveAutomationName => TextResources.Format("Subjects_DetailPage_Templates_Row_Archive_Automation_Format", Number);
+
+    /// <summary>Screen reader name of the restore button of an archived row, with the category <see cref="Name"/>.</summary>
+    public string RestoreAutomationName => TextResources.Format("Subjects_DetailPage_Templates_Archived_Restore_Automation_Format", Name);
 
     /// <summary>
     /// True while the category is in the archived list. An archived category is read-only in the form and can only be
@@ -56,7 +86,7 @@ public sealed partial class BucketTemplateRow : ObservableObject
     /// <param name="weight">The weight, when the text is a number.</param>
     /// <returns><see langword="true"/> when the text is a number; whether it is a valid weight is the Domain's rule.</returns>
     public bool TryGetWeight(CultureInfo culture, out decimal weight) =>
-        decimal.TryParse(WeightText?.Trim(), NumberStyles.Number, culture, out weight);
+        decimal.TryParse(WeightText?.Trim(), NumberStyles.Number & ~NumberStyles.AllowThousands, culture, out weight);
 
     /// <summary>The row as the Domain takes it, with <paramref name="weight"/> as the parsed weight.</summary>
     /// <param name="weight">The weight to send.</param>

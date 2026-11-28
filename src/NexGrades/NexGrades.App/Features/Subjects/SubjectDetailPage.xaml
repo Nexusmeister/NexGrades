@@ -106,7 +106,7 @@
                                     </Grid.ColumnDefinitions>
                                     <ui:TextBox Grid.Column="0"
                                                 Margin="{StaticResource Ng.Margin.InlineGap}"
-                                                AutomationProperties.Name="{loc:Text Subjects_DetailPage_Templates_Name_Header}"
+                                                AutomationProperties.Name="{Binding NameAutomationName}"
                                                 MaxLength="{Binding DataContext.ViewModel.MaxTemplateNameLength, RelativeSource={RelativeSource AncestorType=Page}, Mode=OneTime}"
                                                 Text="{Binding Name, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                                     <StackPanel Grid.Column="1"
@@ -114,28 +114,25 @@
                                                 Margin="{StaticResource Ng.Margin.InlineGap}">
                                         <ui:TextBox Width="64"
                                                     MaxLength="3"
-                                                    AutomationProperties.Name="{loc:Text Subjects_DetailPage_Templates_Weight_Header}"
+                                                    AutomationProperties.Name="{Binding WeightAutomationName}"
                                                     Text="{Binding WeightText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                                        <ui:TextBlock Text="%"
-                                                      VerticalAlignment="Center"
-                                                      Margin="{StaticResource Ng.Margin.InlineGap}" />
                                     </StackPanel>
                                     <StackPanel Grid.Column="2" Orientation="Horizontal">
                                         <ui:Button Margin="{StaticResource Ng.Margin.InlineGap}"
                                                    Icon="{ui:SymbolIcon ArrowUp24}"
                                                    ToolTip="{loc:Text Subjects_DetailPage_Templates_MoveUp_Tooltip}"
-                                                   AutomationProperties.Name="{loc:Text Subjects_DetailPage_Templates_MoveUp_Tooltip}"
+                                                   AutomationProperties.Name="{Binding MoveUpAutomationName}"
                                                    Command="{Binding DataContext.ViewModel.MoveTemplateUpCommand, RelativeSource={RelativeSource AncestorType=Page}}"
                                                    CommandParameter="{Binding}" />
                                         <ui:Button Margin="{StaticResource Ng.Margin.InlineGap}"
                                                    Icon="{ui:SymbolIcon ArrowDown24}"
                                                    ToolTip="{loc:Text Subjects_DetailPage_Templates_MoveDown_Tooltip}"
-                                                   AutomationProperties.Name="{loc:Text Subjects_DetailPage_Templates_MoveDown_Tooltip}"
+                                                   AutomationProperties.Name="{Binding MoveDownAutomationName}"
                                                    Command="{Binding DataContext.ViewModel.MoveTemplateDownCommand, RelativeSource={RelativeSource AncestorType=Page}}"
                                                    CommandParameter="{Binding}" />
                                         <ui:Button Icon="{ui:SymbolIcon Archive24}"
                                                    ToolTip="{loc:Text Subjects_DetailPage_Templates_Archive_Tooltip}"
-                                                   AutomationProperties.Name="{loc:Text Subjects_DetailPage_Templates_Archive_Tooltip}"
+                                                   AutomationProperties.Name="{Binding ArchiveAutomationName}"
                                                    Command="{Binding DataContext.ViewModel.ArchiveTemplateCommand, RelativeSource={RelativeSource AncestorType=Page}}"
                                                    CommandParameter="{Binding}" />
                                     </StackPanel>
@@ -180,11 +177,12 @@
                                                       VerticalAlignment="Center"
                                                       Appearance="Secondary"
                                                       Margin="{StaticResource Ng.Margin.InlineGap}"
-                                                      Text="{Binding WeightText, StringFormat='{}{0} %'}" />
+                                                      Text="{Binding WeightText, StringFormat={loc:Text Subjects_DetailPage_Templates_Weight_Format}}" />
                                         <ui:Button Grid.Column="2"
                                                    Content="{loc:Text Subjects_DetailPage_Templates_Restore}"
                                                    Icon="{ui:SymbolIcon ArrowUndo24}"
                                                    ToolTip="{loc:Text Subjects_DetailPage_Templates_Restore_Tooltip}"
+                                                   AutomationProperties.Name="{Binding RestoreAutomationName}"
                                                    Command="{Binding DataContext.ViewModel.RestoreTemplateCommand, RelativeSource={RelativeSource AncestorType=Page}}"
                                                    CommandParameter="{Binding}" />
                                     </Grid>

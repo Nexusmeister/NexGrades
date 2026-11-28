@@ -70,7 +70,7 @@ public sealed class SubjectService(IDbContextFactory<AppDbContext> contextFactor
                 subject.BucketTemplates.Add(new BucketTemplate
                 {
                     Name = draft.Name.Trim(),
-                    Weight = decimal.Truncate(draft.Weight),
+                    Weight = (draft.IsArchived ? draft.Weight : decimal.Truncate(draft.Weight)),
                     SortOrder = index + 1,
                 });
             }
@@ -133,7 +133,7 @@ public sealed class SubjectService(IDbContextFactory<AppDbContext> contextFactor
                 {
                     var template = stored[templateId];
                     template.Name = draft.Name.Trim();
-                    template.Weight = decimal.Truncate(draft.Weight);
+                    template.Weight = (draft.IsArchived ? draft.Weight : decimal.Truncate(draft.Weight));
                     template.SortOrder = index + 1;
 
                     // An already archived template keeps the date it was archived on.
@@ -151,7 +151,7 @@ public sealed class SubjectService(IDbContextFactory<AppDbContext> contextFactor
                     subject.BucketTemplates.Add(new BucketTemplate
                     {
                         Name = draft.Name.Trim(),
-                        Weight = decimal.Truncate(draft.Weight),
+                        Weight = (draft.IsArchived ? draft.Weight : decimal.Truncate(draft.Weight)),
                         SortOrder = index + 1,
                     });
                 }

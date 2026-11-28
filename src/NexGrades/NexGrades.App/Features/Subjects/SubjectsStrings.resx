@@ -36,6 +36,13 @@
   <data name="Subjects_DetailPage_Templates_Restore" xml:space="preserve"><value>Restore</value></data>
   <data name="Subjects_DetailPage_Templates_Restore_Tooltip" xml:space="preserve"><value>Restore grade category</value></data>
   <data name="Subjects_DetailPage_Templates_Total_Format" xml:space="preserve"><value>Total: {0}%</value><comment>{0} is the sum of the weights of the active grade categories, in percent.</comment></data>
+  <data name="Subjects_DetailPage_Templates_Weight_Format" xml:space="preserve"><value>{0}%</value><comment>{0} is the weight of a grade category, in percent.</comment></data>
+  <data name="Subjects_DetailPage_Templates_Row_Name_Automation_Format" xml:space="preserve"><value>Name of grade category {0}</value><comment>{0} is the row number of the grade category, starting at 1.</comment></data>
+  <data name="Subjects_DetailPage_Templates_Row_Weight_Automation_Format" xml:space="preserve"><value>Weight of grade category {0}</value><comment>{0} is the row number of the grade category, starting at 1.</comment></data>
+  <data name="Subjects_DetailPage_Templates_Row_MoveUp_Automation_Format" xml:space="preserve"><value>Move grade category {0} up</value><comment>{0} is the row number of the grade category, starting at 1.</comment></data>
+  <data name="Subjects_DetailPage_Templates_Row_MoveDown_Automation_Format" xml:space="preserve"><value>Move grade category {0} down</value><comment>{0} is the row number of the grade category, starting at 1.</comment></data>
+  <data name="Subjects_DetailPage_Templates_Row_Archive_Automation_Format" xml:space="preserve"><value>Archive grade category {0}</value><comment>{0} is the row number of the grade category, starting at 1.</comment></data>
+  <data name="Subjects_DetailPage_Templates_Archived_Restore_Automation_Format" xml:space="preserve"><value>Restore grade category {0}</value><comment>{0} is the name of the archived grade category.</comment></data>
   <data name="Subjects_DetailPage_Templates_NoActive" xml:space="preserve"><value>Keep at least one grade category.</value></data>
   <data name="Subjects_DetailPage_Templates_NameEmpty_Format" xml:space="preserve"><value>Enter a name for grade category {0}.</value><comment>{0} is the row number of the grade category.</comment></data>
   <data name="Subjects_DetailPage_Templates_NameTooLong_Format" xml:space="preserve"><value>The name of grade category {0} can be at most {1} characters.</value><comment>{0} is the row number of the grade category; {1} is the maximum number of characters.</comment></data>

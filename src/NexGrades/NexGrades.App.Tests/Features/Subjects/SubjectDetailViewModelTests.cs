@@ -400,6 +400,158 @@ public class SubjectDetailViewModelTests
         Assert.Equal([only], viewModel.Templates);
     }
 
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData("012345678901234567890123456789012345678901234567890")]
+    public Task ArchiveTemplateCommand_CannotExecute_ForSavedRowWithInvalidNameUntilFixedAsync(string badName) => StaTestRunner.RunAsync(async () =>
+    {
+        using var env = new LockTestEnvironment(new DateTime(2025, 10, 1));
+        var (id, _) = await SeedSubjectWithTemplatesAsync(env, ("Written", 60m, false), ("Oral", 40m, false));
+        var (dialogs, _) = FakeContentDialogService.Create(ContentDialogResult.None);
+        var viewModel = new OpenableSubjectViewModel(env, dialogs);
+        await viewModel.OpenAsync(id);
+        var (first, saved) = (viewModel.Templates[0], viewModel.Templates[1]);
+        var canExecuteChanged = 0;
+        viewModel.ArchiveTemplateCommand.CanExecuteChanged += (_, _) => canExecuteChanged++;
+
+        saved.Name = badName;
+
+        Assert.True(canExecuteChanged > 0);
+        Assert.False(viewModel.ArchiveTemplateCommand.CanExecute(saved));
+        viewModel.ArchiveTemplateCommand.Execute(saved);
+        Assert.Equal([first, saved], viewModel.Templates);
+        Assert.Empty(viewModel.ArchivedTemplates);
+
+        saved.Name = "Oral";
+        Assert.True(viewModel.ArchiveTemplateCommand.CanExecute(saved));
+        viewModel.ArchiveTemplateCommand.Execute(saved);
+        Assert.Equal([saved], viewModel.ArchivedTemplates);
+    });
+
+    [Fact]
+    public Task ArchiveTemplateCommand_CanExecute_ForSavedRowWithNameAtTheLimitAsync() => StaTestRunner.RunAsync(async () =>
+    {
+        using var env = new LockTestEnvironment(new DateTime(2025, 10, 1));
+        var (id, _) = await SeedSubjectWithTemplatesAsync(env, ("Written", 60m, false), ("Oral", 40m, false));
+        var (dialogs, _) = FakeContentDialogService.Create(ContentDialogResult.None);
+        var viewModel = new OpenableSubjectViewModel(env, dialogs);
+        await viewModel.OpenAsync(id);
+        var saved = viewModel.Templates[1];
+
+        saved.Name = new string('x', BucketTemplateLayout.MaxNameLength);
+
+        Assert.True(viewModel.ArchiveTemplateCommand.CanExecute(saved));
+    });
+
+    [Fact]
+    public void ArchiveTemplateCommand_CanExecute_ForUnsavedRowWithBlankName()
+    {
+        using var env = new LockTestEnvironment(new DateTime(2025, 10, 1));
+        var viewModel = Create(env);
+        viewModel.AddTemplateCommand.Execute(null);
+        var unsaved = viewModel.Templates[1];
+
+        Assert.True(viewModel.ArchiveTemplateCommand.CanExecute(unsaved));
+        viewModel.ArchiveTemplateCommand.Execute(unsaved);
+
+        Assert.Single(viewModel.Templates);
+        Assert.Empty(viewModel.ArchivedTemplates);
+    }
+
+    [Fact]
+    public Task Number_IsRenumbered_AfterAddMoveArchiveAndRestoreAsync() => StaTestRunner.RunAsync(async () =>
+    {
+        using var env = new LockTestEnvironment(new DateTime(2025, 10, 1));
+        var (id, _) = await SeedSubjectWithTemplatesAsync(env, ("A", 40m, false), ("B", 30m, false), ("C", 30m, false), ("Old", 0m, true));
+        var (dialogs, _) = FakeContentDialogService.Create(ContentDialogResult.None);
+        var viewModel = new OpenableSubjectViewModel(env, dialogs);
+        await viewModel.OpenAsync(id);
+        var (a, b, c) = (viewModel.Templates[0], viewModel.Templates[1], viewModel.Templates[2]);
+        var old = viewModel.ArchivedTemplates[0];
+
+        Assert.Equal([1, 2, 3], viewModel.Templates.Select(t => t.Number));
+
+        viewModel.MoveTemplateDownCommand.Execute(a);
+        Assert.Equal([b, a, c], viewModel.Templates);
+        Assert.Equal([1, 2, 3], viewModel.Templates.Select(t => t.Number));
+        Assert.Equal(2, a.Number);
+
+        viewModel.MoveTemplateUpCommand.Execute(c);
+        Assert.Equal([b, c, a], viewModel.Templates);
+        Assert.Equal([1, 2, 3], viewModel.Templates.Select(t => t.Number));
+
+        viewModel.ArchiveTemplateCommand.Execute(b);
+        Assert.Equal([c, a], viewModel.Templates);
+        Assert.Equal([1, 2], viewModel.Templates.Select(t => t.Number));
+
+        viewModel.RestoreTemplateCommand.Execute(old);
+        Assert.Equal([c, a, old], viewModel.Templates);
+        Assert.Equal([1, 2, 3], viewModel.Templates.Select(t => t.Number));
+
+        viewModel.AddTemplateCommand.Execute(null);
+        Assert.Equal([1, 2, 3, 4], viewModel.Templates.Select(t => t.Number));
+        Assert.Equal("Name of grade category 4", viewModel.Templates[3].NameAutomationName);
+    });
+
+    [Fact]
+    public Task OnNavigatedToAsync_NumbersTheRowsFromOne_ForLoadedSubjectAsync() => StaTestRunner.RunAsync(async () =>
+    {
+        using var env = new LockTestEnvironment(new DateTime(2025, 10, 1));
+        var (id, _) = await SeedSubjectWithTemplatesAsync(env, ("A", 50m, false), ("B", 50m, false));
+        var (dialogs, _) = FakeContentDialogService.Create(ContentDialogResult.None);
+        var viewModel = new OpenableSubjectViewModel(env, dialogs);
+
+        await viewModel.OpenAsync(id);
+
+        Assert.Equal([1, 2], viewModel.Templates.Select(t => t.Number));
+        Assert.Equal("Weight of grade category 2", viewModel.Templates[1].WeightAutomationName);
+    });
+
+    private sealed class GatedSubjectViewModel(LockTestEnvironment env, QueryGatedContextFactory gate)
+        : SubjectDetailViewModel(FakeNavigationService.Create(), env.Snackbar, new SubjectService(gate, env.Clock), null!)
+    {
+        public Task OpenAsync(int subjectId) => OnNavigatedToAsync(subjectId);
+    }
+
+    [Fact]
+    public Task OnNavigatedToAsync_KeepsTheNewerSubject_WhenAnOlderLoadFinishesLastAsync() => StaTestRunner.RunAsync(async () =>
+    {
+        using var env = new LockTestEnvironment(new DateTime(2025, 10, 1));
+        var (older, _) = await SeedSubjectWithTemplatesAsync(env, ("Old1", 100m, false));
+        int newer;
+        await using (var context = new AppDbContext(env.Options))
+        {
+            var subject = new Subject { Name = "Deutsch", ShortCode = "De" };
+            context.Subjects.Add(subject);
+            await context.SaveChangesAsync();
+            newer = subject.Id;
+        }
+
+        var gate = new QueryGatedContextFactory(env.Options);
+        var viewModel = new GatedSubjectViewModel(env, gate);
+
+        var held = gate.HoldNextQueryAsync(out var release);
+        Task olderLoad;
+        try
+        {
+            olderLoad = viewModel.OpenAsync(older);
+            await held.WaitAsync(TimeSpan.FromSeconds(10));
+            await viewModel.OpenAsync(newer);
+        }
+        finally
+        {
+            release();
+        }
+
+        await olderLoad;
+
+        Assert.Equal("Deutsch", viewModel.Name);
+        Assert.Equal("De", viewModel.ShortCode);
+        Assert.Equal(["Grades"], viewModel.Templates.Select(t => t.Name));
+        Assert.Empty(env.FakeSnackbar.Titles);
+    });
+
     [Fact]
     public Task RestoreTemplateCommand_AppendsRowToActiveListAsync() => StaTestRunner.RunAsync(async () =>
     {

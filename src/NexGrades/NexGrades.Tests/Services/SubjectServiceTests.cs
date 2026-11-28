@@ -504,6 +504,24 @@ public class SubjectServiceTests
         Assert.All(stored, t => Assert.Null(t.ArchivedOn));
     }
 
+    [Fact]
+    public async Task UpdateSubjectAsync_KeepsNonWholeWeight_ForArchivedTemplate()
+    {
+        using var db = new SqliteTestDatabase();
+        var id = await SeedSubjectAsync(db);
+        var seeded = await SeedTemplatesAsync(db, id, ("Written", 66.5m, null), ("Oral", 33.5m, Clock.Now));
+        var service = new SubjectService(db.CreateContextFactory(), Clock);
+
+        await Assert.ThrowsAsync<InvariantViolationException>(
+            () => service.UpdateSubjectAsync(id, "Testfach", "TF", [Active("Written", 66.5m, seeded[0].Id), new BucketTemplateDraft(seeded[1].Id, "Oral", 33.5m, IsArchived: true)]));
+        await service.UpdateSubjectAsync(id, "Testfach", "TF", [Active("Written", 100m, seeded[0].Id), new BucketTemplateDraft(seeded[1].Id, "Oral", 33.5m, IsArchived: true)]);
+
+        var stored = await ReadTemplatesAsync(db);
+        Assert.Equal(100m, stored[0].Weight);
+        Assert.Equal(33.5m, stored[1].Weight);
+        Assert.NotNull(stored[1].ArchivedOn);
+    }
+
     [Theory]
     [InlineData("lastArchived")]
     [InlineData("sum90")]
