@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using NexGrades.App.Core;
@@ -12,6 +13,9 @@ namespace NexGrades.App.Tests.Features.Classes;
 public class ClassesOverviewViewModelTests
 {
     private static readonly DateTime Now = new(2026, 3, 1, 12, 0, 0);
+
+    // Upper bound for awaiting a held query, so a lost gate fails the test instead of hanging it.
+    private static readonly TimeSpan HeldTimeout = TimeSpan.FromSeconds(10);
 
     // The class names and year labels that SeedAsync writes; none may reach the log.
     private static readonly string[] SeededRecordContent = ["A-Active", "B-Rolled", "C-Archived", "Old", "2024/25", "2025/26"];
@@ -351,12 +355,20 @@ public class ClassesOverviewViewModelTests
         var closed = YearNamed(vm, "2024/25");
 
         var held = gate.HoldNextQueryAsync(out var release);
-        vm.SelectedYear = closed;
-        await held;
-        var older = vm.LoadClassesCommand.ExecutionTask!;
-        vm.ShowInactiveClasses = true;
-        await LockTestEnvironment.WaitUntilAsync(() => Names(vm) is ["Old", "Old-Archived"]);
-        release();
+        Task older;
+        try
+        {
+            vm.SelectedYear = closed;
+            await held.WaitAsync(HeldTimeout);
+            older = vm.LoadClassesCommand.ExecutionTask!;
+            vm.ShowInactiveClasses = true;
+            await LockTestEnvironment.WaitUntilAsync(() => Names(vm) is ["Old", "Old-Archived"]);
+        }
+        finally
+        {
+            release();
+        }
+
         await older;
 
         Assert.Equal(["Old", "Old-Archived"], Names(vm));
@@ -398,12 +410,20 @@ public class ClassesOverviewViewModelTests
         var vm = new ClassesOverviewViewModel(navigator, gate, YearService(env, gate), env.Snackbar, logger);
 
         var held = gate.HoldNextQueryAsync(out var release);
-        vm.ShowInactiveClasses = true;
-        await held;
-        var older = vm.LoadClassesCommand.ExecutionTask!;
-        vm.ShowInactiveClasses = false;
-        await LockTestEnvironment.WaitUntilAsync(() => vm.Classes.Count == 1);
-        release();
+        Task older;
+        try
+        {
+            vm.ShowInactiveClasses = true;
+            await held.WaitAsync(HeldTimeout);
+            older = vm.LoadClassesCommand.ExecutionTask!;
+            vm.ShowInactiveClasses = false;
+            await LockTestEnvironment.WaitUntilAsync(() => vm.Classes.Count == 1);
+        }
+        finally
+        {
+            release();
+        }
+
         await older;
         return (vm, logger);
     }
@@ -512,10 +532,19 @@ public class ClassesOverviewViewModelTests
         var vm = new ClassesOverviewViewModel(navigator, gate, YearService(env, gate), env.Snackbar, NullLogger<ClassesOverviewViewModel>.Instance);
 
         var held = gate.HoldNextQueryAsync(out var release);
-        var load = vm.LoadClassesCommand.ExecuteAsync(null);
-        await held;
-        var beforeRelease = vm.HasLoaded;
-        release();
+        Task load;
+        bool beforeRelease;
+        try
+        {
+            load = vm.LoadClassesCommand.ExecuteAsync(null);
+            await held.WaitAsync(HeldTimeout);
+            beforeRelease = vm.HasLoaded;
+        }
+        finally
+        {
+            release();
+        }
+
         await load;
 
         Assert.False(beforeRelease);
@@ -527,10 +556,14 @@ public class ClassesOverviewViewModelTests
     /// the older one, whose gated class read then throws <see cref="OperationCanceledException"/> before the
     /// version guard is reached; only an uncancelled older run can reach it.
     /// </summary>
-    private static Task StartUncancelledLoadAsync(ClassesOverviewViewModel vm) =>
-        (Task)typeof(ClassesOverviewViewModel)
-            .GetMethod("LoadClassesAsync", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
-            .Invoke(vm, [CancellationToken.None])!;
+    private static Task StartUncancelledLoadAsync(ClassesOverviewViewModel vm)
+    {
+        const string MethodName = "LoadClassesAsync";
+        var method = typeof(ClassesOverviewViewModel)
+            .GetMethod(MethodName, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+            ?? throw new InvalidOperationException($"{nameof(ClassesOverviewViewModel)} has no non-public instance method {MethodName}; the test must follow a rename.");
+        return (Task)method.Invoke(vm, [CancellationToken.None])!;
+    }
 
     [Fact]
     public Task LoadClassesCommand_ChangesNothing_WhenASupersededLoadFinishesAfterTheNewestOne() => StaTestRunner.RunAsync(async () =>
@@ -543,14 +576,24 @@ public class ClassesOverviewViewModelTests
         var vm = new ClassesOverviewViewModel(navigator, gate, YearService(env, env.Factory), env.Snackbar, NullLogger<ClassesOverviewViewModel>.Instance);
 
         var held = gate.HoldNextQueryAsync(out var release);
-        var older = StartUncancelledLoadAsync(vm);
-        await held;
-        vm.ShowInactiveClasses = true;
-        await LockTestEnvironment.WaitUntilAsync(() => vm.HasLoaded && Names(vm) is ["A-Active", "B-Rolled", "C-Archived"]);
-        var listed = vm.Classes;
-        var year = vm.SelectedYear;
-        release();
-        await older;
+        Task older;
+        ObservableCollection<ClassRow> listed;
+        SchoolYearSummary? year;
+        try
+        {
+            older = StartUncancelledLoadAsync(vm);
+            await held.WaitAsync(HeldTimeout);
+            vm.ShowInactiveClasses = true;
+            await LockTestEnvironment.WaitUntilAsync(() => vm.HasLoaded && Names(vm) is ["A-Active", "B-Rolled", "C-Archived"]);
+            listed = vm.Classes;
+            year = vm.SelectedYear;
+        }
+        finally
+        {
+            release();
+        }
+
+        await older.WaitAsync(HeldTimeout);
 
         Assert.True(vm.HasLoaded);
         Assert.Same(listed, vm.Classes);
@@ -569,20 +612,106 @@ public class ClassesOverviewViewModelTests
         var vm = new ClassesOverviewViewModel(navigator, gate, YearService(env, env.Factory), env.Snackbar, NullLogger<ClassesOverviewViewModel>.Instance);
 
         var heldOlder = gate.HoldNextQueryAsync(out var releaseOlder);
-        var older = StartUncancelledLoadAsync(vm);
-        await heldOlder;
-        var heldNewer = gate.HoldNextQueryAsync(out var releaseNewer);
-        vm.ShowInactiveClasses = true;
-        await heldNewer;
-        var newer = vm.LoadClassesCommand.ExecutionTask!;
-        releaseOlder();
-        await older;
-        var whileNewerHeld = vm.HasLoaded;
-        releaseNewer();
-        await newer;
+        Task older;
+        Task newer;
+        bool whileNewerHeld;
+        var releaseNewer = () => { };
+        try
+        {
+            older = StartUncancelledLoadAsync(vm);
+            await heldOlder.WaitAsync(HeldTimeout);
+            var heldNewer = gate.HoldNextQueryAsync(out releaseNewer);
+            vm.ShowInactiveClasses = true;
+            await heldNewer.WaitAsync(HeldTimeout);
+            newer = vm.LoadClassesCommand.ExecutionTask!;
+            releaseOlder();
+            await older.WaitAsync(HeldTimeout);
+            whileNewerHeld = vm.HasLoaded;
+        }
+        finally
+        {
+            releaseOlder();
+            releaseNewer();
+        }
+
+        await newer.WaitAsync(HeldTimeout);
 
         Assert.False(whileNewerHeld);
         Assert.True(vm.HasLoaded);
         Assert.Equal(["A-Active", "B-Rolled", "C-Archived"], Names(vm));
     });
+
+    [Fact]
+    public Task LoadClassesCommand_ChangesNothingAndStaysNotLoaded_WhenASupersededLoadFailsWhileTheNewestIsPending() => StaTestRunner.RunAsync(async () =>
+    {
+        using var env = new LockTestEnvironment(Now);
+        await SeedAsync(env);
+        var gate = new QueryGatedContextFactory(env.Options);
+        // The years read of the first run waits and then fails; later years reads use the real database.
+        var failingYears = new FailOnceContextFactory(env.Factory);
+        var navigator = new PageNavigator(FakeNavigationService.Create(), NullLogger<PageNavigator>.Instance, _ => { });
+        var vm = new ClassesOverviewViewModel(navigator, gate, YearService(env, failingYears), env.Snackbar, new CapturingLogger<ClassesOverviewViewModel>());
+
+        var heldNewer = gate.HoldNextQueryAsync(out var releaseNewer);
+        Task older;
+        Task newer;
+        bool loadedWhileNewerPending;
+        try
+        {
+            older = StartUncancelledLoadAsync(vm);
+            await failingYears.Entered.WaitAsync(HeldTimeout);
+            vm.ShowInactiveClasses = true;
+            newer = vm.LoadClassesCommand.ExecutionTask!;
+            await heldNewer.WaitAsync(HeldTimeout);
+            var listed = vm.Classes;
+
+            failingYears.ReleaseWithFailure();
+            await older.WaitAsync(HeldTimeout);
+            loadedWhileNewerPending = vm.HasLoaded;
+
+            Assert.Same(listed, vm.Classes);
+            Assert.Empty(vm.Classes);
+        }
+        finally
+        {
+            failingYears.ReleaseWithFailure();
+            releaseNewer();
+        }
+
+        await newer.WaitAsync(HeldTimeout);
+
+        Assert.False(loadedWhileNewerPending);
+        Assert.True(vm.HasLoaded);
+        Assert.Equal(["A-Active", "B-Rolled", "C-Archived"], Names(vm));
+    });
+
+    /// <summary>
+    /// Makes the first context request wait until released and then throw; every later request goes to the inner factory.
+    /// </summary>
+    private sealed class FailOnceContextFactory(IDbContextFactory<AppDbContext> inner) : IDbContextFactory<AppDbContext>
+    {
+        private readonly TaskCompletionSource _entered = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private readonly TaskCompletionSource _release = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private int _calls;
+
+        [System.Diagnostics.CodeAnalysis.SuppressMessage("Usage", "VSTHRD003:Avoid awaiting foreign Tasks", Justification = "The test deliberately waits for a gate it controls.")]
+        public Task Entered => _entered.Task;
+
+        public void ReleaseWithFailure() => _release.TrySetResult();
+
+        public AppDbContext CreateDbContext() => inner.CreateDbContext();
+
+        [System.Diagnostics.CodeAnalysis.SuppressMessage("Usage", "VSTHRD003:Avoid awaiting foreign Tasks", Justification = "The test deliberately waits for a gate it controls.")]
+        public async Task<AppDbContext> CreateDbContextAsync(CancellationToken cancellationToken = default)
+        {
+            if (Interlocked.Increment(ref _calls) == 1)
+            {
+                _entered.TrySetResult();
+                await _release.Task;
+                throw new InvalidOperationException("The database is not available.");
+            }
+
+            return await inner.CreateDbContextAsync(cancellationToken);
+        }
+    }
 }
