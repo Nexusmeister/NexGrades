@@ -135,14 +135,13 @@ build at the same time in one worktree report false build failures (seen in #228
    the current head SHA and a check is still queued or pending. Counted `sleep` rounds say nothing about elapsed
    time. On failure, read the logs you can reach, send the fix to the owning agent, commit and push. After 3 CI
    fix rounds, stop with `BLOCKED`.
-11. **Review: `reviewer`.** Review the PR head SHA with `git diff origin/<base>...<sha>`, and tell the
-    reviewer to review exactly that SHA. Send blockers and majors to the owning agent, then re-verify,
-    push and review again. Majors are resolved like blockers. A review round counts toward the limit when
-    it ends with blockers or majors remaining; after 2 such rounds, stop with `BLOCKED`. Minor or non-blocking
-    findings that are out of scope become follow-up issues (`mcp__github__issue_write`), linked in the PR body
-    (`mcp__github__update_pull_request`). The other minor or non-blocking findings are listed in the PR body as
-    "no action" with a one-line reason.
-    Neither kind triggers more rounds.
+11. **Review: `reviewer`.** Review the PR head SHA with `git diff origin/<base>...<sha>`, and tell the reviewer to
+    review exactly that SHA. Send blockers and majors to the owning agent, then re-verify, push and review again.
+    Majors are resolved like blockers. A review round counts toward the limit when it ends with blockers or majors
+    remaining; after 2 such rounds, stop with `BLOCKED`. In-scope minors are fixed by the owning agent. Out-of-scope
+    minors that need action become follow-up issues (`mcp__github__issue_write`), linked in the PR body
+    (`mcp__github__update_pull_request`). Out-of-scope minors that need no action are listed in the PR body as
+    "no action" with a one-line reason. Neither kind triggers more rounds.
 12. **Retrospective entry.** Once the reviewer's verdict is "Ready to merge", have `docs-writer` (model: `haiku`)
     add this PR's entry at the top of "Entries" in `docs/workflow/retrospective.md`, in the format documented
     there. Draft your "Workflow notes" at this point (the final report section describes the content), because
@@ -211,7 +210,8 @@ Send exactly one report, written once, as the very last action of the run. At mo
 - reviewer verdict, the model used and the SHA it reviewed (the head SHA is later when only the retrospective
   entry was added after it)
 - that the retrospective entry is in the PR
-- follow-up issues: the issue number for each minor finding, or "none: the reviewer reported no minors"
+- follow-up issues: the issue number for each minor filed, "no action" for each listed in the PR body as such, or
+  "none: the reviewer reported no minors"
 - manual checks still needed
 - worktree path
 
