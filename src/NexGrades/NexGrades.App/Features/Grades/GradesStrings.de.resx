@@ -106,6 +106,6 @@
   <data name="Grades_Cell_Voided_Description" xml:space="preserve"><value>Diese Note ist gestrichen.</value></data>
   <data name="Grades_FinalCell_Error_Description" xml:space="preserve"><value>Diese Zeugnisnote ist nicht gespeichert. Geben Sie eine ganze Note von 1 bis 6 ein, oder leeren Sie die Zelle.</value></data>
   <data name="Grades_FinalCell_Override_Description_Format" xml:space="preserve"><value>Diese Zeugnisnote ist manuell festgelegt (Vorschlag {0}).</value><comment>{0} is the proposed final grade.</comment></data>
-  <data name="Grades_FinalCell_OverrideNoProposal_Description" xml:space="preserve"><value>Diese Zeugnisnote überschreibt den Vorschlag. Es gibt noch keinen Vorschlag.</value></data>
+  <data name="Grades_FinalCell_OverrideNoProposal_Description" xml:space="preserve"><value>Diese Zeugnisnote ist manuell festgelegt. Es gibt noch keinen Vorschlag.</value></data>
   <data name="Grades_FinalCell_NoOverride_Description" xml:space="preserve"><value>Keine Überschreibung. Der Vorschlag wird verwendet.</value></data>
 </root>
