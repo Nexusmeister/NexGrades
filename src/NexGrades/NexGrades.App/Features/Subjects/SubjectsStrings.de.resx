@@ -22,6 +22,8 @@
   <data name="Subjects_DetailPage_Name_TooLong_Format" xml:space="preserve"><value>Der Fachname darf höchstens {0} Zeichen lang sein.</value><comment>{0} is the maximum number of characters.</comment></data>
   <data name="Subjects_DetailPage_ShortCode_TooLong_Format" xml:space="preserve"><value>Das Kürzel darf höchstens {0} Zeichen lang sein.</value><comment>{0} is the maximum number of characters.</comment></data>
   <data name="Subjects_DetailPage_Save_Failed_Format" xml:space="preserve"><value>Das Fach konnte nicht gespeichert werden. Geben Sie einen Namen mit bis zu {0} Zeichen und ein Kürzel mit bis zu {1} Zeichen ein.</value><comment>{0} is the maximum length of the subject name; {1} is the maximum length of the short code.</comment></data>
+  <data name="Subjects_DetailPage_Save_Failed_Generic" xml:space="preserve"><value>Das Fach konnte nicht gespeichert werden. Bitte versuchen Sie es erneut.</value></data>
+  <data name="Subjects_DetailPage_LoadFailed" xml:space="preserve"><value>Das Fach konnte nicht geladen werden. Bitte versuchen Sie es erneut.</value></data>
   <data name="Subjects_DetailPage_Saved" xml:space="preserve"><value>Das Fach wurde gespeichert.</value></data>
   <data name="Subjects_DetailPage_Templates_Header" xml:space="preserve"><value>Bewertungsbereiche</value></data>
   <data name="Subjects_DetailPage_Templates_Intro" xml:space="preserve"><value>Noten werden je Bewertungsbereich mit diesen Gewichtungen gemittelt. Änderungen gelten für Klassen, denen dieses Fach ab jetzt zugeordnet wird. Klassen, die das Fach schon haben, behalten ihre Bewertungsbereiche.</value></data>

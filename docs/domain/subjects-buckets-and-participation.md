@@ -32,6 +32,16 @@ number first puts the stored (loaded) weight back, then moves the row to the arc
 layout while the user types and shows the first problem, and Save is refused while one exists. The Domain checks
 the layout again on save.
 
+While an existing subject is loading (`IsLoading`), and after a failed or not-found load, Save is disabled:
+`SaveCommand` cannot run and `SaveAsync` returns early, so the add-state form can never create a new subject by
+mistake. A failed load (any exception except cancellation) is logged at `Warning` with a fixed template and no record
+content, and it shows a "could not be loaded" snackbar and navigates back, but only for the newest load (see
+[Async loads in view models](async-loads-in-view-models.md)). A not-found id shows the not-found snackbar and stays on
+the page with Save disabled. A save that the Domain rejects with `InvariantViolationException` shows a message that
+names the name and short-code length limits. A database failure during a save (`DbUpdateException`, `DbException` or
+`InvalidOperationException`) shows a generic "could not be saved, try again" message, and both save failures are
+logged at `Warning` with fixed templates.
+
 `UpdateSubjectAsync` changes the name and the short code of an existing subject. Both values are trimmed, must not be
 empty, and must not exceed `SubjectService.MaxNameLength` (50) and `SubjectService.MaxShortCodeLength` (10). Saving
 unchanged values is allowed, and names and short codes need not be unique. An unknown id and any violated rule throw

@@ -5,6 +5,7 @@ using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using NexGrades.App.Core;
 using NexGrades.App.Localization;
 using NexGrades.Domain.Exceptions;
@@ -31,7 +32,9 @@ public partial class SubjectDetailViewModel : ViewModel
     private readonly ISnackbarService _snackbar;
     private readonly SubjectService _subjectService;
     private readonly LeaveGuard _leaveGuard;
+    private readonly ILogger<SubjectDetailViewModel> _logger;
     private int _loadVersion;
+    private bool _loadFailed;
     private int? _editingSubjectId;
     private string _loadedName = string.Empty;
     private string _loadedShortCode = string.Empty;
@@ -54,8 +57,10 @@ public partial class SubjectDetailViewModel : ViewModel
     /// <param name="snackbar">Reports the outcome of a save.</param>
     /// <param name="subjectService">Loads, validates and saves the subject.</param>
     /// <param name="contentDialogService">Asks before unsaved input is discarded.</param>
-    public SubjectDetailViewModel(INavigationService navigation, ISnackbarService snackbar, SubjectService subjectService, IContentDialogService contentDialogService)
+    /// <param name="logger">Records failed loads and saves, without record content.</param>
+    public SubjectDetailViewModel(INavigationService navigation, ISnackbarService snackbar, SubjectService subjectService, IContentDialogService contentDialogService, ILogger<SubjectDetailViewModel> logger)
     {
+        _logger = logger;
         _navigation = navigation;
         _snackbar = snackbar;
         _subjectService = subjectService;
@@ -106,6 +111,9 @@ public partial class SubjectDetailViewModel : ViewModel
     {
         _leaveGuard.Reset();
         var version = ++_loadVersion;
+        _loadFailed = false;
+        IsLoading = false;
+        SaveCommand.NotifyCanExecuteChanged();
         SetFormState(null, string.Empty, string.Empty, BucketTemplateLayout.CreateDefault(DefaultTemplateName));
 
         if (parameter is not int id)
@@ -113,20 +121,62 @@ public partial class SubjectDetailViewModel : ViewModel
             return;
         }
 
-        var subject = await _subjectService.GetSubjectForEditAsync(id, DefaultTemplateName);
-        if (version != _loadVersion)
+        // The form shows the add state until the subject has arrived, so saving must be impossible meanwhile.
+        IsLoading = true;
+        try
         {
-            return;
-        }
+            var subject = await _subjectService.GetSubjectForEditAsync(id, DefaultTemplateName);
+            if (version != _loadVersion)
+            {
+                return;
+            }
 
-        if (subject is null)
+            if (subject is null)
+            {
+                _loadFailed = true;
+                _snackbar.Show(TextResources.Text("Common_Error"), TextResources.Text("Subjects_DetailPage_NotFound"), ControlAppearance.Caution, new SymbolIcon(SymbolRegular.ErrorCircle24), TimeSpan.FromSeconds(5));
+                return;
+            }
+
+            SetFormState(subject.Id, subject.Name, subject.ShortCode, subject.Templates);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            _snackbar.Show(TextResources.Text("Common_Error"), TextResources.Text("Subjects_DetailPage_NotFound"), ControlAppearance.Caution, new SymbolIcon(SymbolRegular.ErrorCircle24), TimeSpan.FromSeconds(5));
-            return;
+            LogLoadFailed(ex);
+            if (version == _loadVersion)
+            {
+                _loadFailed = true;
+                ShowError(TextResources.Text("Subjects_DetailPage_LoadFailed"));
+                _leaveGuard.LeaveWithoutPrompt(_navigation.GoBack);
+            }
         }
-
-        SetFormState(subject.Id, subject.Name, subject.ShortCode, subject.Templates);
+        finally
+        {
+            if (version == _loadVersion)
+            {
+                IsLoading = false;
+            }
+        }
     }
+
+    /// <summary>
+    /// True while an existing subject is being loaded. The form still shows the add state then, so saving is disabled
+    /// until the load has finished.
+    /// </summary>
+    public bool IsLoading
+    {
+        get;
+        private set
+        {
+            if (SetProperty(ref field, value))
+            {
+                SaveCommand.NotifyCanExecuteChanged();
+            }
+        }
+    }
+
+    /// <summary>Saving is allowed once no load is running and the requested subject was found.</summary>
+    private bool CanSave => !IsLoading && !_loadFailed;
 
     /// <summary>Sets the mode, the values and the loaded baseline together, so the leave guard compares against what was loaded.</summary>
     private void SetFormState(int? subjectId, string name, string shortCode, IReadOnlyList<BucketTemplateDraft> templates)
@@ -377,9 +427,14 @@ public partial class SubjectDetailViewModel : ViewModel
     public override Task<bool> CanLeaveAsync(CancellationToken cancellationToken = default) =>
         _leaveGuard.CanLeaveAsync(HasUnsavedChanges, cancellationToken);
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanSave))]
     private async Task SaveAsync(CancellationToken cancellationToken = default)
     {
+        if (!CanSave)
+        {
+            return;
+        }
+
         if (Name.Trim().Length > MaxNameLength)
         {
             ShowError(TextResources.Format("Subjects_DetailPage_Name_TooLong_Format", MaxNameLength));
@@ -415,16 +470,33 @@ public partial class SubjectDetailViewModel : ViewModel
                 await _subjectService.CreateSubjectAsync(Name, ShortCode, templates, cancellationToken);
             }
         }
-        catch (Exception ex) when (ex is InvariantViolationException or DbUpdateException or DbException or InvalidOperationException)
+        catch (InvariantViolationException ex)
         {
+            // A rule the form could not check itself, such as a duplicate name; the Domain message is redacted in the log.
+            LogSaveRejected(ex);
             ShowError(TextResources.Format(
                 "Subjects_DetailPage_Save_Failed_Format", SubjectService.MaxNameLength, SubjectService.MaxShortCodeLength));
+            return;
+        }
+        catch (Exception ex) when (ex is DbUpdateException or DbException or InvalidOperationException)
+        {
+            LogSaveFailed(ex);
+            ShowError(TextResources.Text("Subjects_DetailPage_Save_Failed_Generic"));
             return;
         }
 
         _snackbar.Show(TextResources.Text("Common_Success"), TextResources.Text("Subjects_DetailPage_Saved"), ControlAppearance.Success, new SymbolIcon(SymbolRegular.CheckmarkCircle32), TimeSpan.FromSeconds(5));
         _leaveGuard.LeaveWithoutPrompt(_navigation.GoBack);
     }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Loading the subject for editing failed.")]
+    private partial void LogLoadFailed(Exception exception);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Saving the subject was rejected by a business rule.")]
+    private partial void LogSaveRejected(Exception exception);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Saving the subject failed.")]
+    private partial void LogSaveFailed(Exception exception);
 
     private void ShowError(string message) =>
         _snackbar.Show(TextResources.Text("Common_Error"), message, ControlAppearance.Caution, new SymbolIcon(SymbolRegular.ErrorCircle24), TimeSpan.FromSeconds(5));
