@@ -37,6 +37,22 @@ of paying for the same mistake again.
 
 ## Entries
 
+### 2026-11-28: PR #266 (issue #261) Wording clarifications in agent and skill files
+
+- **Cost and friction:** no CI fix rounds. Two reviewer passes (sonnet): two in-scope minors, both fixed:
+  a parenthetical that was slightly inaccurate, and "the writer" where the rest of `docs-writer.md` says "you". The
+  second pass was clean. Three role-agent runs: docs-writer (haiku) three times, and reviewer (sonnet) twice. No
+  architect, csharp-coder or tester run. The change is docs-only and adds no new rules, so the smoke start does not
+  apply. docs-writer has no Bash tool, so it cannot diff its own edits; background sleeps in the harness returned
+  instantly, so the waits used date-checked loops.
+- **Lessons:**
+  - After a docs-writer edit, re-read the changed paragraph for parentheticals that overstate the rule and for
+    person ("you" or "the writer") consistency with the rest of the file.
+  - Let the orchestrator or lead check a docs-writer edit with a diff, because the docs-writer cannot run one.
+- **Repeat check:** the wait lesson repeats PR #196, #219, #226, #233, #234, #238, #240, #255, #257 and #262. It is
+  already a rule in `.claude/agents/issue-orchestrator.md`, so no new escalation. The person-consistency and
+  parenthetical lessons are new.
+
 ### 2026-11-28: PR #264 (issue #242) Harden superseded-load tests in the Classes overview
 
 - **Cost and friction:** none. No CI fix round and no denied actions. One review round (reviewer, sonnet) gave no
