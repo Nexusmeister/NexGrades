@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
 using NexGrades.App.Features.Subjects;
 using NexGrades.App.Tests.TestSupport;
 using NexGrades.Data;
@@ -12,7 +13,7 @@ namespace NexGrades.App.Tests.Features.Subjects;
 public class SubjectDetailViewModelTests
 {
     private static SubjectDetailViewModel Create(LockTestEnvironment env) =>
-        new(FakeNavigationService.Create(), env.Snackbar, new SubjectService(env.Factory, env.Clock), null!);
+        new(FakeNavigationService.Create(), env.Snackbar, new SubjectService(env.Factory, env.Clock), null!, NullLogger<SubjectDetailViewModel>.Instance);
 
     private static async Task<int> CountSubjectsAsync(LockTestEnvironment env)
     {
@@ -21,7 +22,7 @@ public class SubjectDetailViewModelTests
     }
 
     private sealed class OpenableSubjectViewModel(LockTestEnvironment env, IContentDialogService dialogs)
-        : SubjectDetailViewModel(FakeNavigationService.Create(), env.Snackbar, new SubjectService(env.Factory, env.Clock), dialogs)
+        : SubjectDetailViewModel(FakeNavigationService.Create(), env.Snackbar, new SubjectService(env.Factory, env.Clock), dialogs, NullLogger<SubjectDetailViewModel>.Instance)
     {
         public Task OpenAsync(int? subjectId) => OnNavigatedToAsync(subjectId);
 
@@ -552,7 +553,7 @@ public class SubjectDetailViewModelTests
     });
 
     private sealed class GatedSubjectViewModel(LockTestEnvironment env, QueryGatedContextFactory gate)
-        : SubjectDetailViewModel(FakeNavigationService.Create(), env.Snackbar, new SubjectService(gate, env.Clock), null!)
+        : SubjectDetailViewModel(FakeNavigationService.Create(), env.Snackbar, new SubjectService(gate, env.Clock), null!, NullLogger<SubjectDetailViewModel>.Instance)
     {
         public Task OpenAsync(int subjectId) => OnNavigatedToAsync(subjectId);
     }

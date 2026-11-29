@@ -22,6 +22,8 @@
   <data name="Subjects_DetailPage_Name_TooLong_Format" xml:space="preserve"><value>The subject name can be at most {0} characters.</value><comment>{0} is the maximum number of characters.</comment></data>
   <data name="Subjects_DetailPage_ShortCode_TooLong_Format" xml:space="preserve"><value>The short code can be at most {0} characters.</value><comment>{0} is the maximum number of characters.</comment></data>
   <data name="Subjects_DetailPage_Save_Failed_Format" xml:space="preserve"><value>The subject could not be saved. Enter a name of up to {0} characters and a short code of up to {1} characters.</value><comment>{0} is the maximum length of the subject name; {1} is the maximum length of the short code.</comment></data>
+  <data name="Subjects_DetailPage_Save_Failed_Generic" xml:space="preserve"><value>The subject could not be saved. Please try again.</value></data>
+  <data name="Subjects_DetailPage_LoadFailed" xml:space="preserve"><value>The subject could not be loaded. Please try again.</value></data>
   <data name="Subjects_DetailPage_Saved" xml:space="preserve"><value>Subject has been saved.</value></data>
   <data name="Subjects_DetailPage_Templates_Header" xml:space="preserve"><value>Grade categories</value></data>
   <data name="Subjects_DetailPage_Templates_Intro" xml:space="preserve"><value>Grades are averaged per category with these weights. Changes apply to classes that get this subject from now on. Classes that already have it keep their categories.</value></data>

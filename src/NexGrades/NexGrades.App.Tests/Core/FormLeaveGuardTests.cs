@@ -56,7 +56,7 @@ public class FormLeaveGuardTests
     }
 
     private static SubjectDetailViewModel CreateSubject(LockTestEnvironment env, INavigationService navigation, IContentDialogService dialogs) =>
-        new(navigation, env.Snackbar, new SubjectService(env.Factory, env.Clock), dialogs);
+        new(navigation, env.Snackbar, new SubjectService(env.Factory, env.Clock), dialogs, NullLogger<SubjectDetailViewModel>.Instance);
 
     // ClassViewModel
 
