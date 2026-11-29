@@ -37,6 +37,21 @@ of paying for the same mistake again.
 
 ## Entries
 
+### 2026-11-29: PR #284 (issue #283) Suppress CA1031 with an attribute instead of a pragma
+
+- **Cost and friction:** none blocking. No CI fix round. One review round (reviewer, sonnet) gave "Ready to merge"
+  with no findings. Role-agent runs: csharp-coder (sonnet) 1, reviewer (sonnet) 1 and docs-writer (haiku) 1, which
+  wrote this entry. No architect, ui-designer or tester run, because the change has no behaviour change and existing
+  tests already cover it. The smoke start passed at the committed SHA. Background sleeps returned instantly, so the
+  orchestrator waited on file changes instead.
+- **Lessons:**
+  - For a mechanical analyzer suppression fix with no behaviour change, skip the architect and the tester.
+  - Wait on file changes or a date-checked deadline, never on counted sleep rounds.
+- **Repeat check:** the mechanical-fix lesson repeats PR #217 (skip architect and tester for a mechanical analyzer
+  fix), so it goes to the lead under the Escalation rule. The wait lesson repeats PR #196, #219, #226, #233, #234,
+  #238, #240, #255, #257, #262, #266, #269 and #272; it is already a rule in `.claude/agents/issue-orchestrator.md`,
+  so no new escalation.
+
 ### 2026-11-29: PR #281 (issues #271, #183) Bulk-assign a subject to classes
 
 - **Cost and friction:** The 5-hour usage limit cut the run off once, in the middle of the tester run; the work
