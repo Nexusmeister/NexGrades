@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -8,6 +10,7 @@ using NexGrades.App.Localization;
 using NexGrades.App.Storage;
 using Wpf.Ui;
 using Wpf.Ui.Controls;
+using Wpf.Ui.Extensions;
 
 namespace NexGrades.App.Features.Settings;
 
@@ -23,6 +26,8 @@ namespace NexGrades.App.Features.Settings;
 /// <param name="updates">The update section of the page.</param>
 /// <param name="appearance">The appearance section of the page.</param>
 /// <param name="language">The language section of the page.</param>
+/// <param name="resetService">Returns the preferences to their defaults.</param>
+/// <param name="contentDialogService">Asks the user to confirm the reset.</param>
 public partial class SettingsViewModel(
     IFileSystemDialogService dialogService,
     ISnackbarService snackbarService,
@@ -31,7 +36,9 @@ public partial class SettingsViewModel(
     ILogger<SettingsViewModel> logger,
     UpdateSettingsViewModel updates,
     AppearanceSettingsViewModel appearance,
-    LanguageSettingsViewModel language) : ViewModel
+    LanguageSettingsViewModel language,
+    SettingsResetService resetService,
+    IContentDialogService contentDialogService) : ViewModel
 {
     /// <summary>The update section: version, update preferences, "Check for updates now" and "Restart now".</summary>
     public UpdateSettingsViewModel Updates { get; } = updates;
@@ -119,6 +126,67 @@ public partial class SettingsViewModel(
                 ControlAppearance.Caution,
                 new SymbolIcon(SymbolRegular.ErrorCircle24),
                 TimeSpan.FromSeconds(5));
+        }
+    }
+
+    /// <summary>
+    /// After a confirmation, returns the theme, language and update preferences to their defaults and shows them on
+    /// the page. The database, backups and log files are not touched. A failed write changes nothing and is reported
+    /// in a snackbar.
+    /// </summary>
+    [RelayCommand]
+    [SuppressMessage("Usage", "VSTHRD003:Avoid awaiting foreign Tasks", Justification = "The saves are the section view models' own and never fault; waiting for them keeps a late save from overwriting the reset.")]
+    private async Task ResetSettingsAsync()
+    {
+        var confirmation = await contentDialogService.ShowSimpleDialogAsync(
+            new SimpleContentDialogCreateOptions
+            {
+                Title = TextResources.Text("Settings_Reset_Dialog_Title"),
+                Content = TextResources.Text("Settings_Reset_Dialog_Message"),
+                PrimaryButtonText = TextResources.Text("Settings_Reset_Dialog_Confirm"),
+                CloseButtonText = TextResources.Text("Common_Cancel"),
+            });
+        if (confirmation != ContentDialogResult.Primary)
+        {
+            return;
+        }
+
+        // A save started by a choice just before the dialog must not land after the reset.
+        await Appearance.PendingSave;
+        await Language.PendingSave;
+
+        if (!await resetService.ResetAsync())
+        {
+            ShowSnackbar(
+                TextResources.Text("Common_Error"),
+                TextResources.Text("Settings_Reset_SaveFailed"),
+                ControlAppearance.Caution,
+                SymbolRegular.ErrorCircle24);
+            return;
+        }
+
+        await Updates.LoadAsync();
+        await Appearance.LoadAsync();
+        await Language.LoadAsync();
+
+        ShowSnackbar(
+            TextResources.Text("Settings_Reset_Button"),
+            TextResources.Text("Settings_Reset_Done"),
+            ControlAppearance.Success,
+            SymbolRegular.CheckmarkCircle24);
+    }
+
+    [SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "The outcome is already decided; a failing snackbar must not turn it into an unhandled exception.")]
+    private void ShowSnackbar(string title, string message, ControlAppearance appearance, SymbolRegular icon)
+    {
+        try
+        {
+            snackbarService.Show(title, message, appearance, new SymbolIcon(icon), TimeSpan.FromSeconds(5));
+        }
+        catch (Exception ex)
+        {
+            // Nothing is left to report to.
+            Debug.WriteLine($"Reporting the settings reset failed: {ex.GetType().Name}");
         }
     }
 

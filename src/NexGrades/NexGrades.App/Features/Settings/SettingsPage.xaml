@@ -97,13 +97,21 @@
                                   DisplayMemberPath="Label"
                                   SelectedValuePath="Value"
                                   SelectedValue="{Binding ViewModel.Language.SelectedLanguage, Mode=TwoWay}" />
-                        <ui:TextBlock Margin="0,8,0,0"
-                                      MaxWidth="320"
-                                      HorizontalAlignment="Right"
-                                      FontTypography="Caption"
-                                      TextWrapping="Wrap"
-                                      Text="{loc:Text Settings_Language_RestartNotice}"
-                                      Visibility="{Binding ViewModel.Language.IsRestartPending, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                        <StackPanel Margin="0,8,0,0"
+                                    Visibility="{Binding ViewModel.Language.IsRestartPending, Converter={StaticResource BooleanToVisibilityConverter}}">
+                            <ui:TextBlock MaxWidth="320"
+                                          HorizontalAlignment="Right"
+                                          FontTypography="Caption"
+                                          TextWrapping="Wrap"
+                                          Text="{loc:Text Settings_Language_RestartNotice}" />
+                            <ui:Button Content="{loc:Text Settings_Updates_RestartNow}"
+                                       Margin="0,8,0,0"
+                                       HorizontalAlignment="Right"
+                                       Appearance="Primary"
+                                       AutomationProperties.Name="{loc:Text Settings_Updates_RestartNow}"
+                                       ToolTip="{loc:Text Settings_Language_RestartNow_Tooltip}"
+                                       Command="{Binding ViewModel.Language.RestartNowCommand}" />
+                        </StackPanel>
                     </StackPanel>
                 </ui:CardControl>
 
@@ -157,6 +165,19 @@
                                    Command="{Binding ViewModel.Updates.RestartNowCommand}"
                                    Visibility="{Binding ViewModel.Updates.IsReadyToInstall, Converter={StaticResource BooleanToVisibilityConverter}}" />
                     </StackPanel>
+                </ui:CardControl>
+
+                <ui:CardControl Icon="{ui:SymbolIcon ArrowReset24}"
+                                Style="{StaticResource Ng.SettingsCard}">
+                    <ui:CardControl.Header>
+                        <HeaderedContentControl Header="{loc:Text Settings_Reset_Button}"
+                                                Content="{loc:Text Settings_Reset_Tooltip}"
+                                                Style="{StaticResource Ng.SettingHeader}" />
+                    </ui:CardControl.Header>
+                    <ui:Button Content="{loc:Text Settings_Reset_Button}"
+                               AutomationProperties.Name="{loc:Text Settings_Reset_Button}"
+                               ToolTip="{loc:Text Settings_Reset_Tooltip}"
+                               Command="{Binding ViewModel.ResetSettingsCommand}" />
                 </ui:CardControl>
             </StackPanel>
         </ScrollViewer>

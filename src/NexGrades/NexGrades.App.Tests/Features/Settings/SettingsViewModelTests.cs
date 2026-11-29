@@ -39,7 +39,7 @@ public sealed class SettingsViewModelTests : IDisposable
         var paths = new AppDataPaths(_folder.Path);
         var opener = new FakeFolderOpener(openerFailure);
         var (snackbar, fake) = FakeSnackbar.Create();
-        var viewModel = new SettingsViewModel(null!, snackbar, paths, opener, NullLogger<SettingsViewModel>.Instance, updates!, appearance!, language!);
+        var viewModel = new SettingsViewModel(null!, snackbar, paths, opener, NullLogger<SettingsViewModel>.Instance, updates!, appearance!, language!, null!, null!);
         return (viewModel, opener, fake, paths);
     }
 
@@ -107,7 +107,7 @@ public sealed class SettingsViewModelTests : IDisposable
         var (snackbar, _) = FakeSnackbar.Create();
         var updates = new UpdateSettingsViewModel(coordinator, store, notice, snackbar, NullLogger<UpdateSettingsViewModel>.Instance, action => action());
         var appearance = new AppearanceSettingsViewModel(new AppThemeService(store, new WpfThemeApplier(), NullLogger<AppThemeService>.Instance), snackbar);
-        var language = new LanguageSettingsViewModel(new AppLanguageService(store, NullLogger<AppLanguageService>.Instance), snackbar);
+        var language = new LanguageSettingsViewModel(new AppLanguageService(store, NullLogger<AppLanguageService>.Instance), snackbar, navigator, new FakeAppRestarter());
         var (viewModel, _, _, _) = Create(updates: updates, appearance: appearance, language: language);
 
         await viewModel.OnNavigatedToAsync();

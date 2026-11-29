@@ -213,7 +213,8 @@ public partial class App : Application
         var host = _host;
 
         // First and before any await: the updater must be started while the app is still running normally.
-        ApplyPendingUpdate(host);
+        var updateApplied = ApplyPendingUpdate(host);
+        var restarter = host?.Services.GetService<IAppRestarter>();
 
         if (host is null)
         {
@@ -235,23 +236,28 @@ public partial class App : Application
 
         StartupDiagnostics.LogShutdown(logger);
         host.Dispose();
+
+        // Last: the new process must not contend for the database, log or settings files this one has just released.
+        // Not started when the updater restarts the app itself.
+        restarter?.LaunchRequestedProcess(updateApplied);
     }
 
     /// <summary>
     /// Starts the installation of a downloaded update, which the updater carries out once this process has ended. A
     /// failure is logged and the app exits normally without the update; the next start finds it again.
     /// </summary>
+    /// <returns><see langword="true"/> when the updater was started, which also restarts the app if that was requested.</returns>
     [SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "The app is exiting; a failed update hand-off must not stop the host from shutting down cleanly.")]
-    private static void ApplyPendingUpdate(IHost? host)
+    private static bool ApplyPendingUpdate(IHost? host)
     {
         if (host is null)
         {
-            return;
+            return false;
         }
 
         try
         {
-            _ = host.Services.GetService<UpdateCoordinator>()?.ApplyPendingOnExit();
+            return host.Services.GetService<UpdateCoordinator>()?.ApplyPendingOnExit() ?? false;
         }
         catch (Exception ex)
         {
@@ -259,6 +265,8 @@ public partial class App : Application
             {
                 LogApplyUpdateFailed(logger, ex);
             }
+
+            return false;
         }
     }
 

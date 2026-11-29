@@ -152,6 +152,7 @@ public static class HostBuilderExtensions
         // Settings
         services.AddSingleton<SettingsPage>();
         services.AddSingleton<SettingsViewModel>();
+        services.AddSingleton<SettingsResetService>();
         services.AddSingleton<AppearanceSettingsViewModel>();
         services.AddSingleton<LanguageSettingsViewModel>();
         services.AddSingleton<UpdateSettingsViewModel>();
@@ -246,6 +247,7 @@ public static class HostBuilderExtensions
         services.AddSingleton<UpdateCoordinator>();
         services.AddSingleton<UpdateNoticeViewModel>();
         services.AddSingleton<IAppShutdown, WpfAppShutdown>();
+        services.AddSingleton<IAppRestarter, AppRestarter>();
         services.AddHostedService<UpdateStartupService>();
         return services;
     }
