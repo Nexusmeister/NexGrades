@@ -16,6 +16,8 @@ the grades and average of each bucket, the weighted subject average and the fina
   data only; the App reads the text from resources in the UI culture. The date in the "left on" marker of a student's
   name is formatted in the format culture. See [UI text and localization](ui-text-and-localization.md#excel-exports).
 - Exempt students are not listed, even if they have grades.
+- An unassigned subject instance has no overview: `BuildAsync` throws `InvariantViolationException`, which names the
+  subject instance and says it is unassigned. The class page offers the export only for assigned subjects.
 - Students who left the class appear only if they have grades in this subject or a final-grade override.
 - Voided grades and grades of voided assessments are excluded. See
   [Grades, assessments and averages](grades-assessments-and-averages.md).

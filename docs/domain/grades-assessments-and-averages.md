@@ -57,7 +57,15 @@ enrolled in that year has no subjects.
 
 An exempt subject lists its grades without averages and without a final grade. The tab shows the final grade
 read-only, marked when it is an override. It corrects grades through `GradeService`, so the same rules apply
-as on the grade sheet.
+as on the grade sheet. A subject that was unassigned from the class is not listed at all.
+
+## Unassigned subjects
+
+A subject instance that was unassigned from its class (`SubjectInstance.UnassignedOn` is set) takes no new grades,
+assessments or final grade overrides: `GradeService` and `AssessmentService` refuse them. It has no grades, assessments
+or final grades either, because unassigning is refused while it has any. The grade sheet and the class overview export
+refuse it, and the student Grades tab leaves it out. See
+[Subjects, buckets and participation](subjects-buckets-and-participation.md#assigning-subjects-to-a-class).
 
 ## Rules
 

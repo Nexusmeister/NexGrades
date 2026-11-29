@@ -39,8 +39,11 @@ internal sealed class SubjectGradeData
     public static Expression<Func<Grade, bool>> CountingGrade { get; } =
         g => g.VoidedOn == null && (g.Assessment == null || g.Assessment.VoidedOn == null);
 
-    /// <summary>Loads the data on <paramref name="context"/> with no tracking.</summary>
-    /// <exception cref="InvariantViolationException">The subject instance does not exist.</exception>
+    /// <summary>
+    /// Loads the data on <paramref name="context"/> with no tracking. An unassigned subject instance is hidden
+    /// everywhere, so it is refused here rather than shown.
+    /// </summary>
+    /// <exception cref="InvariantViolationException">The subject instance does not exist or is unassigned.</exception>
     public static async Task<SubjectGradeData> LoadAsync(
         AppDbContext context, int subjectInstanceId, bool includeVoided, CancellationToken cancellationToken)
     {
@@ -53,9 +56,14 @@ internal sealed class SubjectGradeData
                 si.ClassInstance.SchoolYearId,
                 si.ClassInstance.SchoolYear.Label,
                 si.ClassInstance.SchoolYear.Status,
-                si.ClassInstance.SchoolYear.UnlockedUntil))
+                si.ClassInstance.SchoolYear.UnlockedUntil,
+                si.UnassignedOn))
             .FirstOrDefaultAsync(cancellationToken)
             ?? throw new InvariantViolationException($"Subject instance {subjectInstanceId} does not exist.");
+        if (header.UnassignedOn is not null)
+        {
+            throw new InvariantViolationException($"Subject instance {subjectInstanceId} is unassigned.");
+        }
 
         var buckets = (await context.GradeBuckets.AsNoTracking()
             .Where(b => b.SubjectInstanceId == subjectInstanceId)
@@ -120,7 +128,8 @@ internal sealed class SubjectGradeData
         int SchoolYearId,
         string SchoolYearLabel,
         SchoolYearStatus SchoolYearStatus,
-        DateTime? UnlockedUntil);
+        DateTime? UnlockedUntil,
+        DateTime? UnassignedOn);
 
     /// <summary>A bucket with its snapshotted weight.</summary>
     public sealed record BucketRow(int Id, string Name, decimal Weight, int SortOrder);

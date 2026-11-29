@@ -5,7 +5,9 @@ using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using NexGrades.App.Core;
+using NexGrades.App.Core.SelectItems;
 using NexGrades.App.Core.YearLock;
 using NexGrades.App.Features.Export;
 using NexGrades.App.Features.Grades;
@@ -21,9 +23,10 @@ using Wpf.Ui.Controls;
 namespace NexGrades.App.Features.Classes;
 
 /// <summary>
-/// Add and edit form for a class. Editing changes the class name only. A new class also gets its own class group,
-/// so it starts a new cohort. Saving is a write, so it follows the year lock: an existing class is guarded by its own
-/// school year, a new class by the Active year (and there is no write without one).
+/// Add and edit form for a class. Editing changes the class name, and an Active class of the Active year can have
+/// subjects assigned and unassigned. A new class also gets its own class group, so it starts a new cohort. Saving and
+/// changing subjects are writes, so they follow the year lock: an existing class is guarded by its own school year, a
+/// new class by the Active year (and there is no write without one).
 /// </summary>
 /// <param name="navigation">Navigates back after a save or a cancel.</param>
 /// <param name="snackbar">Reports the outcome of a save.</param>
@@ -34,6 +37,9 @@ namespace NexGrades.App.Features.Classes;
 /// <param name="pageNavigator">Opens the grade sheet of a subject.</param>
 /// <param name="contentDialogService">Asks before unsaved input is discarded.</param>
 /// <param name="yearLockFactory">Creates the lock view model that tracks whether the class's school year can be written.</param>
+/// <param name="subjectAssignment">Lists, assigns and unassigns the subjects of the class.</param>
+/// <param name="selectItemsDialog">Asks which subjects to assign.</param>
+/// <param name="logger">Records a failed read of the class subjects.</param>
 public partial class ClassViewModel(
     INavigationService navigation,
     ISnackbarService snackbar,
@@ -43,12 +49,22 @@ public partial class ClassViewModel(
     IFileSaveDialogService fileSaveDialog,
     PageNavigator pageNavigator,
     IContentDialogService contentDialogService,
-    YearLockViewModelFactory yearLockFactory) : ViewModel
+    YearLockViewModelFactory yearLockFactory,
+    SubjectAssignmentService subjectAssignment,
+    ISelectItemsDialogService selectItemsDialog,
+    ILogger<ClassViewModel> logger) : ViewModel
 {
     private int? _editingClassInstanceId;
     private int _loadVersion;
+    private int _subjectsVersion;
     private readonly LeaveGuard _leaveGuard = new(contentDialogService);
     private string _loadedName = string.Empty;
+
+    /// <summary>The catalogue subjects that can still be assigned, from the latest subjects read.</summary>
+    private IReadOnlyList<AssignableSubject> _assignable = [];
+
+    /// <summary>Set while an assign or unassign runs, so a second click cannot start another change.</summary>
+    private bool _isChangingSubjects;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ClassValidationMessage), nameof(HasClassValidationMessage))]
@@ -59,8 +75,26 @@ public partial class ClassViewModel(
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ClassValidationMessage), nameof(HasClassValidationMessage))]
-    [NotifyCanExecuteChangedFor(nameof(SaveClassCommand))]
+    [NotifyPropertyChangedFor(nameof(ShowSubjectActions), nameof(ShowSubjectsReadOnlyHint))]
+    [NotifyCanExecuteChangedFor(nameof(SaveClassCommand), nameof(AssignSubjectsCommand))]
     private bool _isEditing;
+
+    /// <summary>
+    /// Whether subjects can be assigned and unassigned in this class: only in an Active class of the Active school year.
+    /// The year lock is separate; the commands also need <see cref="YearLockViewModel.IsWritable"/>.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowSubjectActions), nameof(ShowSubjectsReadOnlyHint))]
+    [NotifyCanExecuteChangedFor(nameof(AssignSubjectsCommand))]
+    private bool _canChangeSubjects;
+
+    /// <summary>
+    /// Whether the subjects of the shown class have been read. Until then neither the subject actions nor the read-only
+    /// hint show, so the hint does not flash while the class is still loading.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowSubjectActions), nameof(ShowSubjectsReadOnlyHint))]
+    private bool _subjectsLoaded;
 
     [ObservableProperty] private ObservableCollection<ClassStudentRow> _activeStudents = [];
     [ObservableProperty] private ObservableCollection<ClassStudentRow> _leftStudents = [];
@@ -109,6 +143,18 @@ public partial class ClassViewModel(
     /// <summary>True when no subject is taught to the class.</summary>
     public bool HasNoSubjects => Subjects.Count == 0;
 
+    /// <summary>
+    /// True when the page offers the Assign subjects action and the per-subject Unassign actions: an existing class
+    /// whose subjects can be changed. Whether they are enabled follows the year lock.
+    /// </summary>
+    public bool ShowSubjectActions => IsEditing && SubjectsLoaded && CanChangeSubjects;
+
+    /// <summary>
+    /// True when the page explains why subjects cannot be changed: an existing class that is not Active, or whose school
+    /// year is not Active.
+    /// </summary>
+    public bool ShowSubjectsReadOnlyHint => IsEditing && SubjectsLoaded && !CanChangeSubjects;
+
     partial void OnSubjectsChanged(ObservableCollection<SubjectInstanceRow> value)
     {
         OnPropertyChanged(nameof(HasSubjects));
@@ -140,6 +186,9 @@ public partial class ClassViewModel(
         ActiveStudents = [];
         LeftStudents = [];
         Subjects = [];
+        _assignable = [];
+        CanChangeSubjects = false;
+        SubjectsLoaded = false;
         IsEditing = false;
         _loadedName = string.Empty;
         Name = string.Empty;
@@ -212,17 +261,63 @@ public partial class ClassViewModel(
         LeftStudents = enrollments.Where(e => e.LeftOn is not null)
             .Select(e => ToRow(e.FirstName, e.LastName, e.StudentId, e.JoinedOn, e.LeftOn)).ToObservableCollection();
 
-        var subjects = await db.SubjectInstances.AsNoTracking()
-            .Where(si => si.ClassInstanceId == id)
-            .OrderBy(si => si.Subject.Name)
-            .Select(si => new SubjectInstanceRow(si.Id, si.Subject.Name))
-            .ToListAsync();
-        if (version != _loadVersion)
+        var subjectsVersion = ++_subjectsVersion;
+        var subjects = await subjectAssignment.GetClassSubjectsAsync(id);
+        if (version != _loadVersion || subjectsVersion != _subjectsVersion)
         {
             return;
         }
 
-        Subjects = subjects.ToObservableCollection();
+        ApplySubjects(subjects);
+    }
+
+    /// <summary>
+    /// Reads the subjects section again after an assign or unassign. It replaces only the subject list and never touches
+    /// the typed name, so it needs no unsaved-input prompt. The newest read wins, and a run for a class that is no longer
+    /// shown assigns nothing. A failed read leaves the list as it was.
+    /// </summary>
+    private async Task ReloadSubjectsAsync(CancellationToken cancellationToken)
+    {
+        if (_editingClassInstanceId is not { } id)
+        {
+            return;
+        }
+
+        var version = _loadVersion;
+        var subjectsVersion = ++_subjectsVersion;
+        try
+        {
+            var subjects = await subjectAssignment.GetClassSubjectsAsync(id, cancellationToken);
+            if (version != _loadVersion || subjectsVersion != _subjectsVersion)
+            {
+                return;
+            }
+
+            ApplySubjects(subjects);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // The list keeps what it showed; the outcome of the write was already reported.
+            LogSubjectsReloadFailed(ex);
+        }
+    }
+
+    /// <summary>Shows the subjects of a read and re-evaluates the subject commands.</summary>
+    private void ApplySubjects(ClassSubjectOverview overview)
+    {
+        Subjects = overview.Assigned
+            .Select(s => new SubjectInstanceRow(s.SubjectInstanceId, s.SubjectName, s.CanUnassign))
+            .ToObservableCollection();
+        _assignable = overview.Assignable;
+        CanChangeSubjects = overview.CanChangeSubjects;
+        SubjectsLoaded = true;
+        NotifySubjectCommandsChanged();
+    }
+
+    private void NotifySubjectCommandsChanged()
+    {
+        AssignSubjectsCommand.NotifyCanExecuteChanged();
+        UnassignSubjectCommand.NotifyCanExecuteChanged();
     }
 
     /// <summary>
@@ -243,8 +338,118 @@ public partial class ClassViewModel(
         await YearLock.ShowAsync(activeYearId);
     }
 
-    /// <summary>Re-evaluates Save when the lock state of the class's year changes. It never touches the typed name.</summary>
-    private void OnYearLockWritabilityChanged(object? sender, EventArgs e) => SaveClassCommand.NotifyCanExecuteChanged();
+    /// <summary>
+    /// Re-evaluates Save and the subject commands when the lock state of the class's year changes. It never touches the
+    /// typed name.
+    /// </summary>
+    private void OnYearLockWritabilityChanged(object? sender, EventArgs e)
+    {
+        SaveClassCommand.NotifyCanExecuteChanged();
+        NotifySubjectCommandsChanged();
+    }
+
+    private bool CanAssignSubjects() => IsEditing && CanChangeSubjects && YearLock.IsWritable && !_isChangingSubjects;
+
+    /// <summary>
+    /// Asks which of the not yet assigned subjects to assign and assigns them in one step. A subject without bucket
+    /// templates gets the default one, named in the UI language. When nothing is left to assign, it says why instead of
+    /// opening the dialog.
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(CanAssignSubjects))]
+    private async Task AssignSubjectsAsync(CancellationToken cancellationToken = default)
+    {
+        if (_editingClassInstanceId is not { } classInstanceId)
+        {
+            return;
+        }
+
+        var assignable = _assignable;
+        if (assignable.Count == 0)
+        {
+            // Every catalogue subject is either assigned or assignable, so both lists are empty only for an empty catalogue.
+            snackbar.Show(
+                TextResources.Text("Common_Info"),
+                TextResources.Text(Subjects.Count == 0 ? "Classes_ClassPage_Assign_NoSubjects" : "Classes_ClassPage_Assign_NoneAvailable"),
+                ControlAppearance.Info, new SymbolIcon(SymbolRegular.Info24), TimeSpan.FromSeconds(5));
+            return;
+        }
+
+        var request = new SelectItemsRequest(
+            TextResources.Text("Classes_ClassPage_AssignDialog_Title"),
+            TextResources.Format("Classes_ClassPage_AssignDialog_Description_Format", _loadedName),
+            TextResources.Text("Classes_ClassPage_AssignDialog_Primary"),
+            TextResources.Text("Classes_ClassPage_AssignDialog_A11y"),
+            [.. assignable.Select(s => new SelectableItemOption(s.SubjectId, s.Name))]);
+        var subjectIds = await selectItemsDialog.AskAsync(request, cancellationToken);
+        if (subjectIds is null || subjectIds.Count == 0)
+        {
+            return;
+        }
+
+        await ChangeSubjectsAsync(
+            () => subjectAssignment.AssignSubjectsAsync(
+                classInstanceId, subjectIds, TextResources.Text("Subjects_DetailPage_Templates_DefaultName"), cancellationToken),
+            subjectIds.Count == 1
+                ? TextResources.Format("Classes_ClassPage_Assign_Success_One_Format", assignable.First(s => s.SubjectId == subjectIds[0]).Name)
+                : TextResources.Format("Classes_ClassPage_Assign_Success_Many_Format", subjectIds.Count),
+            TextResources.Text("Classes_ClassPage_Assign_ClosedYear"),
+            TextResources.Text("Classes_ClassPage_Assign_Failed"),
+            cancellationToken);
+    }
+
+    private bool CanUnassignSubject(SubjectInstanceRow? row) => row?.CanUnassign == true && YearLock.IsWritable && !_isChangingSubjects;
+
+    /// <summary>
+    /// Unassigns one subject from the class without asking: it has no grades yet, and assigning it again brings it back
+    /// as it was.
+    /// </summary>
+    /// <param name="row">The subject row.</param>
+    /// <param name="cancellationToken">Cancels the save.</param>
+    [RelayCommand(CanExecute = nameof(CanUnassignSubject))]
+    private Task UnassignSubjectAsync(SubjectInstanceRow row, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+
+        return ChangeSubjectsAsync(
+            () => subjectAssignment.UnassignSubjectAsync(row.SubjectInstanceId, cancellationToken),
+            TextResources.Format("Classes_ClassPage_Unassign_Success_Format", row.SubjectName),
+            TextResources.Text("Classes_ClassPage_Unassign_ClosedYear"),
+            TextResources.Text("Classes_ClassPage_Unassign_Failed"),
+            cancellationToken);
+    }
+
+    /// <summary>
+    /// Runs one subject change with the double-click guard, reports its outcome and reads the subjects again. A closed
+    /// year refreshes the lock instead, so the bar and the commands show the new state.
+    /// </summary>
+    private async Task ChangeSubjectsAsync(
+        Func<Task> change, string successMessage, string closedYearMessage, string failedMessage, CancellationToken cancellationToken)
+    {
+        _isChangingSubjects = true;
+        NotifySubjectCommandsChanged();
+        try
+        {
+            await change();
+            snackbar.Show(TextResources.Text("Common_Success"), successMessage, ControlAppearance.Success, new SymbolIcon(SymbolRegular.CheckmarkCircle32), TimeSpan.FromSeconds(5));
+        }
+        catch (ClosedYearException)
+        {
+            snackbar.Show(TextResources.Text("Common_Error"), closedYearMessage, ControlAppearance.Caution, new SymbolIcon(SymbolRegular.ErrorCircle24), TimeSpan.FromSeconds(5));
+            await YearLock.RefreshAsync(cancellationToken);
+            return;
+        }
+        catch (Exception ex) when (ex is InvariantViolationException or DbUpdateException or DbException or InvalidOperationException)
+        {
+            snackbar.Show(TextResources.Text("Common_Error"), failedMessage, ControlAppearance.Caution, new SymbolIcon(SymbolRegular.ErrorCircle24), TimeSpan.FromSeconds(5));
+        }
+        finally
+        {
+            _isChangingSubjects = false;
+            NotifySubjectCommandsChanged();
+        }
+
+        await ReloadSubjectsAsync(cancellationToken);
+    }
 
     /// <summary>Opens the grade sheet of one subject taught to the class.</summary>
     /// <param name="row">The subject row.</param>
@@ -341,4 +546,7 @@ public partial class ClassViewModel(
     /// <summary>Asks before sidebar navigation or the back button leaves the page with a changed name.</summary>
     public override Task<bool> CanLeaveAsync(CancellationToken cancellationToken = default) =>
         _leaveGuard.CanLeaveAsync(HasUnsavedChanges, cancellationToken);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Reloading the class subjects failed.")]
+    private partial void LogSubjectsReloadFailed(Exception exception);
 }

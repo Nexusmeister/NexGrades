@@ -550,4 +550,34 @@ public class RolloverServiceTests
         Assert.Equal([80m, 20m], buckets.Select(b => b.Weight));
         Assert.Equal([1, 3], buckets.Select(b => b.SortOrder));
     }
+
+    [Fact]
+    public async Task RollClassInstanceForwardAsync_SkipsUnassignedSubjectInstances_AndCarriesTheAssignedOnes()
+    {
+        using var db = new SqliteTestDatabase();
+        await using var context = db.CreateContext();
+
+        var yearOld = new SchoolYear { Label = "2025/26", StartDate = new DateTime(2025, 8, 1), EndDate = new DateTime(2026, 7, 31) };
+        var yearNew = new SchoolYear { Label = "2026/27", StartDate = new DateTime(2026, 8, 1), EndDate = new DateTime(2027, 7, 31) };
+        var group = new ClassGroup { CohortLabel = "Test cohort", FoundedInSchoolYear = yearOld };
+        var oldInstance = new ClassInstance { ClassGroup = group, SchoolYear = yearOld, Name = "5A" };
+        var kept = new Subject { Name = "Subject A", ShortCode = "SA" };
+        var dropped = new Subject { Name = "Subject B", ShortCode = "SB" };
+        var keptTemplate = new BucketTemplate { Subject = kept, Name = "Written", Weight = 100m };
+        var droppedTemplate = new BucketTemplate { Subject = dropped, Name = "Written", Weight = 100m };
+        var keptInstance = new SubjectInstance { ClassInstance = oldInstance, Subject = kept };
+        var droppedInstance = new SubjectInstance { ClassInstance = oldInstance, Subject = dropped, UnassignedOn = new DateTime(2026, 1, 1) };
+        context.AddRange(yearOld, yearNew, group, oldInstance, kept, dropped, keptTemplate, droppedTemplate, keptInstance, droppedInstance);
+        await context.SaveChangesAsync();
+
+        var service = new RolloverService(db.CreateContextFactory(), new FixedClock(new DateTime(2026, 7, 15)));
+        var newInstance = await service.RollClassInstanceForwardAsync(oldInstance.Id, yearNew.Id, "6A");
+
+        await using var verify = db.CreateContext();
+        var carried = await verify.SubjectInstances.Where(si => si.ClassInstanceId == newInstance.Id).ToListAsync();
+        var carriedInstance = Assert.Single(carried);
+        Assert.Equal(kept.Id, carriedInstance.SubjectId);
+        Assert.Null(carriedInstance.UnassignedOn);
+        Assert.Equal(1, await verify.GradeBuckets.CountAsync(gb => gb.SubjectInstanceId == carriedInstance.Id));
+    }
 }

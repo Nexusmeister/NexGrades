@@ -665,4 +665,31 @@ public class GradeSheetServiceTests
 
         Assert.Equal(5m, Student(sheet, student).FinalGradeOverride);
     }
+
+    [Fact]
+    public async Task GetGradeSheetAsync_Throws_ForUnassignedSubjectInstance()
+    {
+        using var db = new SqliteTestDatabase();
+        var seed = await GradeSheetSeed.CreateAsync(db);
+        await seed.MarkUnassignedAsync(Now);
+
+        await Assert.ThrowsAsync<InvariantViolationException>(() => CreateService(db).GetGradeSheetAsync(seed.SubjectInstanceId));
+    }
+
+    [Fact]
+    public async Task GetGradeSheetAsync_ReturnsTheSheet_AfterTheSubjectInstanceWasRestored()
+    {
+        using var db = new SqliteTestDatabase();
+        var seed = await GradeSheetSeed.CreateAsync(db);
+        await seed.MarkUnassignedAsync(Now);
+        await using (var context = db.CreateContext())
+        {
+            (await context.SubjectInstances.SingleAsync()).UnassignedOn = null;
+            await context.SaveChangesAsync();
+        }
+
+        var sheet = await CreateService(db).GetGradeSheetAsync(seed.SubjectInstanceId);
+
+        Assert.Equal(seed.SubjectInstanceId, sheet.SubjectInstanceId);
+    }
 }

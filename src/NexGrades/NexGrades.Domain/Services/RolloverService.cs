@@ -19,9 +19,9 @@ public sealed class RolloverService(IDbContextFactory<AppDbContext> contextFacto
     /// <summary>
     /// Rolls a class instance forward into a new school year: the old instance is marked
     /// <see cref="ClassInstanceStatus.RolledForward"/>, and a new, independent <see cref="ClassInstance"/> is
-    /// created carrying forward active enrollments, subject instances (with buckets copied fresh from the
+    /// created carrying forward active enrollments, assigned subject instances (with buckets copied fresh from the
     /// <em>current</em> <see cref="BucketTemplate"/> rows, not the old snapshot), and subject participation
-    /// overrides for the students who carried over.
+    /// overrides for the students who carried over. Unassigned subject instances are not carried forward.
     /// </summary>
     /// <exception cref="InvariantViolationException">
     /// The new name is empty, or changes from the old name and is longer than <see cref="ClassService.MaxNameLength"/>, the class instance or the target year does not exist, the class is not Active, the
@@ -220,9 +220,10 @@ public sealed class RolloverService(IDbContextFactory<AppDbContext> contextFacto
     }
 
     /// <summary>
-    /// Steps 4 and 5 of the rollover: one new <see cref="SubjectInstance"/> per old one, with buckets copied
+    /// Steps 4 and 5 of the rollover: one new <see cref="SubjectInstance"/> per old assigned one, with buckets copied
     /// from the current active templates (archived ones are skipped) and participation overrides copied for the
-    /// students who carried over. A subject without templates gets no buckets.
+    /// students who carried over. A subject without templates gets no buckets. Unassigned subject instances
+    /// (<see cref="SubjectInstance.UnassignedOn"/>) are not carried forward.
     /// </summary>
     private static async Task CopySubjectInstancesAsync(
         AppDbContext context,
@@ -234,8 +235,9 @@ public sealed class RolloverService(IDbContextFactory<AppDbContext> contextFacto
         // Step 4 & 5: one new SubjectInstance per old one, buckets copied from the CURRENT live
         // BucketTemplate rows (not the old instance's GradeBucket snapshot — this is the mechanism that
         // lets a template edit affect only future years), and participation overrides copied (not shared)
-        // for the students who carried over. Archived templates are not copied.
-        foreach (var oldSubjectInstance in oldInstance.SubjectInstances)
+        // for the students who carried over. Archived templates are not copied, and unassigned subject
+        // instances are left behind.
+        foreach (var oldSubjectInstance in oldInstance.SubjectInstances.Where(si => si.UnassignedOn is null))
         {
             var newSubjectInstance = new SubjectInstance
             {
@@ -246,19 +248,7 @@ public sealed class RolloverService(IDbContextFactory<AppDbContext> contextFacto
             context.SubjectInstances.Add(newSubjectInstance);
             await context.SaveChangesAsync(cancellationToken);
 
-            foreach (var template in oldSubjectInstance.Subject.BucketTemplates
-                .Where(t => t.ArchivedOn is null)
-                .OrderBy(t => t.SortOrder)
-                .ThenBy(t => t.Id))
-            {
-                context.GradeBuckets.Add(new GradeBucket
-                {
-                    SubjectInstanceId = newSubjectInstance.Id,
-                    Name = template.Name,
-                    Weight = template.Weight,
-                    SortOrder = template.SortOrder,
-                });
-            }
+            GradeBucketSnapshot.AddBuckets(context, newSubjectInstance.Id, oldSubjectInstance.Subject);
 
             foreach (var participation in oldSubjectInstance.SubjectParticipations.Where(p => carriedStudentIds.Contains(p.StudentId)))
             {

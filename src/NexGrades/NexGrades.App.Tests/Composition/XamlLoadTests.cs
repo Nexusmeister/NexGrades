@@ -4,6 +4,7 @@ using System.Windows;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using NexGrades.App.Core.SelectItems;
 using NexGrades.App.Core.YearLock;
 using NexGrades.App.Extensions;
 using NexGrades.App.Features.Home;
@@ -34,6 +35,7 @@ public class XamlLoadTests
         typeof(YearLockBar),
         typeof(UnlockYearDialog),
         typeof(ExportNotesDialog),
+        typeof(SelectItemsDialog),
     ];
 
     // The UI languages: a {loc:Text} key missing from a resource or a throwing markup extension fails in either.
@@ -172,6 +174,13 @@ public class XamlLoadTests
         if (viewType == typeof(ExportNotesDialog))
         {
             return new ExportNotesDialog(new ContentDialogHost(), new ExportNotesDialogViewModel(new DateOnly(2026, 1, 1), new DateOnly(2026, 12, 31)));
+        }
+
+        if (viewType == typeof(SelectItemsDialog))
+        {
+            return new SelectItemsDialog(
+                new ContentDialogHost(),
+                new SelectItemsDialogViewModel(new SelectItemsRequest("Title", "Description", "Confirm", "Items", [new SelectableItemOption(1, "Item one")])));
         }
 
         return services.GetRequiredService(viewType);

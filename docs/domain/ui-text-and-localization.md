@@ -215,7 +215,8 @@ separator in its own locale too. See [Exports](exports.md).
   - the `Title` of a page's root element (a root with `x:Class`) does not equal the class name and does not look like
     an identifier, such as `ClassPage` or `settings_header`. A `{loc:Text}` title is read in English first.
 - `XamlLoadTests` creates every page (every type that implements `INavigableView<>`) and the other views it lists
-  (`HomePage`, `MainWindow`, `YearLockBar` and the two dialogs), on an STA thread, once under en-US and once under
+  (`HomePage`, `MainWindow`, `YearLockBar` and the three dialogs `UnlockYearDialog`, `ExportNotesDialog` and
+  `SelectItemsDialog`), on an STA thread, once under en-US and once under
   de-DE. A missing `{loc:Text}` key, or a view that does not load, fails the test. A key used only in a data template
   is not created by this test, but `ResourceKeyUsageTests` still checks that it exists.
 

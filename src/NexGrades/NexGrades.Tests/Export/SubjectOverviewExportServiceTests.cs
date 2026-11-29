@@ -628,4 +628,18 @@ public class SubjectOverviewExportServiceTests
 
         Assert.Empty(table.Rows);
     }
+
+    [Fact]
+    public async Task BuildAsync_Throws_ForUnassignedSubjectInstance()
+    {
+        using var db = new SqliteTestDatabase();
+        var fixture = await SeedAsync(db);
+        await using (var context = db.CreateContext())
+        {
+            (await context.SubjectInstances.FindAsync(fixture.SubjectInstanceId))!.UnassignedOn = SchoolStart;
+            await context.SaveChangesAsync();
+        }
+
+        await Assert.ThrowsAsync<InvariantViolationException>(() => BuildAsync(db, fixture));
+    }
 }

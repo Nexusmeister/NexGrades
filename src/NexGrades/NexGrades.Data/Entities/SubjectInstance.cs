@@ -1,7 +1,9 @@
 namespace NexGrades.Data.Entities;
 
 /// <summary>
-/// A subject taught to one class instance in one year.
+/// A subject taught to one class instance in one year. It is created when the subject is assigned to the class, or
+/// when the class is rolled forward, and is never deleted: unassigning it sets <see cref="UnassignedOn"/>, and
+/// assigning the subject again restores the same row with its buckets and participation overrides.
 /// </summary>
 public class SubjectInstance
 {
@@ -31,4 +33,13 @@ public class SubjectInstance
 
     /// <summary>Per-student overrides of participation in this subject instance.</summary>
     public ICollection<SubjectParticipation> SubjectParticipations { get; set; } = [];
+
+    /// <summary>
+    /// When the subject was unassigned from the class, or <see langword="null"/> while it is assigned. An unassigned
+    /// subject instance is hidden everywhere (class page, grade sheet, student grades, close readiness, rollover), and
+    /// assigning the subject to the class again restores this row by clearing the date. This is how a subject is
+    /// removed from a class, because nothing is ever deleted. Only an instance without grades, assessments (voided ones
+    /// included) and final grade rows can be unassigned, so hiding it never hides a record.
+    /// </summary>
+    public DateTime? UnassignedOn { get; set; }
 }
