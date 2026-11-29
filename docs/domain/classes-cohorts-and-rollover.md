@@ -49,10 +49,15 @@ after the class's own year, in one transaction:
 - Active enrollments are carried over, through the same one-enrollment-per-year check that
   `EnrollmentService` uses. See [Students and enrollment](students-and-enrollment.md).
 - Each assigned subject instance is copied. Its buckets are copied from the subject's current active `BucketTemplate`
-  rows, in sort order, not from the old snapshot. Archived templates are skipped, and a subject with no templates gets
-  no buckets. Participation overrides are copied for the students who carried over. A subject that was unassigned
-  from the class is not carried forward. See
+  rows, in sort order, not from the old snapshot. Archived templates are skipped. Participation overrides are copied
+  for the students who carried over. A subject that was unassigned from the class is not carried forward. See
   [Subjects, buckets and participation](subjects-buckets-and-participation.md).
+
+A carried subject with no active template first gets the default one, named by `defaultTemplateName` (the App
+passes the UI-language "Grades" or "Noten"), as on assignment. The template is added in the rollover's transaction,
+before the buckets are copied. `BucketTemplate` is not year-scoped, so it writes no `AuditEntry`, even when the old
+year is closed, and the old year's `GradeBucket` snapshots are not changed. The name is checked before anything is
+written, so an empty or too-long name is refused even when no carried subject needs the template.
 
 A cohort can have only one class in the target year.
 

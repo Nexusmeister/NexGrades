@@ -11,9 +11,9 @@ namespace NexGrades.Domain.Services;
 internal static class GradeBucketSnapshot
 {
     /// <summary>
-    /// Gives <paramref name="subject"/> the default template when it has no active one, so a newly assigned subject gets
-    /// a bucket. The template is the one <see cref="BucketTemplateLayout.CreateDefault"/> describes: the whole weight, at
-    /// the end of the sort order. The subject assignment uses it now; the rollover will use it too (issue #275).
+    /// Gives <paramref name="subject"/> the default template when it has no active one, so a newly assigned or rolled
+    /// forward subject gets a bucket. The template is the one <see cref="BucketTemplateLayout.CreateDefault"/> describes:
+    /// the whole weight, at the end of the sort order. The subject assignment and the rollover both use it.
     /// </summary>
     /// <param name="subject">A tracked subject with its <see cref="Subject.BucketTemplates"/> loaded.</param>
     /// <param name="defaultTemplateName">The name of the default template, in the user's language.</param>
