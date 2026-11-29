@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using NexGrades.Data.Entities;
+using NexGrades.Domain.Auditing;
 using NexGrades.Domain.Exceptions;
 using NexGrades.Domain.Services;
 using NexGrades.Tests.TestSupport;
@@ -134,10 +135,19 @@ public class RolloverServiceTests
     private static async Task<Years> SeedYearsAsync(
         SqliteTestDatabase db,
         SchoolYearStatus oldStatus = SchoolYearStatus.Active,
-        SchoolYearStatus targetStatus = SchoolYearStatus.Planned)
+        SchoolYearStatus targetStatus = SchoolYearStatus.Planned,
+        DateTime? oldUnlockedUntil = null)
     {
         await using var context = db.CreateContext();
-        var oldYear = new SchoolYear { Label = "2025/26", StartDate = new DateTime(2025, 8, 1), EndDate = new DateTime(2026, 7, 31), Status = oldStatus };
+        var oldYear = new SchoolYear
+        {
+            Label = "2025/26",
+            StartDate = new DateTime(2025, 8, 1),
+            EndDate = new DateTime(2026, 7, 31),
+            Status = oldStatus,
+            UnlockedUntil = oldUnlockedUntil,
+            UnlockReason = oldUnlockedUntil is null ? null : "Test unlock",
+        };
         var targetYear = new SchoolYear { Label = "2026/27", StartDate = new DateTime(2026, 8, 1), EndDate = new DateTime(2027, 7, 31), Status = targetStatus };
         context.AddRange(oldYear, targetYear);
         await context.SaveChangesAsync();
@@ -164,6 +174,12 @@ public class RolloverServiceTests
         context.Enrollments.Add(new Enrollment { Student = student, ClassInstanceId = classId, JoinedOn = joinedOn, LeftOn = leftOn });
         await context.SaveChangesAsync();
         return student.Id;
+    }
+
+    private static async Task<int> CountAuditsAsync(SqliteTestDatabase db, string entityType)
+    {
+        await using var context = db.CreateContext();
+        return await context.AuditEntries.CountAsync(a => a.EntityType == entityType);
     }
 
     private static async Task AssertNothingCreatedInTargetAsync(SqliteTestDatabase db, int targetYearId)
@@ -688,9 +704,9 @@ public class RolloverServiceTests
     }
 
     [Fact]
-    public async Task RollClassInstanceForwardAsync_WritesNoAuditEntry_WhenDefaultTemplateIsAdded()
+    public async Task RollClassInstanceForwardAsync_AddsDefaultTemplate_WhenActiveYearHasInterceptorAttached()
     {
-        using var db = new SqliteTestDatabase();
+        using var db = new SqliteTestDatabase(new ClosedYearAuditInterceptor(new FixedClock(Now)));
         var years = await SeedYearsAsync(db);
         var (classId, _) = await AddClassAsync(db, years.OldId, "5A");
         var (subjectId, _) = await AddSubjectAsync(db, classId, "Mathematik");
@@ -700,6 +716,24 @@ public class RolloverServiceTests
         await using var verify = db.CreateContext();
         Assert.Equal(1, await verify.BucketTemplates.CountAsync(t => t.SubjectId == subjectId));
         Assert.Equal(0, await verify.AuditEntries.CountAsync());
+    }
+
+    [Fact]
+    public async Task RollClassInstanceForwardAsync_RollsBackEverything_WhenTheSaveFailsAfterTheTemplateIsAdded()
+    {
+        using var db = new SqliteTestDatabase(new ThrowAfterSaveInterceptor<GradeBucket>());
+        var years = await SeedYearsAsync(db);
+        var (classId, _) = await AddClassAsync(db, years.OldId, "5A");
+        var (subjectId, _) = await AddSubjectAsync(db, classId, "Mathematik");
+
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () => CreateService(db).RollClassInstanceForwardAsync(classId, years.TargetId, "6A", DefaultName));
+
+        await AssertNothingCreatedInTargetAsync(db, years.TargetId);
+        await using var verify = db.CreateContext();
+        Assert.Empty(await verify.BucketTemplates.Where(t => t.SubjectId == subjectId).ToListAsync());
+        Assert.Empty(await verify.GradeBuckets.ToListAsync());
+        Assert.Equal(ClassInstanceStatus.Active, (await verify.ClassInstances.SingleAsync(ci => ci.Id == classId)).Status);
     }
 
     [Fact]
@@ -759,16 +793,18 @@ public class RolloverServiceTests
     }
 
     [Fact]
-    public async Task RollClassInstanceForwardAsync_AddsDefaultTemplateWithoutAuditEntry_WhenSourceYearIsClosed()
+    public async Task RollClassInstanceForwardAsync_AddsDefaultTemplateWithoutAuditEntry_WhenSourceYearIsClosedButUnlocked()
     {
-        using var db = new SqliteTestDatabase();
-        var years = await SeedYearsAsync(db, oldStatus: SchoolYearStatus.Closed);
+        using var db = new SqliteTestDatabase(new ClosedYearAuditInterceptor(new FixedClock(Now)));
+        var years = await SeedYearsAsync(db, oldStatus: SchoolYearStatus.Closed, oldUnlockedUntil: Now.AddDays(1));
         var (classId, _) = await AddClassAsync(db, years.OldId, "5A");
         var (subjectId, _) = await AddSubjectAsync(db, classId, "Mathematik");
-
+        // The rollover's status change of the class is audited on top of the seeding writes, which proves the interceptor ran.
+        var auditedClassWrites = await CountAuditsAsync(db, nameof(ClassInstance));
         var rolled = await CreateService(db).RollClassInstanceForwardAsync(classId, years.TargetId, "6A", DefaultName);
 
         await using var verify = db.CreateContext();
+        Assert.True(await CountAuditsAsync(db, nameof(ClassInstance)) > auditedClassWrites);
         Assert.Equal(DefaultName, (await verify.BucketTemplates.SingleAsync(t => t.SubjectId == subjectId)).Name);
         Assert.Equal(1, await verify.GradeBuckets.CountAsync(gb => gb.SubjectInstance.ClassInstanceId == rolled.Id));
         Assert.Equal(0, await verify.AuditEntries.CountAsync(a => a.EntityType == nameof(BucketTemplate)));
