@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Data.Common;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -477,19 +478,28 @@ public partial class SubjectDetailViewModel : ViewModel
         {
             if (createdSubject is not null)
             {
-                await _classAssigner.OfferAsync(createdSubject.Id, createdSubject.Name, cancellationToken);
+                await TryOfferClassesAsync(createdSubject, cancellationToken);
             }
-        }
-#pragma warning disable CA1031 // The subject is already stored: whatever the offer throws, the page must still leave.
-        catch (Exception ex)
-#pragma warning restore CA1031
-        {
-            LogClassOfferFailed(ex);
         }
         finally
         {
             // Always leave once saved, so a second Save cannot create the subject again.
             _leaveGuard.LeaveWithoutPrompt(_navigation.GoBack);
+        }
+    }
+
+    /// <summary>Offers the class assignment for a newly created subject and logs, rather than throws, any failure.</summary>
+    [SuppressMessage("Design", "CA1031:Do not catch general exception types",
+        Justification = "The subject is already stored: whatever the offer throws, the page must still leave.")]
+    private async Task TryOfferClassesAsync(Subject createdSubject, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await _classAssigner.OfferAsync(createdSubject.Id, createdSubject.Name, cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            LogClassOfferFailed(ex);
         }
     }
 
