@@ -344,4 +344,17 @@ public class FinalGradeOverrideTests
 
         Assert.Empty(await LoadAsync(s));
     }
+
+    [Fact]
+    public async Task SetFinalGradeOverrideAsync_Throws_AndStoresNothing_ForUnassignedSubjectInstance()
+    {
+        var s = await SeedAsync();
+        using var _ = s.Db;
+        await s.Seed.MarkUnassignedAsync(Clock.Now);
+
+        await Assert.ThrowsAsync<InvariantViolationException>(
+            () => CreateService(s).SetFinalGradeOverrideAsync(s.Seed.SubjectInstanceId, s.StudentId, 3m));
+
+        Assert.Empty(await LoadAsync(s));
+    }
 }

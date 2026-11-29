@@ -126,6 +126,9 @@ proposal, and notes. The English column is quoted from the code where it exists.
 | subject | Fach | |
 | subject name | Fachname | For example "Mathematik". |
 | short code | Kürzel | For example "M" or "Ma". |
+| assign subjects (class page) | Fächer zuordnen ... | Button on the class page; it opens a dialog, so the dots stay. Pending owner confirmation. |
+| assign (dialog confirm) | Zuordnen | Confirm button of the dialog that assigns subjects to a class. Pending owner confirmation. |
+| unassign (subject of a class) | Zuordnung aufheben | Action on an assigned subject of the class page. The subject is hidden, not deleted. Pending owner confirmation. |
 
 ### Grades
 

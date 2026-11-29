@@ -59,6 +59,15 @@ internal sealed class GradeSheetSeed
         await context.SaveChangesAsync();
     }
 
+    /// <summary>Marks a subject instance (default: the seeded one) as unassigned, as the subject assignment service would.</summary>
+    public async Task MarkUnassignedAsync(DateTime on, int? subjectInstanceId = null)
+    {
+        await using var context = _db.CreateContext();
+        var subjectInstance = await context.SubjectInstances.FindAsync(subjectInstanceId ?? SubjectInstanceId);
+        subjectInstance!.UnassignedOn = on;
+        await context.SaveChangesAsync();
+    }
+
     public async Task<int> AddBucketAsync(string name, decimal weight, int sortOrder)
     {
         await using var context = _db.CreateContext();

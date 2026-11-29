@@ -4,6 +4,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using NexGrades.App.Core;
+using NexGrades.App.Core.SelectItems;
 using NexGrades.App.Core.YearLock;
 using NexGrades.App.Features.Classes;
 using NexGrades.App.Features.Export;
@@ -65,6 +66,7 @@ public static class HostBuilderExtensions
 
         services.AddSingleton<SchoolYearLockMonitor>();
         services.AddSingleton<IUnlockYearDialogService, UnlockYearDialogService>();
+        services.AddSingleton<ISelectItemsDialogService, SelectItemsDialogService>();
         services.AddSingleton<YearLockViewModelFactory>();
 
         return services
@@ -99,6 +101,7 @@ public static class HostBuilderExtensions
         services.AddTransient<ClassService>();
         services.AddTransient<StudentService>();
         services.AddTransient<SubjectService>();
+        services.AddTransient<SubjectAssignmentService>();
         services.AddTransient<SubjectOverviewExportService>();
         services.AddTransient<NoteExportService>();
         return services;

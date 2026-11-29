@@ -96,13 +96,13 @@ public sealed partial class YearCloseService(IDbContextFactory<AppDbContext> con
     private static bool IsCounting(Grade grade) => grade.VoidedOn is null && grade.Assessment?.VoidedOn is null;
 
     /// <summary>
-    /// Adds the advisory warnings for every subject of one class: no grades, bucket weights not totalling 100,
-    /// and participating students without a grade.
+    /// Adds the advisory warnings for every assigned subject of one class: no grades, bucket weights not totalling
+    /// 100, and participating students without a grade. An unassigned subject raises no warning; it has no grades.
     /// </summary>
     private static void AddSubjectInstanceWarnings(
         ClassInstance classInstance, HashSet<int> activeStudentIds, List<CloseReadinessIssue> warnings)
     {
-        foreach (var subjectInstance in classInstance.SubjectInstances)
+        foreach (var subjectInstance in classInstance.SubjectInstances.Where(si => si.UnassignedOn is null))
         {
             var subjectName = subjectInstance.Subject.Name;
 

@@ -80,7 +80,8 @@ ids in an issue are for linking only.
 
 - `ClassStillActive` blocks: a class is neither rolled forward nor archived. See
   [Classes, cohorts and rollover](classes-cohorts-and-rollover.md).
-- `SubjectWithoutGrades`, `BucketWeightsNotHundred` and `StudentWithoutGrade` are advisory.
+- `SubjectWithoutGrades`, `BucketWeightsNotHundred` and `StudentWithoutGrade` are advisory. They are raised only for
+  assigned subject instances. An unassigned subject is hidden, so it raises none.
 
 A grade counts for readiness only while neither it nor its assessment is voided; see
 [Grades, assessments and averages](grades-assessments-and-averages.md).

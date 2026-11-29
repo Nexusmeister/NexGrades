@@ -472,4 +472,33 @@ public class YearCloseServiceTests
         next.EndDate = end;
         await context.SaveChangesAsync();
     }
+
+    [Fact]
+    public async Task GetCloseReadinessAsync_RaisesNoWarning_ForAnUnassignedSubjectInstance()
+    {
+        using var db = new SqliteTestDatabase();
+        var seeded = await SeedAsync(db);
+        var (subjectInstanceId, _) = await AddSubjectAsync(db, seeded.ClassId, "Subject A", 90m);
+        await using (var context = db.CreateContext())
+        {
+            (await context.SubjectInstances.SingleAsync(si => si.Id == subjectInstanceId)).UnassignedOn = Now;
+            await context.SaveChangesAsync();
+        }
+
+        var readiness = await CreateService(db).GetCloseReadinessAsync(seeded.OldYearId);
+
+        Assert.Empty(readiness.Warnings);
+    }
+
+    [Fact]
+    public async Task GetCloseReadinessAsync_RaisesWarnings_ForTheSameSubjectInstanceWhileAssigned()
+    {
+        using var db = new SqliteTestDatabase();
+        var seeded = await SeedAsync(db);
+        await AddSubjectAsync(db, seeded.ClassId, "Subject A", 90m);
+
+        var readiness = await CreateService(db).GetCloseReadinessAsync(seeded.OldYearId);
+
+        Assert.NotEmpty(readiness.Warnings);
+    }
 }

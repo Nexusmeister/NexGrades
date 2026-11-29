@@ -103,4 +103,55 @@ public class GradeServiceTests
         await Assert.ThrowsAsync<InvariantViolationException>(
             () => service.RecordGradeAsync(bucket.Id, student.Id, 2.0m, new DateOnly(2025, 9, 15)));
     }
+
+    [Fact]
+    public async Task RecordGradeAsync_Throws_AndStoresNothing_ForBucketOfUnassignedSubjectInstance()
+    {
+        using var db = new SqliteTestDatabase();
+        var seed = await GradeSheetSeed.CreateAsync(db);
+        var student = await seed.AddStudentAsync("Test", "Alpha");
+        await seed.MarkUnassignedAsync(new DateTime(2025, 9, 1));
+        var service = new GradeService(db.CreateContextFactory(), new FixedClock(new DateTime(2025, 9, 1)));
+
+        await Assert.ThrowsAsync<InvariantViolationException>(
+            () => service.RecordGradeAsync(seed.BucketId, student, 2.0m, new DateOnly(2025, 9, 15)));
+
+        await using var verify = db.CreateContext();
+        Assert.Empty(verify.Grades);
+    }
+
+    [Fact]
+    public async Task RecordGradeAsync_Succeeds_AfterTheSubjectInstanceWasAssignedAgain()
+    {
+        using var db = new SqliteTestDatabase();
+        var seed = await GradeSheetSeed.CreateAsync(db);
+        var student = await seed.AddStudentAsync("Test", "Alpha");
+        await seed.MarkUnassignedAsync(new DateTime(2025, 9, 1));
+        await using (var context = db.CreateContext())
+        {
+            (await context.SubjectInstances.FindAsync(seed.SubjectInstanceId))!.UnassignedOn = null;
+            await context.SaveChangesAsync();
+        }
+
+        var service = new GradeService(db.CreateContextFactory(), new FixedClock(new DateTime(2025, 9, 1)));
+        var grade = await service.RecordGradeAsync(seed.BucketId, student, 2.0m, new DateOnly(2025, 9, 15));
+
+        Assert.NotEqual(0, grade.Id);
+    }
+
+    [Fact]
+    public async Task RecordAssessmentGradeAsync_Throws_AndStoresNothing_ForAssessmentOfUnassignedSubjectInstance()
+    {
+        using var db = new SqliteTestDatabase();
+        var seed = await GradeSheetSeed.CreateAsync(db);
+        var student = await seed.AddStudentAsync("Test", "Alpha");
+        var assessment = await seed.AddAssessmentAsync("Test one", new DateOnly(2025, 9, 15));
+        await seed.MarkUnassignedAsync(new DateTime(2025, 9, 1));
+        var service = new GradeService(db.CreateContextFactory(), new FixedClock(new DateTime(2025, 9, 1)));
+
+        await Assert.ThrowsAsync<InvariantViolationException>(() => service.RecordAssessmentGradeAsync(assessment, student, 2.0m));
+
+        await using var verify = db.CreateContext();
+        Assert.Empty(verify.Grades);
+    }
 }

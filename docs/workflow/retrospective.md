@@ -62,6 +62,30 @@ of paying for the same mistake again.
   #255, #257, #262, #266, #269 and #272; it is already a rule in `.claude/agents/issue-orchestrator.md`, so no new
   escalation. The best-effort log lesson is new.
 
+### 2026-11-29: PR #278 (issue #270) Assign subjects to a class, part 1 of #183
+
+- **Cost and friction:** the 5-hour usage limit cut off the first tester run, and the pipeline hit the limit once.
+  The next tester run resumed from the partial files. Role-agent runs: architect (opus) 1, csharp-coder (opus,
+  then sonnet twice, for the logging and review fixes) 3, ui-designer (sonnet) 1, tester (sonnet) 2, docs-writer
+  (haiku) 3 including this entry, and reviewer (opus full pass, then sonnet delta pass) 2. The coder first left out
+  view-model failed-read logging, and the orchestrator caught it before review. The opus review found no blockers or
+  majors and four minors, all in scope and fixed: a view-model load caught a fixed exception list instead of
+  `Exception`, although the pattern in `docs/domain/async-loads-in-view-models.md` (on `dev`) was not followed; a
+  read-only hint flashed while subjects loaded, because the view model had no loaded flag; and two stale doc
+  sentences, one describing phased checks as list order and one saying "disabled" where the control is hidden. The
+  tester's mutation check covered 8 guards. No CI fix round. The smoke start passed at both commits.
+- **Lessons:**
+  - Name `docs/domain/async-loads-in-view-models.md` in the csharp-coder brief for every view-model load, so the
+    catch, the loaded flag and the failed-read log follow it.
+  - Brief the csharp-coder to add a loaded flag wherever a view shows a hint before its first load finishes.
+  - Have docs-writer check each sentence about ordering and control state (disabled, hidden) against the code
+    before it hands back.
+- **Repeat check:** the catch and failed-read logging lesson repeats PR #207 (copy the existing catch pattern for
+  view-model loads) and PR #212 (every async load needs a catch-and-log), so it goes to the lead under the
+  Escalation rule. The loaded-flag lesson is close to PR #235 (a state shown before the first load); the lead should
+  weigh it under the same rule. The docs-matches-code lesson repeats PR #226, PR #230 and PR #263, so it goes to the
+  lead under the Escalation rule.
+
 ### 2026-11-29: PR #276 (issue #273) Handle load and save failures on the subject page
 
 - **Cost and friction:** 7 role-agent runs plus 1 re-review (csharp-coder sonnet twice, tester sonnet twice,

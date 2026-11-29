@@ -25,7 +25,8 @@ public sealed class AssessmentService(IDbContextFactory<AppDbContext> contextFac
 
     /// <summary>Creates an assessment in <paramref name="gradeBucketId"/> on <paramref name="date"/>.</summary>
     /// <exception cref="InvariantViolationException">
-    /// The bucket does not exist, the title is empty or too long, or the date is outside the school year.
+    /// The bucket does not exist or its subject instance is unassigned, the title is empty or too long, or the date
+    /// is outside the school year.
     /// </exception>
     /// <exception cref="ClosedYearException">The year is closed and not unlocked.</exception>
     public Task<Assessment> CreateAssessmentAsync(
@@ -38,9 +39,15 @@ public sealed class AssessmentService(IDbContextFactory<AppDbContext> contextFac
 
             var bucket = await context.GradeBuckets.AsNoTracking()
                 .Where(b => b.Id == gradeBucketId)
-                .Select(b => new { b.Id, b.SubjectInstance.ClassInstance.SchoolYear })
+                .Select(b => new { b.Id, b.SubjectInstanceId, b.SubjectInstance.UnassignedOn, b.SubjectInstance.ClassInstance.SchoolYear })
                 .FirstOrDefaultAsync(cancellationToken)
                 ?? throw new InvariantViolationException($"Grade bucket {gradeBucketId} does not exist.");
+            if (bucket.UnassignedOn is not null)
+            {
+                throw new InvariantViolationException(
+                    $"Grade bucket {gradeBucketId} belongs to subject instance {bucket.SubjectInstanceId}, which is unassigned.");
+            }
+
             SchoolYearDateRule.EnsureDateInYear(date, bucket.SchoolYear);
 
             var assessment = new Assessment { GradeBucketId = gradeBucketId, Title = normalizedTitle, Date = date };
