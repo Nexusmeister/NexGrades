@@ -37,6 +37,22 @@ of paying for the same mistake again.
 
 ## Entries
 
+### 2026-11-29: PR #281 (issues #271, #183) Bulk-assign a subject to classes
+
+- **Cost and friction:** The 5-hour usage limit cut the run off once, in the middle of the tester run; the work
+  resumed from the uncommitted worktree after the reset (a half-written test check found nothing broken, and the
+  tester finished the mutation checks). Role runs were slow: coder, ui-designer, tester and docs-writer (haiku) each
+  ran several minutes, and the orchestrator waited with many polling loops. No CI fix rounds. One review round gave
+  no blockers or majors and two minors: one became follow-up issue #282, and one was "no action". The docs-writer
+  reported that Bash was unavailable to it, so it could not run `git diff`. Agents ran in sequence in one worktree
+  (architect, csharp-coder, ui-designer, tester, docs-writer, reviewer), on sonnet, with haiku for the docs.
+- **Lessons:**
+  - Commit the worktree before a long wait, so a usage-limit cut loses nothing.
+  - Keep test and docs runs short and well scoped.
+  - When a follow-up dialog is added after a save, check the unexpected-exception path after a successful create
+    (the form kept an unset edit id).
+- **Repeat check:** none.
+
 ### 2026-11-29: PR #279 (issues #187, #192) Reset settings and a Restart now button for the language
 
 - **Cost and friction:** about 9 role-agent runs: architect, csharp-coder twice, ui-designer, tester, docs-writer
