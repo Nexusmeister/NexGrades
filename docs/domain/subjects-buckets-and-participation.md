@@ -22,6 +22,9 @@ edits the name, the short code and the whole bucket layout. One save is one `Sub
 them: `CreateSubjectAsync` for a new subject, `UpdateSubjectAsync` for an existing one. Both take the whole layout in
 display order, where the position in the list becomes the sort order, and archived templates are included.
 
+After a new subject is saved, the form offers to assign it to classes. See
+[Assigning a subject to classes](#assigning-a-subject-to-classes).
+
 The form lists the active templates first, each with a name and a weight in percent, and shows the sum of the active
 weights. An active row can be moved up, moved down or archived; the last active row cannot be archived. Add appends a
 new empty row to the active list. Archived templates are listed below, read-only, with a restore action that puts the
@@ -96,14 +99,19 @@ rolled forward. Its `UnassignedOn` is `null` while the subject is taught to the 
 
 ## Assigning subjects to a class
 
-`SubjectAssignmentService` assigns catalogue subjects to a class and unassigns them. The class page uses it.
+`SubjectAssignmentService` assigns catalogue subjects to a class and unassigns them. The class page uses it, and the
+Subjects pages use the one-subject-to-many-classes call. See
+[Assigning a subject to classes](#assigning-a-subject-to-classes).
 
-- `AssignSubjectsAsync` assigns several subjects to one class instance.
-- `AssignSubjectToClassesAsync` assigns one subject to several class instances. It is in the Domain only; no screen
-  calls it yet (planned, issue #271).
+- `AssignSubjectsAsync` assigns several subjects to one class instance. The class page uses it.
+- `AssignSubjectToClassesAsync` assigns one subject to several class instances. The Subjects pages use it.
 - `UnassignSubjectAsync` unassigns one subject instance.
 - `GetClassSubjectsAsync` reads the subjects of a class for the class page: the assigned ones, and the catalogue
   subjects that can still be assigned. It is read-only, so it also works in a closed year.
+- `GetClassesForSubjectAsync` reads the classes a subject can be assigned to, for the Subjects pages. It returns a
+  `SubjectClassChoices`: whether there is an Active school year (`HasActiveYear`), and one `ClassChoice` per Active
+  class instance of the Active year, in name order. A `ClassChoice` has the class instance id, the name and
+  `IsAssigned`. It is read-only. Classes of other years and classes that are not Active are never listed.
 
 Subjects change only in an Active class instance of the Active school year. Any other class or year is refused with
 `InvariantViolationException`.
@@ -145,6 +153,43 @@ An unassigned instance is hidden everywhere:
   and an unassigned instance has none, so those writes cannot reach it.
 - `SchoolYearResolver` does not filter on `UnassignedOn`. The closed-year lock must still find the year of an
   unassigned instance. No EF global query filter is used; each query filters on `UnassignedOn` itself.
+
+## Assigning a subject to classes
+
+The Subjects pages assign one subject to several classes in one step. The Subjects overview and the subject form both
+use `SubjectClassAssigner`, so the flow and its messages are the same in both places.
+
+- **Subjects overview:** each row has an assign action, with the tooltip "Assign this subject to classes". It offers
+  the subject of that row.
+- **Subject form:** after a new subject is saved successfully, the form makes the same offer, before the page closes.
+  An edit never makes it. The offer comes after the success message, so the subject is already saved when it appears.
+
+The offer is skippable. Cancelling the dialog changes nothing, and the form closes as it does without the offer.
+
+`SubjectClassAssigner` works in this order:
+
+- It reads the classes with `GetClassesForSubjectAsync`. Without an Active school year, or when every class already
+  has the subject, it shows an info message and does not open the dialog.
+- Otherwise it opens the checklist "Assign to classes" with the classes of the Active year. A class the subject is
+  already assigned to is shown checked, labelled "(already assigned)", and cannot be changed.
+- A class where the subject was unassigned counts as not assigned. It is listed unchecked and can be ticked. Assigning
+  it restores the hidden row with its buckets and participation overrides, as on the class page.
+- Confirming needs at least one ticked class. The subject is then assigned to all ticked classes in one
+  `AssignSubjectToClassesAsync` call, so all of them are assigned or none. A write that the closed-year lock refuses
+  (`ClosedYearException`) shows the closed-year message. A year that is no longer Active is refused as an invariant
+  instead, and shows the generic failure message, like any other refusal or a database failure. The generic failure is
+  logged without record content; the closed-year message is not logged.
+
+### The checklist dialog
+
+The dialog is `SelectItemsDialog` in `NexGrades.App/Core/SelectItems`, a checklist. The caller passes a
+`SelectItemsRequest`: the texts, already in the UI language, and one `SelectableItemOption` per entry. The class page
+and the subject offer both use it. Confirming needs at least one enabled entry checked. The dialog returns the ids of
+the checked enabled entries, in list order.
+
+`SelectableItemOption.IsDisabled` is optional and defaults to `false`, so existing callers are unaffected. An entry
+with `IsDisabled` set is shown checked, cannot be changed, never counts as a choice, and its id is never in the
+result. The class page passes no disabled entries.
 
 ## GradeBucket snapshots
 
@@ -200,15 +245,19 @@ See [Rules by area](../../AGENTS.md#rules-by-area) in `AGENTS.md`.
 - `NexGrades.Domain/Services/ClassSubject.cs`
 - `NexGrades.Domain/Services/ClassSubjectOverview.cs`
 - `NexGrades.Domain/Services/AssignableSubject.cs`
+- `NexGrades.Domain/Services/ClassChoice.cs`
+- `NexGrades.Domain/Services/SubjectClassChoices.cs`
 - `NexGrades.Domain/Services/RolloverService.cs`
 - `NexGrades.App/Features/Classes/ClassViewModel.cs`
 - `NexGrades.App/Features/Classes/SubjectInstanceRow.cs`
 - `NexGrades.App/Core/SelectItems/SelectItemsDialog.xaml`
+- `NexGrades.App/Core/SelectItems/SelectableItemOption.cs`
 - `NexGrades.App/Features/Subjects/SubjectsOverviewViewModel.cs`
 - `NexGrades.App/Features/Subjects/SubjectDetailViewModel.cs`
 - `NexGrades.App/Features/Subjects/SubjectDetailPage.xaml`
 - `NexGrades.App/Features/Subjects/BucketTemplateRow.cs`
 - `NexGrades.App/Features/Subjects/BucketTemplateIssueText.cs`
+- `NexGrades.App/Features/Subjects/SubjectClassAssigner.cs`
 
 ## Related
 

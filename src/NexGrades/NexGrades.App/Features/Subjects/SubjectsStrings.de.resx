@@ -12,6 +12,19 @@
   <data name="Subjects_Overview_Code_Header" xml:space="preserve"><value>Kürzel</value></data>
   <data name="Subjects_Overview_Actions_Header" xml:space="preserve"><value>Aktionen</value></data>
   <data name="Subjects_Overview_Edit_Tooltip" xml:space="preserve"><value>Fach bearbeiten</value></data>
+  <data name="Subjects_Overview_Assign_Tooltip" xml:space="preserve"><value>Diesem Fach Klassen zuordnen</value></data>
+  <data name="Subjects_Overview_Assign_NoSelection" xml:space="preserve"><value>Wählen Sie ein Fach aus, das Klassen zugeordnet werden soll.</value></data>
+  <data name="Subjects_AssignClasses_Dialog_Title" xml:space="preserve"><value>Klassen zuordnen</value></data>
+  <data name="Subjects_AssignClasses_Dialog_Description_Format" xml:space="preserve"><value>Wählen Sie die Klassen aus, in denen {0} unterrichtet wird.</value><comment>{0} is the name of the subject.</comment></data>
+  <data name="Subjects_AssignClasses_Dialog_Primary" xml:space="preserve"><value>Zuordnen</value></data>
+  <data name="Subjects_AssignClasses_Dialog_A11y" xml:space="preserve"><value>Klassen, denen das Fach zugeordnet werden kann</value></data>
+  <data name="Subjects_AssignClasses_AlreadyAssigned_Format" xml:space="preserve"><value>{0} (bereits zugeordnet)</value><comment>{0} is the name of the class.</comment></data>
+  <data name="Subjects_AssignClasses_NoActiveYear" xml:space="preserve"><value>Es gibt kein aktives Schuljahr und damit keine Klassen, denen das Fach zugeordnet werden könnte.</value></data>
+  <data name="Subjects_AssignClasses_NoClasses" xml:space="preserve"><value>Das Fach ist bereits allen Klassen des aktiven Schuljahrs zugeordnet, oder es gibt noch keine Klassen.</value></data>
+  <data name="Subjects_AssignClasses_Success_One_Format" xml:space="preserve"><value>Das Fach wurde {0} zugeordnet.</value><comment>{0} is the name of the class.</comment></data>
+  <data name="Subjects_AssignClasses_Success_Many_Format" xml:space="preserve"><value>Das Fach wurde {0} Klassen zugeordnet.</value><comment>{0} is the number of classes, always more than one.</comment></data>
+  <data name="Subjects_AssignClasses_ClosedYear" xml:space="preserve"><value>Das Fach konnte nicht zugeordnet werden, weil das Schuljahr abgeschlossen ist.</value></data>
+  <data name="Subjects_AssignClasses_Failed" xml:space="preserve"><value>Das Fach konnte den Klassen nicht zugeordnet werden. Versuchen Sie es in der Fächerliste erneut.</value></data>
   <data name="Subjects_DetailPage_Title" xml:space="preserve"><value>Fach</value></data>
   <data name="Subjects_DetailPage_Name_Header" xml:space="preserve"><value>Fachname</value></data>
   <data name="Subjects_DetailPage_ShortCode_Header" xml:space="preserve"><value>Kürzel</value></data>

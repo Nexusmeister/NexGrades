@@ -64,11 +64,19 @@
                 <DataGridTemplateColumn Header="{loc:Text Subjects_Overview_Actions_Header}">
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
-                            <ui:Button Icon="{ui:SymbolIcon Edit24}"
-                                       ToolTip="{loc:Text Subjects_Overview_Edit_Tooltip}"
-                                       AutomationProperties.Name="{loc:Text Subjects_Overview_Edit_Tooltip}"
-                                       Command="{Binding DataContext.ViewModel.EditSubjectCommand, RelativeSource={RelativeSource AncestorType=Page}}"
-                                       CommandParameter="{Binding}" />
+                            <StackPanel Orientation="Horizontal">
+                                <ui:Button Icon="{ui:SymbolIcon Edit24}"
+                                           ToolTip="{loc:Text Subjects_Overview_Edit_Tooltip}"
+                                           AutomationProperties.Name="{loc:Text Subjects_Overview_Edit_Tooltip}"
+                                           Command="{Binding DataContext.ViewModel.EditSubjectCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                           CommandParameter="{Binding}" />
+                                <ui:Button Margin="4,0,0,0"
+                                           Icon="{ui:SymbolIcon PeopleAdd24}"
+                                           ToolTip="{loc:Text Subjects_Overview_Assign_Tooltip}"
+                                           AutomationProperties.Name="{loc:Text Subjects_Overview_Assign_Tooltip}"
+                                           Command="{Binding DataContext.ViewModel.AssignToClassesCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                           CommandParameter="{Binding}" />
+                            </StackPanel>
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>

@@ -105,7 +105,8 @@ public class SubjectDetailViewModelFailureTests
         IDbContextFactory<AppDbContext> factory,
         INavigationService navigation,
         ILogger<SubjectDetailViewModel> logger)
-        : SubjectDetailViewModel(navigation, env.Snackbar, new SubjectService(factory, env.Clock), null!, logger)
+        : SubjectDetailViewModel(navigation, env.Snackbar, new SubjectService(factory, env.Clock), null!,
+            new SubjectClassAssigner(new SubjectAssignmentService(factory, env.Clock), new FakeSelectItemsDialog(null), env.Snackbar, Microsoft.Extensions.Logging.Abstractions.NullLogger<SubjectClassAssigner>.Instance), logger)
     {
         public Task OpenAsync(int subjectId) => OnNavigatedToAsync(subjectId);
     }

@@ -13,7 +13,9 @@ namespace NexGrades.App.Tests.Features.Subjects;
 public class SubjectDetailViewModelTests
 {
     private static SubjectDetailViewModel Create(LockTestEnvironment env) =>
-        new(FakeNavigationService.Create(), env.Snackbar, new SubjectService(env.Factory, env.Clock), null!, NullLogger<SubjectDetailViewModel>.Instance);
+        new(FakeNavigationService.Create(), env.Snackbar, new SubjectService(env.Factory, env.Clock), null!,
+            new SubjectClassAssigner(new SubjectAssignmentService(env.Factory, env.Clock), new FakeSelectItemsDialog(null), env.Snackbar, NullLogger<SubjectClassAssigner>.Instance),
+            NullLogger<SubjectDetailViewModel>.Instance);
 
     private static async Task<int> CountSubjectsAsync(LockTestEnvironment env)
     {
@@ -22,7 +24,9 @@ public class SubjectDetailViewModelTests
     }
 
     private sealed class OpenableSubjectViewModel(LockTestEnvironment env, IContentDialogService dialogs)
-        : SubjectDetailViewModel(FakeNavigationService.Create(), env.Snackbar, new SubjectService(env.Factory, env.Clock), dialogs, NullLogger<SubjectDetailViewModel>.Instance)
+        : SubjectDetailViewModel(FakeNavigationService.Create(), env.Snackbar, new SubjectService(env.Factory, env.Clock), dialogs,
+            new SubjectClassAssigner(new SubjectAssignmentService(env.Factory, env.Clock), new FakeSelectItemsDialog(null), env.Snackbar, NullLogger<SubjectClassAssigner>.Instance),
+            NullLogger<SubjectDetailViewModel>.Instance)
     {
         public Task OpenAsync(int? subjectId) => OnNavigatedToAsync(subjectId);
 
@@ -164,6 +168,7 @@ public class SubjectDetailViewModelTests
     public Task SaveCommand_SavesTheSubject_ForNameAndShortCodeAtTheLimitAsync() => StaTestRunner.RunAsync(async () =>
     {
         using var env = new LockTestEnvironment(new DateTime(2025, 10, 1));
+        await SubjectClassSeed.SeedYearWithClassesAsync(env, SchoolYearStatus.Active, "5A");
         var viewModel = Create(env);
         viewModel.Name = new string('a', SubjectService.MaxNameLength);
         viewModel.ShortCode = new string('b', SubjectService.MaxShortCodeLength);
@@ -268,6 +273,7 @@ public class SubjectDetailViewModelTests
     public Task SaveCommand_CreatesSubjectWithDefaultTemplate_WhenAddingAsync() => StaTestRunner.RunAsync(async () =>
     {
         using var env = new LockTestEnvironment(new DateTime(2025, 10, 1));
+        await SubjectClassSeed.SeedYearWithClassesAsync(env, SchoolYearStatus.Active, "5A");
         var viewModel = Create(env);
         viewModel.Name = "Testfach";
         viewModel.ShortCode = "TF";
@@ -553,7 +559,9 @@ public class SubjectDetailViewModelTests
     });
 
     private sealed class GatedSubjectViewModel(LockTestEnvironment env, QueryGatedContextFactory gate)
-        : SubjectDetailViewModel(FakeNavigationService.Create(), env.Snackbar, new SubjectService(gate, env.Clock), null!, NullLogger<SubjectDetailViewModel>.Instance)
+        : SubjectDetailViewModel(FakeNavigationService.Create(), env.Snackbar, new SubjectService(gate, env.Clock), null!,
+            new SubjectClassAssigner(new SubjectAssignmentService(gate, env.Clock), new FakeSelectItemsDialog(null), env.Snackbar, NullLogger<SubjectClassAssigner>.Instance),
+            NullLogger<SubjectDetailViewModel>.Instance)
     {
         public Task OpenAsync(int subjectId) => OnNavigatedToAsync(subjectId);
     }
