@@ -79,10 +79,12 @@ existing class only.
   texts from the caller. Confirming needs at least one checked subject, and then all checked subjects are assigned in
   one step. When no subject is left to assign, the page says so instead of opening the dialog.
 - Each assigned subject has an "Unassign" action (German "Zuordnung aufheben"). It asks nothing and hides the subject
-  from the class at once. Assigning it again brings it back as it was. The action is disabled for a subject that has
+  from the class at once. Assigning it again brings it back as it was. The action is hidden for a subject that has
   grades, assessments or final grades, because the Domain refuses to unassign it.
 - The actions are shown only for an Active class of the Active year (`ShowSubjectActions`). Otherwise a hint says why
-  the subjects cannot be changed (`ShowSubjectsReadOnlyHint`), and the list stays read-only.
+  the subjects cannot be changed (`ShowSubjectsReadOnlyHint`), and the list stays read-only. Neither the actions nor
+  the hint appear until the subjects have loaded (`ClassViewModel.SubjectsLoaded`), so the hint does not flash while
+  loading.
 - The actions are enabled only while the class's school year is writable, bound to `YearLock.IsWritable`. A change of
   writability re-checks them and does not clear the typed name.
 - After an assign or an unassign, the page reads the subjects again. A write refused because the year is closed

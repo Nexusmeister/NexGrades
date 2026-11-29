@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using NexGrades.App.Core.SelectItems;
 using NexGrades.App.Core.YearLock;
@@ -29,12 +30,59 @@ public class ClassViewModelSubjectsTests
         }
     }
 
-    private sealed class OpenableClassViewModel(LockTestEnvironment env, ISelectItemsDialogService dialog)
+    /// <summary>
+    /// Wraps the shared factory for the subject service only: it can let the next creations succeed and then throw, or
+    /// hold the next creation until released.
+    /// </summary>
+    private sealed class ControlledFactory(IDbContextFactory<AppDbContext> inner) : IDbContextFactory<AppDbContext>
+    {
+        private int _remainingSuccesses = int.MaxValue;
+        private TaskCompletionSource? _release;
+        private TaskCompletionSource? _entered;
+
+        public void FailAfter(int successes) => _remainingSuccesses = successes;
+
+        public Task HoldNextCreationAsync(out Action release)
+        {
+            var releaseSource = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var enteredSource = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            _release = releaseSource;
+            _entered = enteredSource;
+            release = () => releaseSource.TrySetResult();
+            return enteredSource.Task;
+        }
+
+        public AppDbContext CreateDbContext() => inner.CreateDbContext();
+
+        public async Task<AppDbContext> CreateDbContextAsync(CancellationToken cancellationToken = default)
+        {
+            if (Interlocked.Decrement(ref _remainingSuccesses) < 0)
+            {
+                throw new InvalidOperationException("Simulated read failure.");
+            }
+
+            var release = Interlocked.Exchange(ref _release, null);
+            var entered = Interlocked.Exchange(ref _entered, null);
+            if (release is not null && entered is not null)
+            {
+                entered.TrySetResult();
+                await release.Task;
+            }
+
+            return await inner.CreateDbContextAsync(cancellationToken);
+        }
+    }
+
+    private sealed class OpenableClassViewModel(
+        LockTestEnvironment env,
+        ISelectItemsDialogService dialog,
+        IDbContextFactory<AppDbContext>? subjectFactory = null,
+        ILogger<ClassViewModel>? logger = null)
         : ClassViewModel(
             FormLeaveGuardTests.CountingNavigation.Create(out _), env.Snackbar, env.Factory, new ClassService(env.Factory), null!, null!, null!,
             FakeContentDialogService.Create(Wpf.Ui.Controls.ContentDialogResult.None).Service,
             new YearLockViewModelFactory(env.Monitor, new FakeUnlockDialog(), env.Snackbar, env.Clock, NullLogger<YearLockViewModel>.Instance),
-            new SubjectAssignmentService(env.Factory, env.Clock), dialog, NullLogger<ClassViewModel>.Instance)
+            new SubjectAssignmentService(subjectFactory ?? env.Factory, env.Clock), dialog, logger ?? NullLogger<ClassViewModel>.Instance)
     {
         public Task OpenAsync(int classInstanceId) => OnNavigatedToAsync((object?)classInstanceId);
     }
@@ -234,6 +282,84 @@ public class ClassViewModelSubjectsTests
         var row = Assert.Single(viewModel.Subjects);
         Assert.False(row.CanUnassign);
         Assert.False(viewModel.UnassignSubjectCommand.CanExecute(row));
+    }
+
+    [Fact]
+    public Task UnassignSubjectCommand_KeepsTheList_AndLogsOneWarning_WhenTheReloadFails() => StaTestRunner.RunAsync(async () =>
+    {
+        using var env = new LockTestEnvironment(Now);
+        var seeded = await SeedClassAsync(env);
+        var subjectA = await AddSubjectAsync(env, "Secret Subject A");
+        await AssignAsync(env, seeded.ClassId, subjectA);
+        var factory = new ControlledFactory(env.Factory);
+        var logger = new CapturingLogger<ClassViewModel>();
+        var viewModel = new OpenableClassViewModel(env, new FakeSelectItemsDialog(null), factory, logger);
+        await viewModel.OpenAsync(seeded.ClassId);
+        var row = Assert.Single(viewModel.Subjects);
+        var before = viewModel.Subjects;
+        factory.FailAfter(1); // the write succeeds, the reload throws
+
+        await viewModel.UnassignSubjectCommand.ExecuteAsync(row);
+
+        Assert.NotNull(Assert.Single(await LoadInstancesAsync(env)).UnassignedOn);
+        Assert.Same(before, viewModel.Subjects);
+        Assert.Same(row, Assert.Single(viewModel.Subjects));
+        var entry = Assert.Single(logger.Entries);
+        Assert.Equal(LogLevel.Warning, entry.Level);
+        Assert.DoesNotContain("Secret", entry.Message, StringComparison.Ordinal);
+        Assert.IsType<InvalidOperationException>(entry.Exception);
+    });
+
+    [Fact]
+    public Task AssignSubjectsCommand_KeepsTheList_AndLogsOneWarning_WhenTheReloadFails() => StaTestRunner.RunAsync(async () =>
+    {
+        using var env = new LockTestEnvironment(Now);
+        var seeded = await SeedClassAsync(env);
+        var subjectA = await AddSubjectAsync(env, "Secret Subject A");
+        var subjectB = await AddSubjectAsync(env, "Secret Subject B");
+        await AssignAsync(env, seeded.ClassId, subjectA);
+        var factory = new ControlledFactory(env.Factory);
+        var logger = new CapturingLogger<ClassViewModel>();
+        var viewModel = new OpenableClassViewModel(env, new FakeSelectItemsDialog([subjectB]), factory, logger);
+        await viewModel.OpenAsync(seeded.ClassId);
+        var before = viewModel.Subjects;
+        factory.FailAfter(1); // the write succeeds, the reload throws
+
+        await viewModel.AssignSubjectsCommand.ExecuteAsync(null);
+
+        Assert.Equal(2, (await LoadInstancesAsync(env)).Count);
+        Assert.Same(before, viewModel.Subjects);
+        Assert.Single(viewModel.Subjects);
+        var entry = Assert.Single(logger.Entries);
+        Assert.Equal(LogLevel.Warning, entry.Level);
+        Assert.DoesNotContain("Secret", entry.Message, StringComparison.Ordinal);
+    });
+
+    [Theory]
+    [InlineData(SchoolYearStatus.Active, true)]
+    [InlineData(SchoolYearStatus.Planned, false)]
+    public async Task SubjectSectionFlags_AreFalseUntilLoaded_ThenFollowTheClass(SchoolYearStatus status, bool canChange)
+    {
+        using var env = new LockTestEnvironment(Now);
+        var seeded = await SeedClassAsync(env, status);
+        var factory = new ControlledFactory(env.Factory);
+        var viewModel = new OpenableClassViewModel(env, new FakeSelectItemsDialog(null), factory);
+        var entered = factory.HoldNextCreationAsync(out var release);
+
+        var opening = viewModel.OpenAsync(seeded.ClassId);
+        await entered;
+
+        Assert.True(viewModel.IsEditing);
+        Assert.False(viewModel.SubjectsLoaded);
+        Assert.False(viewModel.ShowSubjectActions);
+        Assert.False(viewModel.ShowSubjectsReadOnlyHint);
+
+        release();
+        await opening;
+
+        Assert.True(viewModel.SubjectsLoaded);
+        Assert.Equal(canChange, viewModel.ShowSubjectActions);
+        Assert.Equal(!canChange, viewModel.ShowSubjectsReadOnlyHint);
     }
 
     [Fact]

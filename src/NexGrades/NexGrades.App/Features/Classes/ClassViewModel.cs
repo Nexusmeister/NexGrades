@@ -88,6 +88,14 @@ public partial class ClassViewModel(
     [NotifyCanExecuteChangedFor(nameof(AssignSubjectsCommand))]
     private bool _canChangeSubjects;
 
+    /// <summary>
+    /// Whether the subjects of the shown class have been read. Until then neither the subject actions nor the read-only
+    /// hint show, so the hint does not flash while the class is still loading.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowSubjectActions), nameof(ShowSubjectsReadOnlyHint))]
+    private bool _subjectsLoaded;
+
     [ObservableProperty] private ObservableCollection<ClassStudentRow> _activeStudents = [];
     [ObservableProperty] private ObservableCollection<ClassStudentRow> _leftStudents = [];
     [ObservableProperty] private ObservableCollection<SubjectInstanceRow> _subjects = [];
@@ -139,13 +147,13 @@ public partial class ClassViewModel(
     /// True when the page offers the Assign subjects action and the per-subject Unassign actions: an existing class
     /// whose subjects can be changed. Whether they are enabled follows the year lock.
     /// </summary>
-    public bool ShowSubjectActions => IsEditing && CanChangeSubjects;
+    public bool ShowSubjectActions => IsEditing && SubjectsLoaded && CanChangeSubjects;
 
     /// <summary>
     /// True when the page explains why subjects cannot be changed: an existing class that is not Active, or whose school
     /// year is not Active.
     /// </summary>
-    public bool ShowSubjectsReadOnlyHint => IsEditing && !CanChangeSubjects;
+    public bool ShowSubjectsReadOnlyHint => IsEditing && SubjectsLoaded && !CanChangeSubjects;
 
     partial void OnSubjectsChanged(ObservableCollection<SubjectInstanceRow> value)
     {
@@ -180,6 +188,7 @@ public partial class ClassViewModel(
         Subjects = [];
         _assignable = [];
         CanChangeSubjects = false;
+        SubjectsLoaded = false;
         IsEditing = false;
         _loadedName = string.Empty;
         Name = string.Empty;
@@ -286,7 +295,7 @@ public partial class ClassViewModel(
 
             ApplySubjects(subjects);
         }
-        catch (Exception ex) when (ex is InvariantViolationException or DbException or InvalidOperationException)
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
             // The list keeps what it showed; the outcome of the write was already reported.
             LogSubjectsReloadFailed(ex);
@@ -301,6 +310,7 @@ public partial class ClassViewModel(
             .ToObservableCollection();
         _assignable = overview.Assignable;
         CanChangeSubjects = overview.CanChangeSubjects;
+        SubjectsLoaded = true;
         NotifySubjectCommandsChanged();
     }
 

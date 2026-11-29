@@ -108,7 +108,9 @@ Assigning:
   no active template first gets the default template, with the whole weight, named in the UI language ("Grades", or
   "Noten" in German). The template is stored on the subject, so the catalogue changes too.
 - `AssignSubjectsAsync` and `AssignSubjectToClassesAsync` run in one transaction: all subjects are assigned, or none.
-  The ids are checked in list order, and the first one that is refused names the error.
+  The checks run in phases, each in list order: first the class instances (missing, not Active, school year
+  not Active), then that the subjects exist, then that no pair is already assigned. The first refusal found names
+  the error.
 
 Unassigning:
 

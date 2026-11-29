@@ -177,7 +177,8 @@ public sealed class SubjectAssignmentService(IDbContextFactory<AppDbContext> con
 
     /// <summary>
     /// Assigns every (class instance, subject) pair on <paramref name="context"/> in one transaction. Ids are checked in
-    /// list order, so the first refused pair names the error. New and restored instances without buckets get a snapshot
+    /// phases, each in list order: first the class instances (missing, not Active, school year not Active), then that the
+    /// subjects exist, then that no pair is already assigned; the first refusal found names the error. New and restored instances without buckets get a snapshot
     /// of the subject's active templates, after the default template has been added to a subject that has none; that
     /// template rolls back with everything else when a later step throws.
     /// </summary>
