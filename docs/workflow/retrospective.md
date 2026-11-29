@@ -69,7 +69,7 @@ of paying for the same mistake again.
 - **Repeat check:** the MA0051 finding repeats PR #235, so it goes to the lead under the Escalation rule. The
   audit-proof lesson is related to PR #212 and PR #238 (a test must reach the guard it names), but it is a different
   lesson. The rollback-test lesson is new.
->
+
 ### 2026-11-29: PR #279 (issues #187, #192) Reset settings and a Restart now button for the language
 
 - **Cost and friction:** about 9 role-agent runs: architect, csharp-coder twice, ui-designer, tester, docs-writer
