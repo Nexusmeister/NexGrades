@@ -53,6 +53,23 @@ of paying for the same mistake again.
     (the form kept an unset edit id).
 - **Repeat check:** none.
 
+### 2026-11-29: PR #280 (issue #275) Rollover: add the default bucket template for a subject without templates
+
+- **Cost and friction:** one review round with a major: the audit tests ran without `ClosedYearAuditInterceptor`,
+  so their "no audit entry" assertions were vacuous. The tester fixed it, and the re-review was clean. The tester
+  should have attached the interceptor for a "no audit entry" assertion and added the rollback test. The coder hit
+  analyzer MA0051 (method too long) and extracted a helper. Role-agent runs: csharp-coder (opus) 1, tester (sonnet)
+  2, docs-writer (haiku) 2 and reviewer (opus) 2. No denied actions. No CI fix round, because CI had not been seen
+  when this entry was written. The smoke start passed at e2ce77d; the later commit changed tests only.
+- **Lessons:**
+  - When a test asserts that nothing was audited, first assert that an expected audit row exists, so the
+    interceptor is proven to run.
+  - Brief the tester to attach the real interceptor, and to add a rollback test for any multi-write operation.
+  - Check method length (MA0051, 60 lines) before handing back a C# change.
+- **Repeat check:** the MA0051 finding repeats PR #235, so it goes to the lead under the Escalation rule. The
+  audit-proof lesson is related to PR #212 and PR #238 (a test must reach the guard it names), but it is a different
+  lesson. The rollback-test lesson is new.
+>
 ### 2026-11-29: PR #279 (issues #187, #192) Reset settings and a Restart now button for the language
 
 - **Cost and friction:** about 9 role-agent runs: architect, csharp-coder twice, ui-designer, tester, docs-writer

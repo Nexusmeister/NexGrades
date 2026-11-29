@@ -85,9 +85,10 @@ has no UI language, so the App passes the name in: `BucketTemplateLayout.CreateD
 `SubjectService.GetSubjectForEditAsync` uses it for a subject that has no templates.
 
 A subject without templates is not backfilled. `GetSubjectForEditAsync` shows the default row without storing it, and
-the row is stored when the subject is next saved with the form. Until then the rollover copies no buckets for that
-subject, because it copies only stored active templates. Assigning the subject to a class is the exception: it stores
-the default row first (see [Assigning subjects to a class](#assigning-subjects-to-a-class)).
+the row is stored when the subject is next saved with the form. Assigning the subject to a class and rolling a class
+forward with the subject are the exceptions: each stores the default row first, in the same transaction as the buckets
+(see [Assigning subjects to a class](#assigning-subjects-to-a-class) and
+[Classes, cohorts and rollover](classes-cohorts-and-rollover.md#rollover)).
 
 ## SubjectInstance
 
@@ -202,9 +203,9 @@ change when a template is edited, archived or restored.
 The subject assignment and the rollover both create buckets through `GradeBucketSnapshot`, so they take the same
 snapshot (see [Classes, cohorts and rollover](classes-cohorts-and-rollover.md)). It copies the stored active templates
 in sort order (then id), with the same name, weight and sort order. Archived templates are skipped. A subject with no
-stored templates gets no buckets when a class is rolled forward; an assignment stores the default template first.
-`GradeBucketSnapshot.EnsureActiveTemplate` adds that default template. The rollover does not call it yet; that is
-planned for issue #275.
+active template first gets the default one, on assignment and on rollover, so it gets a bucket.
+`GradeBucketSnapshot.EnsureActiveTemplate` adds that default template. An unassigned subject instance is not carried
+forward, so it gets no template on rollover.
 
 The subject average uses the snapshotted `GradeBucket.Weight`, never the live `BucketTemplate.Weight`. See
 [Grades, assessments and averages](grades-assessments-and-averages.md).

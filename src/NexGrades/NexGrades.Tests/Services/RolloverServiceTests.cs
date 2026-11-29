@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using NexGrades.Data.Entities;
+using NexGrades.Domain.Auditing;
 using NexGrades.Domain.Exceptions;
 using NexGrades.Domain.Services;
 using NexGrades.Tests.TestSupport;
@@ -26,7 +27,7 @@ public class RolloverServiceTests
 
         var clock = new FixedClock(new DateTime(2026, 7, 15));
         var service = new RolloverService(db.CreateContextFactory(), clock);
-        var newInstance = await service.RollClassInstanceForwardAsync(oldInstance.Id, yearNew.Id, "6A");
+        var newInstance = await service.RollClassInstanceForwardAsync(oldInstance.Id, yearNew.Id, "6A", DefaultName);
 
         await using var verify = db.CreateContext();
         var refreshedOld = await verify.ClassInstances.FirstAsync(ci => ci.Id == oldInstance.Id);
@@ -66,7 +67,7 @@ public class RolloverServiceTests
 
         var clock = new FixedClock(new DateTime(2026, 7, 15));
         var service = new RolloverService(db.CreateContextFactory(), clock);
-        var newInstance = await service.RollClassInstanceForwardAsync(oldInstance.Id, yearNew.Id, "6A");
+        var newInstance = await service.RollClassInstanceForwardAsync(oldInstance.Id, yearNew.Id, "6A", DefaultName);
 
         await using var verify = db.CreateContext();
         var newBuckets = await verify.GradeBuckets
@@ -95,7 +96,7 @@ public class RolloverServiceTests
         var service = new RolloverService(db.CreateContextFactory(), new FixedClock(DateTime.Now));
 
         await Assert.ThrowsAsync<InvariantViolationException>(
-            () => service.RollClassInstanceForwardAsync(instance.Id, year.Id, "6A"));
+            () => service.RollClassInstanceForwardAsync(instance.Id, year.Id, "6A", DefaultName));
     }
 
     [Fact]
@@ -123,6 +124,8 @@ public class RolloverServiceTests
         Assert.Equal(ClassGroupStatus.Ended, refreshedGroup.Status);
     }
 
+    private const string DefaultName = "Overall";
+
     private static readonly DateTime Now = new(2026, 7, 15);
 
     private sealed record Years(int OldId, int TargetId);
@@ -132,10 +135,19 @@ public class RolloverServiceTests
     private static async Task<Years> SeedYearsAsync(
         SqliteTestDatabase db,
         SchoolYearStatus oldStatus = SchoolYearStatus.Active,
-        SchoolYearStatus targetStatus = SchoolYearStatus.Planned)
+        SchoolYearStatus targetStatus = SchoolYearStatus.Planned,
+        DateTime? oldUnlockedUntil = null)
     {
         await using var context = db.CreateContext();
-        var oldYear = new SchoolYear { Label = "2025/26", StartDate = new DateTime(2025, 8, 1), EndDate = new DateTime(2026, 7, 31), Status = oldStatus };
+        var oldYear = new SchoolYear
+        {
+            Label = "2025/26",
+            StartDate = new DateTime(2025, 8, 1),
+            EndDate = new DateTime(2026, 7, 31),
+            Status = oldStatus,
+            UnlockedUntil = oldUnlockedUntil,
+            UnlockReason = oldUnlockedUntil is null ? null : "Test unlock",
+        };
         var targetYear = new SchoolYear { Label = "2026/27", StartDate = new DateTime(2026, 8, 1), EndDate = new DateTime(2027, 7, 31), Status = targetStatus };
         context.AddRange(oldYear, targetYear);
         await context.SaveChangesAsync();
@@ -164,6 +176,12 @@ public class RolloverServiceTests
         return student.Id;
     }
 
+    private static async Task<int> CountAuditsAsync(SqliteTestDatabase db, string entityType)
+    {
+        await using var context = db.CreateContext();
+        return await context.AuditEntries.CountAsync(a => a.EntityType == entityType);
+    }
+
     private static async Task AssertNothingCreatedInTargetAsync(SqliteTestDatabase db, int targetYearId)
     {
         await using var verify = db.CreateContext();
@@ -180,7 +198,7 @@ public class RolloverServiceTests
         var schoolYears = new SchoolYearService(db.CreateContextFactory(), new FixedClock(Now), NullLogger<SchoolYearService>.Instance);
         await schoolYears.UpdatePlannedYearAsync(years.TargetId, new SchoolYearDraft("Edited", new DateTime(2026, 9, 1), new DateTime(2027, 8, 15)));
 
-        var rolled = await CreateService(db).RollClassInstanceForwardAsync(classId, years.TargetId, "6A");
+        var rolled = await CreateService(db).RollClassInstanceForwardAsync(classId, years.TargetId, "6A", DefaultName);
 
         Assert.Equal(years.TargetId, rolled.SchoolYearId);
         await using var verify = db.CreateContext();
@@ -195,7 +213,7 @@ public class RolloverServiceTests
         var years = await SeedYearsAsync(db);
         var (classId, _) = await AddClassAsync(db, years.OldId, "5A");
         await AddStudentAsync(db, classId, "Test", new DateTime(2025, 8, 1));
-        var rolled = await CreateService(db).RollClassInstanceForwardAsync(classId, years.TargetId, "6A");
+        var rolled = await CreateService(db).RollClassInstanceForwardAsync(classId, years.TargetId, "6A", DefaultName);
         var schoolYears = new SchoolYearService(db.CreateContextFactory(), new FixedClock(Now), NullLogger<SchoolYearService>.Instance);
 
         await schoolYears.UpdatePlannedYearAsync(years.TargetId, new SchoolYearDraft("Edited", new DateTime(2026, 9, 1), new DateTime(2027, 8, 15)));
@@ -214,7 +232,7 @@ public class RolloverServiceTests
         var years = await SeedYearsAsync(db);
         var (classId, _) = await AddClassAsync(db, years.OldId, "5A");
 
-        await Assert.ThrowsAsync<InvariantViolationException>(() => CreateService(db).RollClassInstanceForwardAsync(classId, 4711, "6A"));
+        await Assert.ThrowsAsync<InvariantViolationException>(() => CreateService(db).RollClassInstanceForwardAsync(classId, 4711, "6A", DefaultName));
 
         await using var verify = db.CreateContext();
         Assert.Equal(ClassInstanceStatus.Active, (await verify.ClassInstances.SingleAsync()).Status);
@@ -229,7 +247,7 @@ public class RolloverServiceTests
         var years = await SeedYearsAsync(db, targetStatus: targetStatus);
         var (classId, _) = await AddClassAsync(db, years.OldId, "5A");
 
-        await Assert.ThrowsAsync<InvariantViolationException>(() => CreateService(db).RollClassInstanceForwardAsync(classId, years.TargetId, "6A"));
+        await Assert.ThrowsAsync<InvariantViolationException>(() => CreateService(db).RollClassInstanceForwardAsync(classId, years.TargetId, "6A", DefaultName));
 
         await AssertNothingCreatedInTargetAsync(db, years.TargetId);
         await using var verify = db.CreateContext();
@@ -243,7 +261,7 @@ public class RolloverServiceTests
         var years = await SeedYearsAsync(db, oldStatus: SchoolYearStatus.Planned);
         var (classId, _) = await AddClassAsync(db, years.OldId, "5A");
 
-        await Assert.ThrowsAsync<InvariantViolationException>(() => CreateService(db).RollClassInstanceForwardAsync(classId, years.OldId, "6A"));
+        await Assert.ThrowsAsync<InvariantViolationException>(() => CreateService(db).RollClassInstanceForwardAsync(classId, years.OldId, "6A", DefaultName));
 
         await using var verify = db.CreateContext();
         var instance = await verify.ClassInstances.SingleAsync();
@@ -263,7 +281,7 @@ public class RolloverServiceTests
             await context.SaveChangesAsync();
         }
 
-        await Assert.ThrowsAsync<InvariantViolationException>(() => CreateService(db).RollClassInstanceForwardAsync(classId, years.OldId, "4A"));
+        await Assert.ThrowsAsync<InvariantViolationException>(() => CreateService(db).RollClassInstanceForwardAsync(classId, years.OldId, "4A", DefaultName));
 
         await using var verify = db.CreateContext();
         Assert.Equal(ClassInstanceStatus.Active, (await verify.ClassInstances.SingleAsync()).Status);
@@ -279,7 +297,7 @@ public class RolloverServiceTests
         var years = await SeedYearsAsync(db);
         var (classId, _) = await AddClassAsync(db, years.OldId, "5A");
 
-        await Assert.ThrowsAsync<InvariantViolationException>(() => CreateService(db).RollClassInstanceForwardAsync(classId, years.TargetId, name));
+        await Assert.ThrowsAsync<InvariantViolationException>(() => CreateService(db).RollClassInstanceForwardAsync(classId, years.TargetId, name, DefaultName));
 
         await AssertNothingCreatedInTargetAsync(db, years.TargetId);
         await using var verify = db.CreateContext();
@@ -293,7 +311,7 @@ public class RolloverServiceTests
         var years = await SeedYearsAsync(db);
         var (classId, _) = await AddClassAsync(db, years.OldId, "5A");
 
-        var created = await CreateService(db).RollClassInstanceForwardAsync(classId, years.TargetId, "  6A  ");
+        var created = await CreateService(db).RollClassInstanceForwardAsync(classId, years.TargetId, "  6A  ", DefaultName);
 
         Assert.Equal("6A", created.Name);
         await using var verify = db.CreateContext();
@@ -312,7 +330,7 @@ public class RolloverServiceTests
             await context.SaveChangesAsync();
         }
 
-        await Assert.ThrowsAsync<InvariantViolationException>(() => CreateService(db).RollClassInstanceForwardAsync(classId, years.TargetId, "6B"));
+        await Assert.ThrowsAsync<InvariantViolationException>(() => CreateService(db).RollClassInstanceForwardAsync(classId, years.TargetId, "6B", DefaultName));
 
         await using var verify = db.CreateContext();
         Assert.Equal(ClassInstanceStatus.Active, (await verify.ClassInstances.SingleAsync(ci => ci.Id == classId)).Status);
@@ -333,7 +351,7 @@ public class RolloverServiceTests
             await context.SaveChangesAsync();
         }
 
-        await Assert.ThrowsAsync<InvariantViolationException>(() => CreateService(db).RollClassInstanceForwardAsync(classId, years.TargetId, "6A"));
+        await Assert.ThrowsAsync<InvariantViolationException>(() => CreateService(db).RollClassInstanceForwardAsync(classId, years.TargetId, "6A", DefaultName));
 
         await using var verify = db.CreateContext();
         Assert.Equal(ClassInstanceStatus.Active, (await verify.ClassInstances.SingleAsync(ci => ci.Id == classId)).Status);
@@ -373,7 +391,7 @@ public class RolloverServiceTests
         await AddStudentAsync(db, classId, "A", new DateTime(2025, 8, 1));
         await AddStudentAsync(db, classId, "B", new DateTime(2025, 8, 1));
         var service = CreateService(db);
-        var successor = await service.RollClassInstanceForwardAsync(classId, years.TargetId, "6A");
+        var successor = await service.RollClassInstanceForwardAsync(classId, years.TargetId, "6A", DefaultName);
 
         var states = await service.GetClassRolloverStatesAsync(years.OldId, years.TargetId);
 
@@ -443,8 +461,8 @@ public class RolloverServiceTests
         var rollover = new RolloverService(db.CreateContextFactory(), clock);
         var close = new YearCloseService(db.CreateContextFactory(), clock, NullLogger<YearCloseService>.Instance);
 
-        await rollover.RollClassInstanceForwardAsync(classAId, years.TargetId, "6A");
-        await Assert.ThrowsAsync<InvariantViolationException>(() => rollover.RollClassInstanceForwardAsync(classBId, years.TargetId, "6B"));
+        await rollover.RollClassInstanceForwardAsync(classAId, years.TargetId, "6A", DefaultName);
+        await Assert.ThrowsAsync<InvariantViolationException>(() => rollover.RollClassInstanceForwardAsync(classBId, years.TargetId, "6B", DefaultName));
 
         var midStates = await rollover.GetClassRolloverStatesAsync(years.OldId, years.TargetId);
         Assert.Equal(ClassInstanceStatus.RolledForward, midStates.Single(s => s.ClassInstanceId == classAId).Status);
@@ -458,7 +476,7 @@ public class RolloverServiceTests
             await context.SaveChangesAsync();
         }
 
-        await rollover.RollClassInstanceForwardAsync(classBId, years.TargetId, "6B");
+        await rollover.RollClassInstanceForwardAsync(classBId, years.TargetId, "6B", DefaultName);
         await close.CloseAndActivateNextYearAsync(years.OldId, years.TargetId);
 
         await using var verify = db.CreateContext();
@@ -486,7 +504,7 @@ public class RolloverServiceTests
         var service = new RolloverService(db.CreateContextFactory(), new FixedClock(new DateTime(2026, 7, 15)));
 
         await Assert.ThrowsAsync<InvariantViolationException>(
-            () => service.RollClassInstanceForwardAsync(classId, targetId, new string('x', ClassService.MaxNameLength + 1)));
+            () => service.RollClassInstanceForwardAsync(classId, targetId, new string('x', ClassService.MaxNameLength + 1), DefaultName));
 
         await using var verify = db.CreateContext();
         Assert.Equal(ClassInstanceStatus.Active, (await verify.ClassInstances.AsNoTracking().SingleAsync(ci => ci.Id == classId)).Status);
@@ -501,7 +519,7 @@ public class RolloverServiceTests
         var service = new RolloverService(db.CreateContextFactory(), new FixedClock(new DateTime(2026, 7, 15)));
         var name = new string('x', ClassService.MaxNameLength);
 
-        var created = await service.RollClassInstanceForwardAsync(classId, targetId, name);
+        var created = await service.RollClassInstanceForwardAsync(classId, targetId, name, DefaultName);
 
         Assert.Equal(name, created.Name);
     }
@@ -514,7 +532,7 @@ public class RolloverServiceTests
         var (classId, targetId) = await SeedForNameAsync(db, legacyName);
         var service = new RolloverService(db.CreateContextFactory(), new FixedClock(new DateTime(2026, 7, 15)));
 
-        var created = await service.RollClassInstanceForwardAsync(classId, targetId, "  " + legacyName + " ");
+        var created = await service.RollClassInstanceForwardAsync(classId, targetId, "  " + legacyName + " ", DefaultName);
 
         Assert.Equal(legacyName, created.Name);
     }
@@ -539,7 +557,7 @@ public class RolloverServiceTests
         await context.SaveChangesAsync();
 
         var service = new RolloverService(db.CreateContextFactory(), new FixedClock(new DateTime(2026, 7, 15)));
-        var newInstance = await service.RollClassInstanceForwardAsync(oldInstance.Id, yearNew.Id, "6A");
+        var newInstance = await service.RollClassInstanceForwardAsync(oldInstance.Id, yearNew.Id, "6A", DefaultName);
 
         await using var verify = db.CreateContext();
         var buckets = await verify.GradeBuckets.AsNoTracking()
@@ -571,7 +589,7 @@ public class RolloverServiceTests
         await context.SaveChangesAsync();
 
         var service = new RolloverService(db.CreateContextFactory(), new FixedClock(new DateTime(2026, 7, 15)));
-        var newInstance = await service.RollClassInstanceForwardAsync(oldInstance.Id, yearNew.Id, "6A");
+        var newInstance = await service.RollClassInstanceForwardAsync(oldInstance.Id, yearNew.Id, "6A", DefaultName);
 
         await using var verify = db.CreateContext();
         var carried = await verify.SubjectInstances.Where(si => si.ClassInstanceId == newInstance.Id).ToListAsync();
@@ -579,5 +597,231 @@ public class RolloverServiceTests
         Assert.Equal(kept.Id, carriedInstance.SubjectId);
         Assert.Null(carriedInstance.UnassignedOn);
         Assert.Equal(1, await verify.GradeBuckets.CountAsync(gb => gb.SubjectInstanceId == carriedInstance.Id));
+    }
+
+    private static async Task<(int SubjectId, int SubjectInstanceId)> AddSubjectAsync(
+        SqliteTestDatabase db, int classId, string name, params BucketTemplate[] templates)
+    {
+        await using var context = db.CreateContext();
+        var subject = new Subject { Name = name, ShortCode = name[..2].ToUpperInvariant() };
+        foreach (var template in templates)
+        {
+            subject.BucketTemplates.Add(template);
+        }
+
+        var subjectInstance = new SubjectInstance { ClassInstanceId = classId, Subject = subject };
+        context.SubjectInstances.Add(subjectInstance);
+        await context.SaveChangesAsync();
+        return (subject.Id, subjectInstance.Id);
+    }
+
+    [Fact]
+    public async Task RollClassInstanceForwardAsync_AddsDefaultTemplateAndBucket_WhenCarriedSubjectHasNoTemplate()
+    {
+        using var db = new SqliteTestDatabase();
+        var years = await SeedYearsAsync(db);
+        var (classId, _) = await AddClassAsync(db, years.OldId, "5A");
+        var (subjectId, _) = await AddSubjectAsync(db, classId, "Mathematik");
+
+        var rolled = await CreateService(db).RollClassInstanceForwardAsync(classId, years.TargetId, "6A", DefaultName);
+
+        await using var verify = db.CreateContext();
+        var template = await verify.BucketTemplates.AsNoTracking().SingleAsync(t => t.SubjectId == subjectId);
+        Assert.Equal(DefaultName, template.Name);
+        Assert.Equal(100m, template.Weight);
+        Assert.Null(template.ArchivedOn);
+        var bucket = await verify.GradeBuckets.AsNoTracking().SingleAsync(gb => gb.SubjectInstance.ClassInstanceId == rolled.Id);
+        Assert.Equal(DefaultName, bucket.Name);
+        Assert.Equal(100m, bucket.Weight);
+    }
+
+    [Fact]
+    public async Task RollClassInstanceForwardAsync_AddsDefaultTemplateAfterArchivedOnes_WhenCarriedSubjectHasOnlyArchivedTemplates()
+    {
+        using var db = new SqliteTestDatabase();
+        var years = await SeedYearsAsync(db);
+        var (classId, _) = await AddClassAsync(db, years.OldId, "5A");
+        var (subjectId, _) = await AddSubjectAsync(
+            db, classId, "Mathematik",
+            new BucketTemplate { Name = "Alt", Weight = 50m, SortOrder = 4, ArchivedOn = new DateTime(2026, 1, 1) });
+
+        var rolled = await CreateService(db).RollClassInstanceForwardAsync(classId, years.TargetId, "6A", DefaultName);
+
+        await using var verify = db.CreateContext();
+        var templates = await verify.BucketTemplates.AsNoTracking().Where(t => t.SubjectId == subjectId).OrderBy(t => t.SortOrder).ToListAsync();
+        Assert.Equal(["Alt", DefaultName], templates.Select(t => t.Name));
+        Assert.Equal([4, 5], templates.Select(t => t.SortOrder));
+        Assert.NotNull(templates[0].ArchivedOn);
+        Assert.Null(templates[1].ArchivedOn);
+        var bucket = await verify.GradeBuckets.AsNoTracking().SingleAsync(gb => gb.SubjectInstance.ClassInstanceId == rolled.Id);
+        Assert.Equal(DefaultName, bucket.Name);
+        Assert.Equal(100m, bucket.Weight);
+    }
+
+    [Fact]
+    public async Task RollClassInstanceForwardAsync_AddsNoTemplate_WhenCarriedSubjectHasActiveTemplates()
+    {
+        using var db = new SqliteTestDatabase();
+        var years = await SeedYearsAsync(db);
+        var (classId, _) = await AddClassAsync(db, years.OldId, "5A");
+        var (subjectId, _) = await AddSubjectAsync(
+            db, classId, "Mathematik",
+            new BucketTemplate { Name = "Schriftlich", Weight = 60m, SortOrder = 1 },
+            new BucketTemplate { Name = "Mitarbeit", Weight = 40m, SortOrder = 2 });
+
+        var rolled = await CreateService(db).RollClassInstanceForwardAsync(classId, years.TargetId, "6A", DefaultName);
+
+        await using var verify = db.CreateContext();
+        var templates = await verify.BucketTemplates.AsNoTracking().Where(t => t.SubjectId == subjectId).ToListAsync();
+        Assert.Equal(2, templates.Count);
+        Assert.DoesNotContain(templates, t => t.Name == DefaultName);
+        var buckets = await verify.GradeBuckets.AsNoTracking()
+            .Where(gb => gb.SubjectInstance.ClassInstanceId == rolled.Id).OrderBy(gb => gb.SortOrder).ToListAsync();
+        Assert.Equal(["Schriftlich", "Mitarbeit"], buckets.Select(b => b.Name));
+        Assert.Equal([60m, 40m], buckets.Select(b => b.Weight));
+    }
+
+    [Fact]
+    public async Task RollClassInstanceForwardAsync_LeavesOldYearBucketsUntouched_WhenDefaultTemplateIsAdded()
+    {
+        using var db = new SqliteTestDatabase();
+        var years = await SeedYearsAsync(db);
+        var (classId, _) = await AddClassAsync(db, years.OldId, "5A");
+        var (_, oldSubjectInstanceId) = await AddSubjectAsync(db, classId, "Mathematik");
+        await using (var context = db.CreateContext())
+        {
+            context.GradeBuckets.Add(new GradeBucket { SubjectInstanceId = oldSubjectInstanceId, Name = "Old snapshot", Weight = 70m, SortOrder = 1 });
+            await context.SaveChangesAsync();
+        }
+
+        await CreateService(db).RollClassInstanceForwardAsync(classId, years.TargetId, "6A", DefaultName);
+
+        await using var verify = db.CreateContext();
+        var oldBucket = await verify.GradeBuckets.AsNoTracking().SingleAsync(gb => gb.SubjectInstanceId == oldSubjectInstanceId);
+        Assert.Equal("Old snapshot", oldBucket.Name);
+        Assert.Equal(70m, oldBucket.Weight);
+        Assert.Equal(2, await verify.GradeBuckets.CountAsync());
+    }
+
+    [Fact]
+    public async Task RollClassInstanceForwardAsync_AddsDefaultTemplate_WhenActiveYearHasInterceptorAttached()
+    {
+        using var db = new SqliteTestDatabase(new ClosedYearAuditInterceptor(new FixedClock(Now)));
+        var years = await SeedYearsAsync(db);
+        var (classId, _) = await AddClassAsync(db, years.OldId, "5A");
+        var (subjectId, _) = await AddSubjectAsync(db, classId, "Mathematik");
+
+        await CreateService(db).RollClassInstanceForwardAsync(classId, years.TargetId, "6A", DefaultName);
+
+        await using var verify = db.CreateContext();
+        Assert.Equal(1, await verify.BucketTemplates.CountAsync(t => t.SubjectId == subjectId));
+        Assert.Equal(0, await verify.AuditEntries.CountAsync());
+    }
+
+    [Fact]
+    public async Task RollClassInstanceForwardAsync_RollsBackEverything_WhenTheSaveFailsAfterTheTemplateIsAdded()
+    {
+        using var db = new SqliteTestDatabase(new ThrowAfterSaveInterceptor<GradeBucket>());
+        var years = await SeedYearsAsync(db);
+        var (classId, _) = await AddClassAsync(db, years.OldId, "5A");
+        var (subjectId, _) = await AddSubjectAsync(db, classId, "Mathematik");
+
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () => CreateService(db).RollClassInstanceForwardAsync(classId, years.TargetId, "6A", DefaultName));
+
+        await AssertNothingCreatedInTargetAsync(db, years.TargetId);
+        await using var verify = db.CreateContext();
+        Assert.Empty(await verify.BucketTemplates.Where(t => t.SubjectId == subjectId).ToListAsync());
+        Assert.Empty(await verify.GradeBuckets.ToListAsync());
+        Assert.Equal(ClassInstanceStatus.Active, (await verify.ClassInstances.SingleAsync(ci => ci.Id == classId)).Status);
+    }
+
+    [Fact]
+    public async Task RollClassInstanceForwardAsync_AddsNoTemplate_WhenSubjectInstanceIsUnassigned()
+    {
+        using var db = new SqliteTestDatabase();
+        var years = await SeedYearsAsync(db);
+        var (classId, _) = await AddClassAsync(db, years.OldId, "5A");
+        var (subjectId, subjectInstanceId) = await AddSubjectAsync(db, classId, "Mathematik");
+        await using (var context = db.CreateContext())
+        {
+            (await context.SubjectInstances.SingleAsync(si => si.Id == subjectInstanceId)).UnassignedOn = new DateTime(2026, 1, 1);
+            await context.SaveChangesAsync();
+        }
+
+        var rolled = await CreateService(db).RollClassInstanceForwardAsync(classId, years.TargetId, "6A", DefaultName);
+
+        await using var verify = db.CreateContext();
+        Assert.Empty(await verify.SubjectInstances.Where(si => si.ClassInstanceId == rolled.Id).ToListAsync());
+        Assert.Empty(await verify.BucketTemplates.Where(t => t.SubjectId == subjectId).ToListAsync());
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData("TooLong")]
+    public async Task RollClassInstanceForwardAsync_Throws_AndCreatesNothing_ForInvalidDefaultTemplateName(string defaultName)
+    {
+        using var db = new SqliteTestDatabase();
+        var years = await SeedYearsAsync(db);
+        var (classId, _) = await AddClassAsync(db, years.OldId, "5A");
+        var (subjectId, _) = await AddSubjectAsync(db, classId, "Mathematik");
+        var name = defaultName == "TooLong" ? new string('x', BucketTemplateLayout.MaxNameLength + 1) : defaultName;
+
+        await Assert.ThrowsAsync<InvariantViolationException>(
+            () => CreateService(db).RollClassInstanceForwardAsync(classId, years.TargetId, "6A", name));
+
+        await AssertNothingCreatedInTargetAsync(db, years.TargetId);
+        await using var verify = db.CreateContext();
+        Assert.Equal(ClassInstanceStatus.Active, (await verify.ClassInstances.SingleAsync(ci => ci.Id == classId)).Status);
+        Assert.Empty(await verify.BucketTemplates.Where(t => t.SubjectId == subjectId).ToListAsync());
+    }
+
+    [Fact]
+    public async Task RollClassInstanceForwardAsync_Accepts_DefaultTemplateNameOfMaximumLength()
+    {
+        using var db = new SqliteTestDatabase();
+        var years = await SeedYearsAsync(db);
+        var (classId, _) = await AddClassAsync(db, years.OldId, "5A");
+        var (subjectId, _) = await AddSubjectAsync(db, classId, "Mathematik");
+        var name = new string('x', BucketTemplateLayout.MaxNameLength);
+
+        await CreateService(db).RollClassInstanceForwardAsync(classId, years.TargetId, "6A", name);
+
+        await using var verify = db.CreateContext();
+        Assert.Equal(name, (await verify.BucketTemplates.SingleAsync(t => t.SubjectId == subjectId)).Name);
+    }
+
+    [Fact]
+    public async Task RollClassInstanceForwardAsync_AddsDefaultTemplateWithoutAuditEntry_WhenSourceYearIsClosedButUnlocked()
+    {
+        using var db = new SqliteTestDatabase(new ClosedYearAuditInterceptor(new FixedClock(Now)));
+        var years = await SeedYearsAsync(db, oldStatus: SchoolYearStatus.Closed, oldUnlockedUntil: Now.AddDays(1));
+        var (classId, _) = await AddClassAsync(db, years.OldId, "5A");
+        var (subjectId, _) = await AddSubjectAsync(db, classId, "Mathematik");
+        // The rollover's status change of the class is audited on top of the seeding writes, which proves the interceptor ran.
+        var auditedClassWrites = await CountAuditsAsync(db, nameof(ClassInstance));
+        var rolled = await CreateService(db).RollClassInstanceForwardAsync(classId, years.TargetId, "6A", DefaultName);
+
+        await using var verify = db.CreateContext();
+        Assert.True(await CountAuditsAsync(db, nameof(ClassInstance)) > auditedClassWrites);
+        Assert.Equal(DefaultName, (await verify.BucketTemplates.SingleAsync(t => t.SubjectId == subjectId)).Name);
+        Assert.Equal(1, await verify.GradeBuckets.CountAsync(gb => gb.SubjectInstance.ClassInstanceId == rolled.Id));
+        Assert.Equal(0, await verify.AuditEntries.CountAsync(a => a.EntityType == nameof(BucketTemplate)));
+    }
+
+    [Fact]
+    public async Task RollClassInstanceForwardAsync_Throws_ForInvalidDefaultTemplateName_EvenWhenNoSubjectNeedsIt()
+    {
+        using var db = new SqliteTestDatabase();
+        var years = await SeedYearsAsync(db);
+        var (classId, _) = await AddClassAsync(db, years.OldId, "5A");
+
+        await Assert.ThrowsAsync<InvariantViolationException>(
+            () => CreateService(db).RollClassInstanceForwardAsync(classId, years.TargetId, "6A", " "));
+
+        await AssertNothingCreatedInTargetAsync(db, years.TargetId);
+        await using var verify = db.CreateContext();
+        Assert.Equal(ClassInstanceStatus.Active, (await verify.ClassInstances.SingleAsync(ci => ci.Id == classId)).Status);
     }
 }

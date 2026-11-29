@@ -21,18 +21,33 @@ public sealed class RolloverService(IDbContextFactory<AppDbContext> contextFacto
     /// <see cref="ClassInstanceStatus.RolledForward"/>, and a new, independent <see cref="ClassInstance"/> is
     /// created carrying forward active enrollments, assigned subject instances (with buckets copied fresh from the
     /// <em>current</em> <see cref="BucketTemplate"/> rows, not the old snapshot), and subject participation
-    /// overrides for the students who carried over. Unassigned subject instances are not carried forward.
+    /// overrides for the students who carried over. Unassigned subject instances are not carried forward. A carried
+    /// subject that has no active template first gets the default one, as on assignment, so the new subject instance
+    /// has a bucket to grade in.
     /// </summary>
+    /// <param name="classInstanceId">The Active class instance to roll forward.</param>
+    /// <param name="targetSchoolYearId">The Planned school year that receives the new class instance.</param>
+    /// <param name="newName">The name of the new class instance.</param>
+    /// <param name="defaultTemplateName">
+    /// The name of the template added to a carried subject that has no active template, in the user's language; see
+    /// <see cref="BucketTemplateLayout.CreateDefault"/>.
+    /// </param>
+    /// <param name="cancellationToken">Cancels the rollover.</param>
+    /// <returns>The new class instance in the target year.</returns>
     /// <exception cref="InvariantViolationException">
-    /// The new name is empty, or changes from the old name and is longer than <see cref="ClassService.MaxNameLength"/>, the class instance or the target year does not exist, the class is not Active, the
-    /// target year is not Planned or does not start after the class's year, the cohort already has a class in the
-    /// target year, or a carried-forward student would end up double-enrolled in the target school year.
+    /// The new name is empty, or changes from the old name and is longer than <see cref="ClassService.MaxNameLength"/>,
+    /// the default template name is empty or longer than <see cref="BucketTemplateLayout.MaxNameLength"/>, the class
+    /// instance or the target year does not exist, the class is not Active, the target year is not Planned or does not
+    /// start after the class's year, the cohort already has a class in the target year, or a carried-forward student
+    /// would end up double-enrolled in the target school year.
     /// </exception>
     public Task<ClassInstance> RollClassInstanceForwardAsync(
-        int classInstanceId, int targetSchoolYearId, string newName, CancellationToken cancellationToken = default) =>
+        int classInstanceId, int targetSchoolYearId, string newName, string defaultTemplateName,
+        CancellationToken cancellationToken = default) =>
         DomainOperation.RunAsync("RolloverService.RollClassInstanceForward", async () =>
         {
             var name = RequiredText.Normalize(newName, "A class name");
+            var templateName = NormalizeDefaultTemplateName(defaultTemplateName);
 
             await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
             await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
@@ -55,11 +70,7 @@ public sealed class RolloverService(IDbContextFactory<AppDbContext> contextFacto
 
             await EnsureTargetYearAsync(context, oldInstance, targetSchoolYearId, cancellationToken);
 
-            // The length limit applies only to a name that differs from the old one, as in ClassService.RenameClassAsync.
-            if (name != oldInstance.Name)
-            {
-                name = RequiredText.Normalize(name, "A class name", ClassService.MaxNameLength);
-            }
+            name = EnsureChangedNameLength(name, oldInstance.Name);
 
             // Step 1: old instance -> RolledForward. Nothing else about it changes.
             oldInstance.Status = ClassInstanceStatus.RolledForward;
@@ -83,7 +94,7 @@ public sealed class RolloverService(IDbContextFactory<AppDbContext> contextFacto
             var carriedStudentIds = await CarryForwardEnrollmentsAsync(
                 context, oldInstance, newInstance.Id, targetSchoolYearId, cancellationToken);
 
-            await CopySubjectInstancesAsync(context, oldInstance, newInstance.Id, carriedStudentIds, cancellationToken);
+            await CopySubjectInstancesAsync(context, oldInstance, newInstance.Id, carriedStudentIds, templateName, cancellationToken);
 
             await context.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
@@ -222,14 +233,17 @@ public sealed class RolloverService(IDbContextFactory<AppDbContext> contextFacto
     /// <summary>
     /// Steps 4 and 5 of the rollover: one new <see cref="SubjectInstance"/> per old assigned one, with buckets copied
     /// from the current active templates (archived ones are skipped) and participation overrides copied for the
-    /// students who carried over. A subject without templates gets no buckets. Unassigned subject instances
-    /// (<see cref="SubjectInstance.UnassignedOn"/>) are not carried forward.
+    /// students who carried over. A carried subject without an active template first gets the default one
+    /// (<see cref="GradeBucketSnapshot.EnsureActiveTemplate"/>); the template is not year-scoped, so a closed old year
+    /// is not written to. Unassigned subject instances (<see cref="SubjectInstance.UnassignedOn"/>) are not carried
+    /// forward, and their subjects get no template.
     /// </summary>
     private static async Task CopySubjectInstancesAsync(
         AppDbContext context,
         ClassInstance oldInstance,
         int newInstanceId,
         HashSet<int> carriedStudentIds,
+        string defaultTemplateName,
         CancellationToken cancellationToken)
     {
         // Step 4 & 5: one new SubjectInstance per old one, buckets copied from the CURRENT live
@@ -248,6 +262,8 @@ public sealed class RolloverService(IDbContextFactory<AppDbContext> contextFacto
             context.SubjectInstances.Add(newSubjectInstance);
             await context.SaveChangesAsync(cancellationToken);
 
+            // The subject is tracked, so a template added here is saved with the buckets.
+            GradeBucketSnapshot.EnsureActiveTemplate(oldSubjectInstance.Subject, defaultTemplateName);
             GradeBucketSnapshot.AddBuckets(context, newSubjectInstance.Id, oldSubjectInstance.Subject);
 
             foreach (var participation in oldSubjectInstance.SubjectParticipations.Where(p => carriedStudentIds.Contains(p.StudentId)))
@@ -299,4 +315,18 @@ public sealed class RolloverService(IDbContextFactory<AppDbContext> contextFacto
             await context.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
         });
+
+    /// <summary>
+    /// The length limit applies only to a name that differs from the old one, as in
+    /// <see cref="ClassService.RenameClassAsync"/>, so a longer stored name can roll forward unchanged.
+    /// </summary>
+    private static string EnsureChangedNameLength(string name, string oldName) =>
+        name == oldName ? name : RequiredText.Normalize(name, "A class name", ClassService.MaxNameLength);
+
+    /// <summary>
+    /// Checks the default template name up front, as <see cref="SubjectAssignmentService"/> does, so a bad name is
+    /// refused whether or not a carried subject needs the template.
+    /// </summary>
+    private static string NormalizeDefaultTemplateName(string defaultTemplateName) =>
+        RequiredText.Normalize(defaultTemplateName, "A default bucket template name", BucketTemplateLayout.MaxNameLength);
 }

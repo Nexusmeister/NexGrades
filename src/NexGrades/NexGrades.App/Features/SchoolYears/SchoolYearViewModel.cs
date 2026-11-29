@@ -514,7 +514,11 @@ public sealed partial class SchoolYearViewModel(
         {
             if (row.Choice == ClassYearEndChoice.RollForward)
             {
-                _ = await rolloverService.RollClassInstanceForwardAsync(row.ClassInstanceId, nextYearId, row.NewName);
+                _ = await rolloverService.RollClassInstanceForwardAsync(
+                    row.ClassInstanceId,
+                    nextYearId,
+                    row.NewName,
+                    TextResources.Text("Subjects_DetailPage_Templates_DefaultName"));
             }
             else
             {
