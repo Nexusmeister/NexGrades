@@ -36,6 +36,8 @@ public sealed class SettingsViewModelOpenFolderTests : IDisposable
             NullLogger<SettingsViewModel>.Instance,
             null!,
             null!,
+            null!,
+            null!,
             null!);
         return (viewModel, fake);
     }

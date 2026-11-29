@@ -1,6 +1,9 @@
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using NexGrades.App.Core;
+using NexGrades.App.Infrastructure;
 using NexGrades.App.Localization;
 using Wpf.Ui;
 using Wpf.Ui.Controls;
@@ -14,7 +17,13 @@ namespace NexGrades.App.Features.Settings;
 /// </summary>
 /// <param name="languageService">Saves the preference and knows whether a restart is pending.</param>
 /// <param name="snackbar">Reports a preference that could not be saved.</param>
-public sealed partial class LanguageSettingsViewModel(AppLanguageService languageService, ISnackbarService snackbar) : ObservableObject
+/// <param name="pageNavigator">Asks the current page whether it may be left before restarting.</param>
+/// <param name="restarter">Closes the app and starts it again.</param>
+public sealed partial class LanguageSettingsViewModel(
+    AppLanguageService languageService,
+    ISnackbarService snackbar,
+    PageNavigator pageNavigator,
+    IAppRestarter restarter) : ObservableObject
 {
     // Set while LoadAsync shows the saved preference, so that does not write it straight back.
     private bool _loading;
@@ -60,6 +69,21 @@ public sealed partial class LanguageSettingsViewModel(AppLanguageService languag
     /// <summary>The latest save. It completes after every earlier one, and never faults; tests await it.</summary>
     [SuppressMessage("Usage", "VSTHRD003:Avoid awaiting foreign Tasks", Justification = "The chain is this view model's own saves and never faults; it is exposed so tests can await them.")]
     internal Task PendingSave => _saveChain;
+
+    /// <summary>
+    /// Leaves the current page if it allows it, then closes the app and starts it again so the saved language applies.
+    /// If the page's check throws, the app stays open.
+    /// </summary>
+    [RelayCommand]
+    private async Task RestartNowAsync()
+    {
+        if (!await pageNavigator.ConfirmExitAsync())
+        {
+            return;
+        }
+
+        restarter.RequestRestart();
+    }
 
     partial void OnSelectedLanguageChanged(LanguagePreference value)
     {

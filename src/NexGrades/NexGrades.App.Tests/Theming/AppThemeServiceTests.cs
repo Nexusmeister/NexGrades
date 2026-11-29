@@ -148,4 +148,16 @@ public sealed class AppThemeServiceTests : IDisposable
 
         _ = await Assert.ThrowsAsync<OperationCanceledException>(() => service.SetAsync(ThemePreference.Dark));
     }
+
+    [Fact]
+    public void Apply_AppliesAndSetsCurrentWithoutSaving()
+    {
+        var service = CreateService();
+
+        service.Apply(ThemePreference.Dark);
+
+        Assert.Equal([ThemePreference.Dark], _applier.Applied);
+        Assert.Equal(ThemePreference.Dark, service.Current);
+        Assert.Equal(0, _store.UpdateCalls);
+    }
 }

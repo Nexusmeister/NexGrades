@@ -1,9 +1,12 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.IO;
+using Microsoft.Extensions.Logging.Abstractions;
+using NexGrades.App.Core;
 using NexGrades.App.Features.Settings;
 using NexGrades.App.Infrastructure;
 using NexGrades.App.Localization;
+using NexGrades.App.Tests.Core;
 using NexGrades.App.Tests.TestSupport;
 
 namespace NexGrades.App.Tests.Features.Settings;
@@ -14,13 +17,15 @@ public sealed class LanguageSettingsViewModelTests
     private static readonly CultureInfo _windows = CultureInfo.GetCultureInfo("en-US");
 
     private readonly FakeUserSettingsStore _store = new();
+    private readonly FakeAppRestarter _restarter = new();
+    private readonly PageNavigator _navigator = new(FakeNavigationService.Create(), NullLogger<PageNavigator>.Instance, _ => { });
 
     private async Task<(LanguageSettingsViewModel ViewModel, FakeSnackbar Snackbar, AppLanguageService Service)> CreateAsync()
     {
         var service = new AppLanguageService(_store, new CapturingLogger<AppLanguageService>());
         await service.InitializeAsync(_windows, _windows);
         var (snackbar, fake) = FakeSnackbar.Create();
-        return (new LanguageSettingsViewModel(service, snackbar), fake, service);
+        return (new LanguageSettingsViewModel(service, snackbar, _navigator, _restarter), fake, service);
     }
 
     [Fact]
@@ -104,7 +109,7 @@ public sealed class LanguageSettingsViewModelTests
         var service = new AppLanguageService(store, new CapturingLogger<AppLanguageService>());
         await service.InitializeAsync(_windows, _windows);
         var (snackbar, fake) = FakeSnackbar.Create();
-        var viewModel = new LanguageSettingsViewModel(service, snackbar) { SelectedLanguage = LanguagePreference.English };
+        var viewModel = new LanguageSettingsViewModel(service, snackbar, _navigator, _restarter) { SelectedLanguage = LanguagePreference.English };
         for (var i = 0; i < 300 && store.UpdateCalls < 1; i++)
         {
             await Task.Delay(10);
@@ -179,6 +184,58 @@ public sealed class LanguageSettingsViewModelTests
             Assert.Equal(LanguagePreference.English, _store.Current.Language);
             Assert.True(viewModel.IsRestartPending);
         });
+    }
+
+    [Fact]
+    public async Task RestartNowCommand_RequestsRestart_WhenThereIsNoCurrentPage()
+    {
+        var (viewModel, _, _) = await CreateAsync();
+        _navigator.SetCurrent(null);
+
+        await viewModel.RestartNowCommand.ExecuteAsync(null);
+
+        Assert.Equal(1, _restarter.RestartRequests);
+    }
+
+    [Fact]
+    public async Task RestartNowCommand_RequestsRestart_WhenThePageAllowsLeaving()
+    {
+        var (viewModel, _, _) = await CreateAsync();
+        var page = new PageNavigatorGuardTests.GuardedViewModel();
+        page.Gate.SetResult(true);
+        _navigator.SetCurrent(page);
+
+        await viewModel.RestartNowCommand.ExecuteAsync(null);
+
+        Assert.Equal(1, page.CanLeaveCalls);
+        Assert.Equal(1, _restarter.RestartRequests);
+    }
+
+    [Fact]
+    public async Task RestartNowCommand_DoesNotRestart_WhenThePageRefusesToBeLeft()
+    {
+        var (viewModel, _, _) = await CreateAsync();
+        var page = new PageNavigatorGuardTests.GuardedViewModel();
+        page.Gate.SetResult(false);
+        _navigator.SetCurrent(page);
+
+        await viewModel.RestartNowCommand.ExecuteAsync(null);
+
+        Assert.Equal(1, page.CanLeaveCalls);
+        Assert.Equal(0, _restarter.RestartRequests);
+    }
+
+    [Fact]
+    public async Task RestartNowCommand_DoesNotRestart_WhenThePageCheckThrows()
+    {
+        var (viewModel, _, _) = await CreateAsync();
+        var page = new PageNavigatorGuardTests.GuardedViewModel();
+        page.Gate.SetException(new InvalidOperationException("boom"));
+        _navigator.SetCurrent(page);
+
+        await viewModel.RestartNowCommand.ExecuteAsync(null);
+
+        Assert.Equal(0, _restarter.RestartRequests);
     }
 
     /// <summary>A store whose first <c>UpdateAsync</c> waits for <see cref="Gate"/>; it records the language of each write in order.</summary>

@@ -30,6 +30,22 @@ and in the System language.
 Saves run one after another in the order the choices were made, so the file ends with the last choice. If a choice
 cannot be saved, it applies until the app closes, and a snackbar says so.
 
+## Reset settings
+
+The **Reset settings** button on the Settings page runs `SettingsResetService`. It returns the theme, the language,
+the automatic update check and the beta channel to the `UserSettings` defaults: System, System, on and off. It writes
+them in one `IUserSettingsStore.UpdateAsync` call that keeps only `LastRunVersion`.
+
+- The page asks for confirmation first. Cancelling changes nothing.
+- Theme and language saves that are still running when the user confirms finish first, so they cannot overwrite the
+  reset.
+- After a successful write, the theme changes at once to System, and the page's sections reload from the file. The
+  language is stored as System. If the running app uses another language, the restart notice shows, and
+  [Restart now](#restart-now) applies it.
+- A failed write changes nothing, neither in the file nor in the running app. A snackbar reports it.
+- The database, the backups and the log files are not touched. `LastRunVersion` is kept, because it names the next
+  backup.
+
 ## Backups
 
 - Before a migration of an existing database (one with applied migrations), `DatabaseBackupService` copies the
@@ -78,6 +94,28 @@ cannot be saved, it applies until the app closes, and a snackbar says so.
   command, so it asks the page first too.
 - `Program.Main` runs `VelopackApp.Build().Run()` before `App` is created; it handles the installer's hook
   arguments and returns on a normal start.
+
+## Restart now
+
+The language section of the Settings page shows **Restart now** below its restart notice
+(`LanguageSettingsViewModel.RestartNowAsync`). The button asks the current page first, as leaving by the sidebar
+would, through `PageNavigator.ConfirmExitAsync`. If the page keeps the user there, the app stays open. Otherwise
+`AppRestarter.RequestRestart` asks `UpdateCoordinator.RequestRestartOnExit` to restart the app and begins a normal
+shutdown. The update notice's Restart now does the same, but it starts no process itself.
+
+`App.OnExit` then works in this order:
+
+1. `UpdateCoordinator.ApplyPendingOnExit` runs first. If a downloaded update is handed to the updater, the updater
+   installs it and starts the app again, so `AppRestarter` starts nothing. No second process is started.
+2. Otherwise the host is stopped and disposed.
+3. Last, `AppRestarter.LaunchRequestedProcess` starts `Environment.ProcessPath` with the same arguments as the
+   running process, so the saved language applies. The new process starts only after this one has disposed the
+   host. If the executable path is unknown, a warning is logged and nothing starts. A failed start of any kind is
+   caught and logged with the exception type only, on a best-effort basis: logging is already shut down at this
+   point, so the entry may be lost, and the app simply closes.
+
+Without a restart request, `LaunchRequestedProcess` starts nothing. The app has no single-instance check. If one is
+added, its mutex must be released before step 3, or the new process would find the old one still running.
 
 ## Velopack pack id
 

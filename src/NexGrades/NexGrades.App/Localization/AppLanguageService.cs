@@ -67,7 +67,7 @@ public sealed partial class AppLanguageService(IUserSettingsStore store, ILogger
         try
         {
             _ = await store.UpdateAsync(settings => settings with { Language = preference }, cancellationToken);
-            Saved = preference;
+            MarkSaved(preference);
             return true;
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
@@ -76,6 +76,13 @@ public sealed partial class AppLanguageService(IUserSettingsStore store, ILogger
             return false;
         }
     }
+
+    /// <summary>
+    /// Records that <paramref name="preference"/> is in the settings file, without saving it, for a caller that has
+    /// already written the file, such as the reset of all settings. Like a save, it is never applied to the running app.
+    /// </summary>
+    /// <param name="preference">The language now stored.</param>
+    public void MarkSaved(LanguagePreference preference) => Saved = preference;
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "The language setting could not be read, so the system language is used: {ExceptionType}")]
     private partial void LogLoadFailed(string exceptionType);

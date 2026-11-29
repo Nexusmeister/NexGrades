@@ -53,8 +53,7 @@ public sealed partial class AppThemeService(IUserSettingsStore store, IThemeAppl
     [SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "A preference that cannot be saved, for whatever reason, must not crash the app; it applies until the app closes and the caller reports it.")]
     public async Task<bool> SetAsync(ThemePreference preference, CancellationToken cancellationToken = default)
     {
-        applier.Apply(preference);
-        Current = preference;
+        Apply(preference);
 
         try
         {
@@ -66,6 +65,17 @@ public sealed partial class AppThemeService(IUserSettingsStore store, IThemeAppl
             LogSaveFailed(ex.GetType().Name);
             return false;
         }
+    }
+
+    /// <summary>
+    /// Applies <paramref name="preference"/> at once without saving it, for a caller that has already written the
+    /// settings file, such as the reset of all settings.
+    /// </summary>
+    /// <param name="preference">The theme to use.</param>
+    public void Apply(ThemePreference preference)
+    {
+        applier.Apply(preference);
+        Current = preference;
     }
 
     /// <summary>Hands the main window to the applier, so the system theme is followed live.</summary>
