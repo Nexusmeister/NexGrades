@@ -30,8 +30,9 @@ public sealed class GradeService(IDbContextFactory<AppDbContext> contextFactory,
     /// and is participating (not exempt) in that subject instance.
     /// </summary>
     /// <exception cref="InvariantViolationException">
-    /// The grade value is not on the legal grading scale, the bucket does not exist, the student was not
-    /// enrolled in the owning class instance at the time of <paramref name="recordedOn"/>, the student is
+    /// The grade value is not on the legal grading scale, the bucket does not exist or its subject instance is
+    /// unassigned, the student was not enrolled in the owning class instance at the time of
+    /// <paramref name="recordedOn"/>, the student is
     /// exempt from the owning subject instance, <paramref name="recordedOn"/> is outside the school year, or a
     /// label or comment is too long. Label and comment are trimmed and stored as null when empty.
     /// </exception>
@@ -56,6 +57,7 @@ public sealed class GradeService(IDbContextFactory<AppDbContext> contextFactory,
                 .Include(b => b.SubjectInstance).ThenInclude(si => si.ClassInstance).ThenInclude(ci => ci.SchoolYear)
                 .FirstOrDefaultAsync(b => b.Id == gradeBucketId, cancellationToken)
                 ?? throw new InvariantViolationException($"Grade bucket {gradeBucketId} does not exist.");
+            EnsureAssigned(bucket);
 
             await EnsureGradableAsync(context, bucket, studentId, recordedOn, cancellationToken);
             SchoolYearDateRule.EnsureDateInYear(recordedOn, bucket.SubjectInstance.ClassInstance.SchoolYear);
@@ -82,8 +84,8 @@ public sealed class GradeService(IDbContextFactory<AppDbContext> contextFactory,
     /// </summary>
     /// <exception cref="InvariantViolationException">
     /// The value is not on the grading scale, the comment is too long, the assessment does not exist or is
-    /// voided, the student was not enrolled on the assessment's date, the student is exempt, or the student
-    /// already has an active grade for the assessment.
+    /// voided, its subject instance is unassigned, the student was not enrolled on the assessment's date, the
+    /// student is exempt, or the student already has an active grade for the assessment.
     /// </exception>
     /// <exception cref="ClosedYearException">The year is closed and not unlocked.</exception>
     public Task<Grade> RecordAssessmentGradeAsync(
@@ -104,6 +106,7 @@ public sealed class GradeService(IDbContextFactory<AppDbContext> contextFactory,
                 .FirstOrDefaultAsync(a => a.Id == assessmentId, cancellationToken)
                 ?? throw new InvariantViolationException($"Assessment {assessmentId} does not exist.");
             EnsureAssessmentActive(assessment);
+            EnsureAssigned(assessment.GradeBucket);
 
             await EnsureGradableAsync(context, assessment.GradeBucket, studentId, assessment.Date, cancellationToken);
             await EnsureNoActiveGradeAsync(context, assessmentId, studentId, excludedGradeId: null, cancellationToken);
@@ -234,8 +237,8 @@ public sealed class GradeService(IDbContextFactory<AppDbContext> contextFactory,
     /// <param name="cancellationToken">Cancels the save.</param>
     /// <returns>The stored final grade row.</returns>
     /// <exception cref="InvariantViolationException">
-    /// The value is not a legal final grade, the subject instance does not exist, the student has no enrollment in
-    /// its class instance, or the student is exempt from the subject instance.
+    /// The value is not a legal final grade, the subject instance does not exist or is unassigned, the student has
+    /// no enrollment in its class instance, or the student is exempt from the subject instance.
     /// </exception>
     /// <exception cref="ClosedYearException">The year is closed and not unlocked.</exception>
     /// <remarks>
@@ -250,11 +253,17 @@ public sealed class GradeService(IDbContextFactory<AppDbContext> contextFactory,
 
             await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
 
-            var classInstanceId = await context.SubjectInstances
+            var subjectInstance = await context.SubjectInstances
                 .Where(si => si.Id == subjectInstanceId)
-                .Select(si => (int?)si.ClassInstanceId)
+                .Select(si => new { si.ClassInstanceId, si.UnassignedOn })
                 .FirstOrDefaultAsync(cancellationToken)
                 ?? throw new InvariantViolationException($"Subject instance {subjectInstanceId} does not exist.");
+            if (subjectInstance.UnassignedOn is not null)
+            {
+                throw new InvariantViolationException($"Subject instance {subjectInstanceId} is unassigned.");
+            }
+
+            var classInstanceId = subjectInstance.ClassInstanceId;
 
             var isEnrolled = await context.Enrollments.AnyAsync(
                 e => e.StudentId == studentId && e.ClassInstanceId == classInstanceId, cancellationToken);
@@ -359,6 +368,19 @@ public sealed class GradeService(IDbContextFactory<AppDbContext> contextFactory,
             .Include(g => g.Assessment)
             .FirstOrDefaultAsync(g => g.Id == gradeId, cancellationToken)
         ?? throw new InvariantViolationException($"Grade {gradeId} does not exist.");
+
+    /// <summary>
+    /// Refuses a new grade in an unassigned subject instance, which is hidden everywhere. <paramref name="bucket"/> must
+    /// have its subject instance loaded.
+    /// </summary>
+    private static void EnsureAssigned(GradeBucket bucket)
+    {
+        if (bucket.SubjectInstance.UnassignedOn is not null)
+        {
+            throw new InvariantViolationException(
+                $"Grade bucket {bucket.Id} belongs to subject instance {bucket.SubjectInstanceId}, which is unassigned.");
+        }
+    }
 
     private static void EnsureAssessmentActive(Assessment assessment)
     {

@@ -544,4 +544,33 @@ public class GradeSheetStudentGradesTests
         context.Add(new FinalGrade { SubjectInstanceId = subjectInstanceId, StudentId = studentId, OverrideValue = overrideValue });
         await context.SaveChangesAsync();
     }
+
+    [Fact]
+    public async Task GetStudentGradesAsync_LeavesOutUnassignedSubjects()
+    {
+        using var db = new SqliteTestDatabase();
+        var seed = await GradeSheetSeed.CreateAsync(db);
+        var student = await seed.AddStudentAsync("Test", "Alpha");
+        var (hiddenInstance, hiddenBucket) = await AddSubjectAsync(db, seed, "Hidden subject");
+        await seed.AddGradeAsync(student, 2.0m, Day);
+        await seed.AddGradeAsync(student, 5.0m, Day, bucketId: hiddenBucket);
+        await seed.MarkUnassignedAsync(Now, hiddenInstance);
+
+        var overview = await CreateService(db).GetStudentGradesAsync(student, seed.YearId);
+
+        Assert.Equal("Testkunde", Single(overview).SubjectName);
+    }
+
+    [Fact]
+    public async Task GetStudentGradesAsync_ListsTheSubjectAgain_WhenItIsAssigned()
+    {
+        using var db = new SqliteTestDatabase();
+        var seed = await GradeSheetSeed.CreateAsync(db);
+        var student = await seed.AddStudentAsync("Test", "Alpha");
+        await AddSubjectAsync(db, seed, "Other subject");
+
+        var overview = await CreateService(db).GetStudentGradesAsync(student, seed.YearId);
+
+        Assert.Equal(2, overview.Subjects.Count);
+    }
 }

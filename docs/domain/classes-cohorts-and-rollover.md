@@ -1,7 +1,8 @@
 # Classes, cohorts and rollover
 
 A class exists at two levels: the cohort that lasts across years, and the class of one school year. This page
-covers both, how a class is renamed, how it moves into the next year, and the teacher row.
+covers both, how a class is renamed, which subjects it is taught, how it moves into the next year, and the teacher
+row.
 
 ## ClassGroup and ClassInstance
 
@@ -47,9 +48,10 @@ after the class's own year, in one transaction:
 - A new instance of the same cohort and teacher is created in the target year, with the new name. The new name is at most 20 characters, unless it is the old name unchanged.
 - Active enrollments are carried over, through the same one-enrollment-per-year check that
   `EnrollmentService` uses. See [Students and enrollment](students-and-enrollment.md).
-- Each subject instance is copied. Its buckets are copied from the subject's current active `BucketTemplate` rows, in
-  sort order, not from the old snapshot. Archived templates are skipped, and a subject with no templates gets no
-  buckets. Participation overrides are copied for the students who carried over. See
+- Each assigned subject instance is copied. Its buckets are copied from the subject's current active `BucketTemplate`
+  rows, in sort order, not from the old snapshot. Archived templates are skipped, and a subject with no templates gets
+  no buckets. Participation overrides are copied for the students who carried over. A subject that was unassigned
+  from the class is not carried forward. See
   [Subjects, buckets and participation](subjects-buckets-and-participation.md).
 
 A cohort can have only one class in the target year.
@@ -63,8 +65,30 @@ decision, how many students carry over, a suggested next name and its successor 
 finished rollover resumes from database state alone, because the guided end-of-year flow derives its resume
 point from this.
 
-Today `RolloverService.RollClassInstanceForwardAsync` (through `CopySubjectInstancesAsync`) is the only code
-that creates a `SubjectInstance`.
+The rollover creates the subject instances of the new class (through `CopySubjectInstancesAsync`). The other code that
+creates a `SubjectInstance` is the subject assignment on the class page (see
+[Subjects, buckets and participation](subjects-buckets-and-participation.md#assigning-subjects-to-a-class)).
+
+## Class page and subjects
+
+The class page (`ClassViewModel`) edits the name of a class and its subjects. The subjects section is shown for an
+existing class only.
+
+- "Assign subjects…" (German "Fächer zuordnen ...") opens a checklist of the catalogue subjects that are not yet
+  assigned to the class. It is `SelectItemsDialog`, the reusable checklist in `Core/SelectItems`, which takes its
+  texts from the caller. Confirming needs at least one checked subject, and then all checked subjects are assigned in
+  one step. When no subject is left to assign, the page says so instead of opening the dialog.
+- Each assigned subject has an "Unassign" action (German "Zuordnung aufheben"). It asks nothing and hides the subject
+  from the class at once. Assigning it again brings it back as it was. The action is disabled for a subject that has
+  grades, assessments or final grades, because the Domain refuses to unassign it.
+- The actions are shown only for an Active class of the Active year (`ShowSubjectActions`). Otherwise a hint says why
+  the subjects cannot be changed (`ShowSubjectsReadOnlyHint`), and the list stays read-only.
+- The actions are enabled only while the class's school year is writable, bound to `YearLock.IsWritable`. A change of
+  writability re-checks them and does not clear the typed name.
+- After an assign or an unassign, the page reads the subjects again. A write refused because the year is closed
+  refreshes the year lock.
+
+Rules: [assigning subjects to a class](subjects-buckets-and-participation.md#assigning-subjects-to-a-class).
 
 ## Classes overview
 
@@ -118,7 +142,10 @@ See [Rules by area](../../AGENTS.md#rules-by-area) in `AGENTS.md`.
 - `NexGrades.Domain/Services/ClassService.cs`
 - `NexGrades.Domain/Services/RolloverService.cs`
 - `NexGrades.Domain/Services/ClassRolloverState.cs`
+- `NexGrades.Domain/Services/SubjectAssignmentService.cs`
 - `NexGrades.Domain/Services/SchoolYearService.cs`
+- `NexGrades.App/Features/Classes/ClassViewModel.cs`
+- `NexGrades.App/Core/SelectItems/SelectItemsDialogViewModel.cs`
 
 ## Related
 

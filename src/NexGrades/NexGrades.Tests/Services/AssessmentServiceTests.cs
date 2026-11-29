@@ -473,4 +473,33 @@ public class AssessmentServiceTests
 
         await Assert.ThrowsAsync<InvariantViolationException>(() => CreateService(db).RestoreAssessmentAsync(9999));
     }
+
+    [Fact]
+    public async Task CreateAssessmentAsync_Throws_AndStoresNothing_ForBucketOfUnassignedSubjectInstance()
+    {
+        using var db = new SqliteTestDatabase();
+        var seed = await GradeSheetSeed.CreateAsync(db);
+        await seed.MarkUnassignedAsync(Now);
+
+        await Assert.ThrowsAsync<InvariantViolationException>(() => CreateService(db).CreateAssessmentAsync(seed.BucketId, "Test one", Day));
+
+        Assert.Equal(0, await CountAssessmentsAsync(db));
+    }
+
+    [Fact]
+    public async Task CreateAssessmentAsync_Succeeds_AfterTheSubjectInstanceWasAssignedAgain()
+    {
+        using var db = new SqliteTestDatabase();
+        var seed = await GradeSheetSeed.CreateAsync(db);
+        await seed.MarkUnassignedAsync(Now);
+        await using (var context = db.CreateContext())
+        {
+            (await context.SubjectInstances.SingleAsync()).UnassignedOn = null;
+            await context.SaveChangesAsync();
+        }
+
+        await CreateService(db).CreateAssessmentAsync(seed.BucketId, "Test one", Day);
+
+        Assert.Equal(1, await CountAssessmentsAsync(db));
+    }
 }

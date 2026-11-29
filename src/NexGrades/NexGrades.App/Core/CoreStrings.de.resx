@@ -43,4 +43,5 @@
   <data name="Core_UnlockDialog_Reason_TooLong_Format" xml:space="preserve"><value>Der Grund darf höchstens {0} Zeichen lang sein.</value><comment>{0} is the maximum number of characters.</comment></data>
   <data name="Core_UnlockDialog_EndDate_NotFuture" xml:space="preserve"><value>Wählen Sie ein Enddatum in der Zukunft.</value></data>
   <data name="Core_UnlockDialog_EndDate_TooFar_Format" xml:space="preserve"><value>Wählen Sie ein Enddatum innerhalb der nächsten {0} Tage.</value><comment>{0} is the maximum number of days ahead.</comment></data>
+  <data name="Core_SelectItemsDialog_NoneSelected" xml:space="preserve"><value>Wählen Sie mindestens einen Eintrag aus.</value></data>
 </root>

@@ -19,7 +19,8 @@ public class ClassViewModelValidationTests
     /// <summary>Opens the protected navigation entry point so a test can load an existing class.</summary>
     private sealed class OpenableClassViewModel(LockTestEnvironment env) : ClassViewModel(
         null!, env.Snackbar, env.Factory, null!, null!, null!, null!, null!,
-        new YearLockViewModelFactory(env.Monitor, new FakeUnlockDialog(), env.Snackbar, env.Clock, NullLogger<YearLockViewModel>.Instance))
+        new YearLockViewModelFactory(env.Monitor, new FakeUnlockDialog(), env.Snackbar, env.Clock, NullLogger<YearLockViewModel>.Instance),
+        new SubjectAssignmentService(env.Factory, env.Clock), null!, NullLogger<ClassViewModel>.Instance)
     {
         public Task OpenAsync(int classInstanceId) => OnNavigatedToAsync((object?)classInstanceId);
 
@@ -30,7 +31,8 @@ public class ClassViewModelValidationTests
     // collaborators the form uses for saving and exporting, so those are passed as null.
     private static ClassViewModel Create(LockTestEnvironment env) => new(
         null!, env.Snackbar, null!, null!, null!, null!, null!, null!,
-        new YearLockViewModelFactory(env.Monitor, new FakeUnlockDialog(), env.Snackbar, env.Clock, NullLogger<YearLockViewModel>.Instance));
+        new YearLockViewModelFactory(env.Monitor, new FakeUnlockDialog(), env.Snackbar, env.Clock, NullLogger<YearLockViewModel>.Instance),
+        null!, null!, NullLogger<ClassViewModel>.Instance);
 
     private static async Task<int> SeedClassAsync(LockTestEnvironment env, string name)
     {

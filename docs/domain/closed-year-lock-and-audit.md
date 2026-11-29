@@ -34,9 +34,10 @@ The school year is derived by traversal. `SchoolYearResolver` walks these paths:
 - `FinalGrade` to `SubjectInstance` to `ClassInstance` to `SchoolYear`
 
 It also resolves `GradeBucket`, `SubjectInstance`, `SubjectParticipation` and `Enrollment` through their
-parents. `Note` and `ClassInstance` carry a `SchoolYearId` and resolve directly. `Student`, `Subject`,
-`BucketTemplate`, `Teacher`, `ClassGroup`, `SchoolYear` and `AuditEntry` have no year association, so they are
-outside the lock and never audited by it.
+parents. It does not filter on `SubjectInstance.UnassignedOn`, so an unassigned subject instance still resolves
+to its year and stays under the lock. `Note` and `ClassInstance` carry a `SchoolYearId` and resolve directly.
+`Student`, `Subject`, `BucketTemplate`, `Teacher`, `ClassGroup`, `SchoolYear` and `AuditEntry` have no year
+association, so they are outside the lock and never audited by it.
 
 The model has no denormalized `SchoolYearId` on the other entities: there is no year column to get out of
 sync with the real parent chain. Only `SchoolYear`, `ClassInstance` and `Note` carry one. `ClassGroup` has

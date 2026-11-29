@@ -40,6 +40,24 @@
   <data name="Classes_ClassPage_Create_Failed_Format" xml:space="preserve"><value>Die Klasse konnte nicht angelegt werden. Geben Sie einen Namen mit höchstens {0} Zeichen ein und stellen Sie sicher, dass es ein aktives Schuljahr gibt.</value><comment>{0} is the maximum number of characters of a class name.</comment></data>
   <data name="Classes_ClassPage_Rename_Failed_Format" xml:space="preserve"><value>Die Klasse konnte nicht umbenannt werden. Geben Sie einen Namen mit höchstens {0} Zeichen ein und kontrollieren Sie, ob die Klasse nicht bereits in das nächste Schuljahr übernommen oder archiviert wurde.</value><comment>{0} is the maximum number of characters of a class name.</comment></data>
   <data name="Classes_ClassPage_Saved" xml:space="preserve"><value>Die Klasse wurde gespeichert.</value></data>
+  <data name="Classes_ClassPage_AssignSubjects" xml:space="preserve"><value>Fächer zuordnen ...</value></data>
+  <data name="Classes_ClassPage_AssignSubjects_Tooltip" xml:space="preserve"><value>Fächer auswählen, die in dieser Klasse unterrichtet werden</value></data>
+  <data name="Classes_ClassPage_Unassign" xml:space="preserve"><value>Zuordnung aufheben</value></data>
+  <data name="Classes_ClassPage_Unassign_Tooltip" xml:space="preserve"><value>Das Fach wird in dieser Klasse ausgeblendet. Wenn Sie es erneut zuordnen, ist es wieder da.</value></data>
+  <data name="Classes_ClassPage_Subjects_ReadOnlyHint" xml:space="preserve"><value>Fächer lassen sich nur einer aktiven Klasse im aktiven Schuljahr zuordnen.</value></data>
+  <data name="Classes_ClassPage_AssignDialog_Title" xml:space="preserve"><value>Fächer zuordnen</value></data>
+  <data name="Classes_ClassPage_AssignDialog_Description_Format" xml:space="preserve"><value>Wählen Sie die Fächer aus, die in {0} unterrichtet werden.</value><comment>{0} is the name of the class.</comment></data>
+  <data name="Classes_ClassPage_AssignDialog_Primary" xml:space="preserve"><value>Zuordnen</value></data>
+  <data name="Classes_ClassPage_AssignDialog_A11y" xml:space="preserve"><value>Fächer, die zugeordnet werden können</value></data>
+  <data name="Classes_ClassPage_Assign_NoneAvailable" xml:space="preserve"><value>Dieser Klasse sind bereits alle Fächer zugeordnet.</value></data>
+  <data name="Classes_ClassPage_Assign_NoSubjects" xml:space="preserve"><value>Es gibt noch keine Fächer. Legen Sie sie auf der Seite „Fächer“ an.</value></data>
+  <data name="Classes_ClassPage_Assign_Success_One_Format" xml:space="preserve"><value>„{0}“ wurde der Klasse zugeordnet.</value><comment>{0} is the name of the assigned subject.</comment></data>
+  <data name="Classes_ClassPage_Assign_Success_Many_Format" xml:space="preserve"><value>{0} Fächer wurden der Klasse zugeordnet.</value><comment>{0} is the number of assigned subjects, always more than one.</comment></data>
+  <data name="Classes_ClassPage_Assign_Failed" xml:space="preserve"><value>Die Fächer konnten nicht zugeordnet werden. Öffnen Sie die Klasse erneut und versuchen Sie es noch einmal.</value></data>
+  <data name="Classes_ClassPage_Assign_ClosedYear" xml:space="preserve"><value>Die Fächer konnten nicht zugeordnet werden, weil das Schuljahr abgeschlossen ist.</value></data>
+  <data name="Classes_ClassPage_Unassign_Success_Format" xml:space="preserve"><value>„{0}“ ist der Klasse nicht mehr zugeordnet.</value><comment>{0} is the name of the unassigned subject.</comment></data>
+  <data name="Classes_ClassPage_Unassign_Failed" xml:space="preserve"><value>Die Zuordnung konnte nicht aufgehoben werden. Möglicherweise hat das Fach inzwischen Noten oder Leistungsnachweise.</value></data>
+  <data name="Classes_ClassPage_Unassign_ClosedYear" xml:space="preserve"><value>Die Zuordnung konnte nicht aufgehoben werden, weil das Schuljahr abgeschlossen ist.</value></data>
   <data name="Classes_Overview_SelectToEdit" xml:space="preserve"><value>Bitte wählen Sie eine Klasse zum Bearbeiten aus.</value></data>
   <data name="Classes_Overview_ShowInactive" xml:space="preserve"><value>Archivierte und übernommene Klassen anzeigen</value></data>
   <data name="Classes_Overview_SchoolYear" xml:space="preserve"><value>Schuljahr</value></data>

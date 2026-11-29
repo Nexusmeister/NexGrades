@@ -22,7 +22,7 @@ public sealed class SubjectOverviewExportService(IDbContextFactory<AppDbContext>
     private const string GradeSeparator = "; ";
 
     /// <summary>Builds the overview table for <paramref name="subjectInstanceId"/>.</summary>
-    /// <exception cref="InvariantViolationException">The subject instance does not exist.</exception>
+    /// <exception cref="InvariantViolationException">The subject instance does not exist or is unassigned.</exception>
     public Task<SubjectOverviewTable> BuildAsync(int subjectInstanceId, CancellationToken cancellationToken = default) =>
         DomainOperation.RunAsync("SubjectOverviewExportService.Build", async () =>
         {

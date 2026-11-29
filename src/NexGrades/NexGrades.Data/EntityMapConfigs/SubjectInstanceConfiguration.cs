@@ -12,6 +12,8 @@ public class SubjectInstanceConfiguration : IEntityTypeConfiguration<SubjectInst
     {
         builder.ToTable("SubjectInstances");
 
+        builder.Property(e => e.UnassignedOn);
+
         builder.HasIndex(e => new { e.ClassInstanceId, e.SubjectId }).IsUnique();
 
         builder.HasOne(e => e.ClassInstance)

@@ -30,7 +30,7 @@ public sealed class GradeSheetService(IDbContextFactory<AppDbContext> contextFac
     /// restored. They never count toward an average.
     /// </param>
     /// <param name="cancellationToken">Cancels the load.</param>
-    /// <exception cref="InvariantViolationException">The subject instance does not exist.</exception>
+    /// <exception cref="InvariantViolationException">The subject instance does not exist or is unassigned.</exception>
     public Task<GradeSheet> GetGradeSheetAsync(
         int subjectInstanceId, bool includeVoided = false, CancellationToken cancellationToken = default) =>
         DomainOperation.RunAsync("GradeSheetService.GetGradeSheet", async () =>
@@ -97,6 +97,7 @@ public sealed class GradeSheetService(IDbContextFactory<AppDbContext> contextFac
     /// Builds the grades of one student in one school year, per subject of the student's class and per bucket,
     /// with bucket and weighted subject averages. Read-only, so it also works on closed years. A student who is
     /// not enrolled in the year has no subjects. An exempt student's grades are listed but have no averages.
+    /// Unassigned subjects are left out.
     /// </summary>
     /// <param name="studentId">The student.</param>
     /// <param name="schoolYearId">The school year to show.</param>
@@ -154,16 +155,20 @@ public sealed class GradeSheetService(IDbContextFactory<AppDbContext> contextFac
                 subjects);
         });
 
+    /// <summary>
+    /// Loads the student's data in the subjects of one class. Unassigned subjects are left out; they have no grades,
+    /// assessments or final grades to show.
+    /// </summary>
     private static async Task<StudentClassData> LoadStudentClassDataAsync(
         AppDbContext context, int studentId, int classInstanceId, bool includeVoided, CancellationToken cancellationToken)
     {
         var subjectInstances = await context.SubjectInstances.AsNoTracking()
-            .Where(si => si.ClassInstanceId == classInstanceId)
+            .Where(si => si.ClassInstanceId == classInstanceId && si.UnassignedOn == null)
             .Select(si => new SubjectInstanceRow(si.Id, si.Subject.Name))
             .ToListAsync(cancellationToken);
 
         var buckets = await context.GradeBuckets.AsNoTracking()
-            .Where(b => b.SubjectInstance.ClassInstanceId == classInstanceId)
+            .Where(b => b.SubjectInstance.ClassInstanceId == classInstanceId && b.SubjectInstance.UnassignedOn == null)
             .Select(b => new StudentBucketRow(b.SubjectInstanceId, new SubjectGradeData.BucketRow(b.Id, b.Name, b.Weight, b.SortOrder)))
             .ToListAsync(cancellationToken);
 

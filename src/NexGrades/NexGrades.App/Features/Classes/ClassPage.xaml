@@ -117,33 +117,53 @@
                         <ContentControl Content="{loc:Text Classes_ClassPage_Subjects_Empty}"
                                         Style="{StaticResource Ng.EmptyState}"
                                         Visibility="{Binding ViewModel.HasNoSubjects, Converter={StaticResource BooleanToVisibilityConverter}}" />
-                        <ItemsControl ItemsSource="{Binding ViewModel.Subjects}">
+                        <ui:Button Margin="{StaticResource Ng.Margin.Related}"
+                                   HorizontalAlignment="Left"
+                                   Content="{loc:Text Classes_ClassPage_AssignSubjects}"
+                                   Icon="{ui:SymbolIcon Add24}"
+                                   ToolTip="{loc:Text Classes_ClassPage_AssignSubjects_Tooltip}"
+                                   Command="{Binding ViewModel.AssignSubjectsCommand}"
+                                   Visibility="{Binding ViewModel.ShowSubjectActions, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                        <ui:TextBlock Margin="{StaticResource Ng.Margin.Related}"
+                                      FontTypography="Caption"
+                                      Appearance="Secondary"
+                                      TextWrapping="Wrap"
+                                      Text="{loc:Text Classes_ClassPage_Subjects_ReadOnlyHint}"
+                                      Visibility="{Binding ViewModel.ShowSubjectsReadOnlyHint, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                        <ItemsControl ItemsSource="{Binding ViewModel.Subjects}"
+                                      KeyboardNavigation.TabNavigation="Continue">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Grid Margin="{StaticResource Ng.Margin.Related}">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="Auto" />
-                                            <ColumnDefinition Width="Auto" />
-                                        </Grid.ColumnDefinitions>
-                                        <ui:TextBlock Grid.Column="0"
-                                                      VerticalAlignment="Center"
-                                                      Margin="{StaticResource Ng.Margin.InlineGap}"
+                                    <!-- Name above the buttons: long labels (German) wrap instead of clipping. -->
+                                    <StackPanel Margin="{StaticResource Ng.Margin.Related}">
+                                        <ui:TextBlock Margin="{StaticResource Ng.Margin.Tight}"
+                                                      TextWrapping="Wrap"
                                                       Text="{Binding SubjectName}" />
-                                        <ui:Button Grid.Column="1"
-                                                   Margin="{StaticResource Ng.Margin.InlineGap}"
-                                                   Content="{loc:Text Classes_ClassPage_Grades}"
-                                                   Icon="{ui:SymbolIcon Table24}"
-                                                   ToolTip="{loc:Text Classes_ClassPage_Grades_Tooltip}"
-                                                   Command="{Binding DataContext.ViewModel.OpenGradesCommand, RelativeSource={RelativeSource AncestorType=Page}}"
-                                                   CommandParameter="{Binding}" />
-                                        <ui:Button Grid.Column="2"
-                                                   Content="{loc:Text Classes_ClassPage_Export}"
-                                                   Icon="{ui:SymbolIcon ArrowExportUp24}"
-                                                   ToolTip="{loc:Text Classes_ClassPage_Export_Tooltip}"
-                                                   Command="{Binding DataContext.ViewModel.ExportSubjectOverviewCommand, RelativeSource={RelativeSource AncestorType=Page}}"
-                                                   CommandParameter="{Binding}" />
-                                    </Grid>
+                                        <WrapPanel>
+                                            <ui:Button Margin="{StaticResource Ng.Margin.ActionItem}"
+                                                       Content="{loc:Text Classes_ClassPage_Grades}"
+                                                       Icon="{ui:SymbolIcon Table24}"
+                                                       ToolTip="{loc:Text Classes_ClassPage_Grades_Tooltip}"
+                                                       Command="{Binding DataContext.ViewModel.OpenGradesCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                                       CommandParameter="{Binding}" />
+                                            <ui:Button Margin="{StaticResource Ng.Margin.ActionItem}"
+                                                       Content="{loc:Text Classes_ClassPage_Export}"
+                                                       Icon="{ui:SymbolIcon ArrowExportUp24}"
+                                                       ToolTip="{loc:Text Classes_ClassPage_Export_Tooltip}"
+                                                       Command="{Binding DataContext.ViewModel.ExportSubjectOverviewCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                                       CommandParameter="{Binding}" />
+                                            <!-- Container follows the page-level flag; the button follows the row. -->
+                                            <StackPanel Visibility="{Binding DataContext.ViewModel.ShowSubjectActions, RelativeSource={RelativeSource AncestorType=Page}, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                                <ui:Button Margin="{StaticResource Ng.Margin.ActionItem}"
+                                                           Content="{loc:Text Classes_ClassPage_Unassign}"
+                                                           Icon="{ui:SymbolIcon Subtract24}"
+                                                           ToolTip="{loc:Text Classes_ClassPage_Unassign_Tooltip}"
+                                                           Command="{Binding DataContext.ViewModel.UnassignSubjectCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                                           CommandParameter="{Binding}"
+                                                           Visibility="{Binding CanUnassign, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                                            </StackPanel>
+                                        </WrapPanel>
+                                    </StackPanel>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>

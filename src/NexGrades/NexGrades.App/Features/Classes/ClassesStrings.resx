@@ -40,6 +40,24 @@
   <data name="Classes_ClassPage_Create_Failed_Format" xml:space="preserve"><value>The class could not be created. Enter a name of at most {0} characters and make sure there is an active school year.</value><comment>{0} is the maximum number of characters of a class name.</comment></data>
   <data name="Classes_ClassPage_Rename_Failed_Format" xml:space="preserve"><value>The class could not be renamed. Enter a name of at most {0} characters, and check that the class has not been rolled forward or archived.</value><comment>{0} is the maximum number of characters of a class name.</comment></data>
   <data name="Classes_ClassPage_Saved" xml:space="preserve"><value>Class has been saved.</value></data>
+  <data name="Classes_ClassPage_AssignSubjects" xml:space="preserve"><value>Assign subjects…</value></data>
+  <data name="Classes_ClassPage_AssignSubjects_Tooltip" xml:space="preserve"><value>Choose the subjects taught in this class</value></data>
+  <data name="Classes_ClassPage_Unassign" xml:space="preserve"><value>Unassign</value></data>
+  <data name="Classes_ClassPage_Unassign_Tooltip" xml:space="preserve"><value>Hide this subject in the class. Assigning it again brings it back.</value></data>
+  <data name="Classes_ClassPage_Subjects_ReadOnlyHint" xml:space="preserve"><value>Subjects can be assigned only to an active class of the active school year.</value></data>
+  <data name="Classes_ClassPage_AssignDialog_Title" xml:space="preserve"><value>Assign subjects</value></data>
+  <data name="Classes_ClassPage_AssignDialog_Description_Format" xml:space="preserve"><value>Choose the subjects to teach in {0}.</value><comment>{0} is the name of the class.</comment></data>
+  <data name="Classes_ClassPage_AssignDialog_Primary" xml:space="preserve"><value>Assign</value></data>
+  <data name="Classes_ClassPage_AssignDialog_A11y" xml:space="preserve"><value>Subjects that can be assigned</value></data>
+  <data name="Classes_ClassPage_Assign_NoneAvailable" xml:space="preserve"><value>All subjects are already assigned to this class.</value></data>
+  <data name="Classes_ClassPage_Assign_NoSubjects" xml:space="preserve"><value>There are no subjects yet. Add them on the Subjects page.</value></data>
+  <data name="Classes_ClassPage_Assign_Success_One_Format" xml:space="preserve"><value>{0} was assigned to the class.</value><comment>{0} is the name of the assigned subject.</comment></data>
+  <data name="Classes_ClassPage_Assign_Success_Many_Format" xml:space="preserve"><value>{0} subjects were assigned to the class.</value><comment>{0} is the number of assigned subjects, always more than one.</comment></data>
+  <data name="Classes_ClassPage_Assign_Failed" xml:space="preserve"><value>The subjects could not be assigned. Open the class again and try once more.</value></data>
+  <data name="Classes_ClassPage_Assign_ClosedYear" xml:space="preserve"><value>The subjects could not be assigned because the school year is closed.</value></data>
+  <data name="Classes_ClassPage_Unassign_Success_Format" xml:space="preserve"><value>{0} is no longer assigned to the class.</value><comment>{0} is the name of the unassigned subject.</comment></data>
+  <data name="Classes_ClassPage_Unassign_Failed" xml:space="preserve"><value>The subject could not be unassigned. It may have grades or assessments by now.</value></data>
+  <data name="Classes_ClassPage_Unassign_ClosedYear" xml:space="preserve"><value>The subject could not be unassigned because the school year is closed.</value></data>
   <data name="Classes_Overview_SelectToEdit" xml:space="preserve"><value>Please select a class to edit.</value></data>
   <data name="Classes_Overview_ShowInactive" xml:space="preserve"><value>Show rolled-forward and archived classes</value></data>
   <data name="Classes_Overview_SchoolYear" xml:space="preserve"><value>School year</value></data>

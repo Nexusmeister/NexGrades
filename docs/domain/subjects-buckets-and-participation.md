@@ -73,14 +73,66 @@ has no UI language, so the App passes the name in: `BucketTemplateLayout.CreateD
 
 A subject without templates is not backfilled. `GetSubjectForEditAsync` shows the default row without storing it, and
 the row is stored when the subject is next saved with the form. Until then the rollover copies no buckets for that
-subject, because it copies only stored active templates.
+subject, because it copies only stored active templates. Assigning the subject to a class is the exception: it stores
+the default row first (see [Assigning subjects to a class](#assigning-subjects-to-a-class)).
 
 ## SubjectInstance
 
 A `SubjectInstance` is a subject taught to one `ClassInstance` in one year. Each subject appears at most once
 per class instance (unique index). It has an optional teacher, its `GradeBucket`s and its
-`SubjectParticipation` overrides. Today the rollover is the only code that creates a subject instance; see
-[Classes, cohorts and rollover](classes-cohorts-and-rollover.md).
+`SubjectParticipation` overrides. It is created when the subject is assigned to the class, or when the class is
+rolled forward. Its `UnassignedOn` is `null` while the subject is taught to the class; see
+[Assigning subjects to a class](#assigning-subjects-to-a-class).
+
+## Assigning subjects to a class
+
+`SubjectAssignmentService` assigns catalogue subjects to a class and unassigns them. The class page uses it.
+
+- `AssignSubjectsAsync` assigns several subjects to one class instance.
+- `AssignSubjectToClassesAsync` assigns one subject to several class instances. It is in the Domain only; no screen
+  calls it yet (planned, issue #271).
+- `UnassignSubjectAsync` unassigns one subject instance.
+- `GetClassSubjectsAsync` reads the subjects of a class for the class page: the assigned ones, and the catalogue
+  subjects that can still be assigned. It is read-only, so it also works in a closed year.
+
+Subjects change only in an Active class instance of the Active school year. Any other class or year is refused with
+`InvariantViolationException`.
+
+Assigning:
+
+- A subject appears at most once per class instance. The unique index on the class instance and the subject also
+  covers unassigned rows, so assigning a subject that was unassigned restores its row and does not add a second one.
+- Assigning a subject again clears `UnassignedOn` on the same row. Its buckets and participation overrides are kept.
+  A restored instance that has no buckets gets a snapshot.
+- A new instance gets a `GradeBucket` snapshot of the subject's active templates, as described below. A subject with
+  no active template first gets the default template, with the whole weight, named in the UI language ("Grades", or
+  "Noten" in German). The template is stored on the subject, so the catalogue changes too.
+- `AssignSubjectsAsync` and `AssignSubjectToClassesAsync` run in one transaction: all subjects are assigned, or none.
+  The ids are checked in list order, and the first one that is refused names the error.
+
+Unassigning:
+
+- It sets `UnassignedOn` to the time from `IClock`. Nothing is deleted, and the buckets and participation overrides
+  stay.
+- It is refused while the instance has a grade, an assessment (voided ones included) or a `FinalGrade` row (a cleared
+  override included). `SubjectAssignmentService` defines "has grade records" in one place, so hiding an instance
+  never hides a record.
+
+An unassigned instance is hidden everywhere:
+
+- The grade sheet (`GradeSheetService.GetGradeSheetAsync`) and the class overview export
+  (`SubjectOverviewExportService.BuildAsync`) throw `InvariantViolationException`. Both load through
+  `SubjectGradeData.LoadAsync`.
+- The student Grades tab (`GradeSheetService.GetStudentGradesAsync`) leaves the subject out.
+- The class page lists leave it out. Close readiness raises no warning for it (see
+  [School year lifecycle](school-year-lifecycle.md)).
+- The rollover does not carry it forward (see [Classes, cohorts and rollover](classes-cohorts-and-rollover.md)).
+- `GradeService.RecordGradeAsync`, `GradeService.RecordAssessmentGradeAsync`,
+  `GradeService.SetFinalGradeOverrideAsync` and `AssessmentService.CreateAssessmentAsync` refuse a new record in it.
+  Every other write in `GradeService` and `AssessmentService` needs an existing grade, assessment or final grade row,
+  and an unassigned instance has none, so those writes cannot reach it.
+- `SchoolYearResolver` does not filter on `UnassignedOn`. The closed-year lock must still find the year of an
+  unassigned instance. No EF global query filter is used; each query filters on `UnassignedOn` itself.
 
 ## GradeBucket snapshots
 
@@ -90,10 +142,12 @@ deliberately has no foreign key back to the template. That independence is the p
 later must never reach backwards into a past year and silently change a computed average. Existing buckets never
 change when a template is edited, archived or restored.
 
-The rollover is the only code that creates a subject instance and its buckets today (see
-[Classes, cohorts and rollover](classes-cohorts-and-rollover.md)). It copies the stored active templates in sort order
-(then id), with the same name, weight and sort order. Archived templates are skipped. A subject with no stored
-templates gets no buckets.
+The subject assignment and the rollover both create buckets through `GradeBucketSnapshot`, so they take the same
+snapshot (see [Classes, cohorts and rollover](classes-cohorts-and-rollover.md)). It copies the stored active templates
+in sort order (then id), with the same name, weight and sort order. Archived templates are skipped. A subject with no
+stored templates gets no buckets when a class is rolled forward; an assignment stores the default template first.
+`GradeBucketSnapshot.EnsureActiveTemplate` adds that default template. The rollover does not call it yet; that is
+planned for issue #275.
 
 The subject average uses the snapshotted `GradeBucket.Weight`, never the live `BucketTemplate.Weight`. See
 [Grades, assessments and averages](grades-assessments-and-averages.md).
@@ -128,7 +182,16 @@ See [Rules by area](../../AGENTS.md#rules-by-area) in `AGENTS.md`.
 - `NexGrades.Domain/Services/BucketTemplateDraft.cs`
 - `NexGrades.Domain/Services/BucketTemplateIssue.cs`
 - `NexGrades.Domain/Services/BucketTemplateIssueKind.cs`
+- `NexGrades.Data/EntityMapConfigs/SubjectInstanceConfiguration.cs`
+- `NexGrades.Domain/Services/SubjectAssignmentService.cs`
+- `NexGrades.Domain/Services/GradeBucketSnapshot.cs`
+- `NexGrades.Domain/Services/ClassSubject.cs`
+- `NexGrades.Domain/Services/ClassSubjectOverview.cs`
+- `NexGrades.Domain/Services/AssignableSubject.cs`
 - `NexGrades.Domain/Services/RolloverService.cs`
+- `NexGrades.App/Features/Classes/ClassViewModel.cs`
+- `NexGrades.App/Features/Classes/SubjectInstanceRow.cs`
+- `NexGrades.App/Core/SelectItems/SelectItemsDialog.xaml`
 - `NexGrades.App/Features/Subjects/SubjectsOverviewViewModel.cs`
 - `NexGrades.App/Features/Subjects/SubjectDetailViewModel.cs`
 - `NexGrades.App/Features/Subjects/SubjectDetailPage.xaml`
