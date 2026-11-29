@@ -37,6 +37,31 @@ of paying for the same mistake again.
 
 ## Entries
 
+### 2026-11-29: PR #279 (issues #187, #192) Reset settings and a Restart now button for the language
+
+- **Cost and friction:** about 9 role-agent runs: architect, csharp-coder twice, ui-designer, tester, docs-writer
+  twice (once for this entry) and reviewer twice. Sonnet did the code, the tests and the review; docs-writer ran on
+  haiku. One placeholder agent run, started by the orchestrator, was wasted. No CI fix round. The first review gave
+  no blockers or majors and two in-scope minors. The restart launch caught only two exception types, although the
+  docs say it never throws. The failure log written after the host is disposed is best-effort. Both were fixed, and
+  the re-review was clean. The architect's plan and the csharp-coder needed no rework. The tester's mutation checks
+  on five guards all caught their change. The tester found that `PageNavigator` swallows a throwing leave check,
+  while the brief had assumed the exception propagates. Background sleeps returned early in this harness, so the
+  orchestrator's waits were slow.
+- **Lessons:**
+  - When the docs say a path never throws, catch what the docs promise, or name in the docs the exceptions it
+    covers, and brief the coder on that contract.
+  - Check each framework behaviour that a brief relies on (here, whether a throwing leave check propagates) against
+    the code before the brief goes out.
+  - Say in the docs when a log write is best-effort, such as one made after the host is disposed.
+  - Do not start a role agent without a brief; a placeholder run costs as much as a real one.
+- **Repeat check:** the narrow-catch lesson repeats PR #207 (a catch narrower than the contract of the path), so it
+  goes to the lead under the Escalation rule. The assumed-behaviour lesson repeats PR #246 (check the behaviour an
+  issue or brief assumes before writing it), so it goes to the lead too. The placeholder run repeats the wasted agent
+  call of PR #202, so it goes to the lead too. The wait lesson repeats PR #196, #219, #226, #233, #234, #238, #240,
+  #255, #257, #262, #266, #269 and #272; it is already a rule in `.claude/agents/issue-orchestrator.md`, so no new
+  escalation. The best-effort log lesson is new.
+
 ### 2026-11-29: PR #276 (issue #273) Handle load and save failures on the subject page
 
 - **Cost and friction:** 7 role-agent runs plus 1 re-review (csharp-coder sonnet twice, tester sonnet twice,
