@@ -46,4 +46,12 @@
   <data name="Settings_Updates_Offline" xml:space="preserve"><value>NexGrades could not check for updates. Check your internet connection.</value></data>
   <data name="Settings_Updates_NotInstalled" xml:space="preserve"><value>Updates are only available in the installed app.</value></data>
   <data name="Settings_Updates_SaveFailed" xml:space="preserve"><value>The update setting could not be saved.</value></data>
+  <data name="Settings_Reset_Button" xml:space="preserve"><value>Reset settings</value></data>
+  <data name="Settings_Reset_Tooltip" xml:space="preserve"><value>Resets theme, language and update preferences to their defaults. Your grades and data are not changed.</value></data>
+  <data name="Settings_Reset_Dialog_Title" xml:space="preserve"><value>Reset settings?</value></data>
+  <data name="Settings_Reset_Dialog_Message" xml:space="preserve"><value>Theme, language, automatic update checks and the beta channel return to their defaults. Your data, backups and log files are not affected.</value></data>
+  <data name="Settings_Reset_Dialog_Confirm" xml:space="preserve"><value>Reset</value></data>
+  <data name="Settings_Reset_Done" xml:space="preserve"><value>Settings were reset.</value></data>
+  <data name="Settings_Reset_SaveFailed" xml:space="preserve"><value>The settings could not be reset. Nothing was changed.</value></data>
+  <data name="Settings_Language_RestartNow_Tooltip" xml:space="preserve"><value>Closes NexGrades and starts it again so the new language applies.</value></data>
 </root>

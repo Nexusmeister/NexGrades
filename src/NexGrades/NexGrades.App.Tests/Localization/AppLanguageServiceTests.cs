@@ -165,4 +165,18 @@ public sealed class AppLanguageServiceTests
 
         _ = await Assert.ThrowsAsync<OperationCanceledException>(() => service.SetAsync(LanguagePreference.German));
     }
+
+    [Fact]
+    public async Task MarkSaved_SetsSavedAndRestartPendingWithoutWritingOrChangingCurrent()
+    {
+        var service = Create();
+        await service.InitializeAsync(_windowsUi, _windowsFormat);
+
+        service.MarkSaved(LanguagePreference.German);
+
+        Assert.Equal(LanguagePreference.German, service.Saved);
+        Assert.Equal(LanguagePreference.System, service.Current);
+        Assert.True(service.IsRestartPending);
+        Assert.Equal(0, _store.UpdateCalls);
+    }
 }
