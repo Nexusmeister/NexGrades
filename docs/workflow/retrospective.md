@@ -61,6 +61,25 @@ of paying for the same mistake again.
   weigh it under the same rule. The docs-matches-code lesson repeats PR #226, PR #230 and PR #263, so it goes to the
   lead under the Escalation rule.
 
+### 2026-11-29: PR #276 (issue #273) Handle load and save failures on the subject page
+
+- **Cost and friction:** 7 role-agent runs plus 1 re-review (csharp-coder sonnet twice, tester sonnet twice,
+  docs-writer haiku once, reviewer sonnet twice; no architect or ui-designer). One review round gave no blockers
+  or majors. The in-scope minors were a comment that described a duplicate-name rule that does not exist, and a
+  log level of Warning where the docs say Error when the teacher sees an error. They were fixed with one coder and
+  one tester pass, then a delta re-review. The tester's first mutation check made the host crash, because an
+  in-flight test did not await its held load; the tester fixed it. No CI fix round. The harness completed counted
+  sleeps instantly, so waiting was done with date-checked loops and the agent notifications. Out-of-scope or
+  untested low-risk gaps (a superseded not-found run, a cancelled run that stays quiet, `_loadFailed` reset on
+  re-navigation) are listed as no action in the PR.
+- **Lessons:**
+  - When briefing a coder on a view-model load catch, state the log level rule from
+    `docs/domain/async-loads-in-view-models.md` (Error when the teacher sees an error), so the reviewer does not
+    have to find it.
+  - Brief the coder not to invent business-rule examples in comments; check them against the docs.
+  - A tester's mutation check should await held loads in a `finally`, so a failing test cannot crash the host.
+- **Repeat check:** none new; superseded-load tests were briefed this time (PR #272 lesson applied).
+
 ### 2026-11-28: PR #272 (issue #267) Edit a subject's grade bucket templates on the subject page
 
 - **Cost and friction:** 16 role-agent runs (architect opus; csharp-coder opus once and sonnet twice; ui-designer
