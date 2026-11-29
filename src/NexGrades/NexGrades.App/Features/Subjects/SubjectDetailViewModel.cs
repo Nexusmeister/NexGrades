@@ -473,12 +473,24 @@ public partial class SubjectDetailViewModel : ViewModel
 
         // Only a new subject has no classes yet. The offer reports its own failures and skipping it leaves as before; the
         // running command keeps a second Save click from starting while the dialog is open.
-        if (createdSubject is not null)
+        try
         {
-            await _classAssigner.OfferAsync(createdSubject.Id, createdSubject.Name, cancellationToken);
+            if (createdSubject is not null)
+            {
+                await _classAssigner.OfferAsync(createdSubject.Id, createdSubject.Name, cancellationToken);
+            }
         }
-
-        _leaveGuard.LeaveWithoutPrompt(_navigation.GoBack);
+#pragma warning disable CA1031 // The subject is already stored: whatever the offer throws, the page must still leave.
+        catch (Exception ex)
+#pragma warning restore CA1031
+        {
+            LogClassOfferFailed(ex);
+        }
+        finally
+        {
+            // Always leave once saved, so a second Save cannot create the subject again.
+            _leaveGuard.LeaveWithoutPrompt(_navigation.GoBack);
+        }
     }
 
     /// <summary>
@@ -524,6 +536,9 @@ public partial class SubjectDetailViewModel : ViewModel
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Saving the subject failed.")]
     private partial void LogSaveFailed(Exception exception);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Offering the new subject to classes failed.")]
+    private partial void LogClassOfferFailed(Exception exception);
 
     private void ShowError(string message) =>
         _snackbar.Show(TextResources.Text("Common_Error"), message, ControlAppearance.Caution, new SymbolIcon(SymbolRegular.ErrorCircle24), TimeSpan.FromSeconds(5));

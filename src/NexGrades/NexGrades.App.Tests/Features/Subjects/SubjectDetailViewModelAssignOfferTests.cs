@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using NexGrades.App.Features.Subjects;
 using NexGrades.App.Tests.TestSupport;
@@ -14,26 +15,61 @@ public class SubjectDetailViewModelAssignOfferTests
     private sealed class OpenableViewModel(
         LockTestEnvironment env,
         SubjectClassAssigner assigner,
-        SubjectDetailViewModelFailureTests.GoBackRecordingNavigation navigation)
+        SubjectDetailViewModelFailureTests.GoBackRecordingNavigation navigation,
+        ILogger<SubjectDetailViewModel>? logger = null)
         : SubjectDetailViewModel(
             (Wpf.Ui.INavigationService)(object)navigation,
             env.Snackbar,
             new SubjectService(env.Factory, env.Clock),
             FakeContentDialogService.Create(Wpf.Ui.Controls.ContentDialogResult.None).Service,
             assigner,
-            NullLogger<SubjectDetailViewModel>.Instance)
+            logger ?? NullLogger<SubjectDetailViewModel>.Instance)
     {
         public Task OpenAsync(int? subjectId) => OnNavigatedToAsync(subjectId);
     }
 
     private static (OpenableViewModel ViewModel, FakeSelectItemsDialog Dialog, SubjectDetailViewModelFailureTests.GoBackRecordingNavigation Navigation) Create(
-        LockTestEnvironment env, IReadOnlyList<int>? answer)
+        LockTestEnvironment env, IReadOnlyList<int>? answer, ILogger<SubjectDetailViewModel>? logger = null)
     {
         var dialog = new FakeSelectItemsDialog(answer);
         var (_, navigation) = SubjectDetailViewModelFailureTests.GoBackRecordingNavigation.Create();
         var assigner = new SubjectClassAssigner(new SubjectAssignmentService(env.Factory, env.Clock), dialog, env.Snackbar, NullLogger<SubjectClassAssigner>.Instance);
-        return (new OpenableViewModel(env, assigner, navigation), dialog, navigation);
+        return (new OpenableViewModel(env, assigner, navigation, logger), dialog, navigation);
     }
+
+    private static Task AssertLeavesOnceAndLogsAsync(Exception thrown) => StaTestRunner.RunAsync(async () =>
+    {
+        using var env = new LockTestEnvironment(Now);
+        await SubjectClassSeed.SeedYearWithClassesAsync(env, SchoolYearStatus.Active, "5A");
+        var logger = new CapturingLogger<SubjectDetailViewModel>();
+        var (viewModel, dialog, navigation) = Create(env, null, logger);
+        dialog.OnAsk = () => throw thrown;
+        await viewModel.OpenAsync(null);
+        viewModel.Name = "Biology";
+        viewModel.ShortCode = "Bi";
+
+        var exception = await Record.ExceptionAsync(() => viewModel.SaveCommand.ExecuteAsync(null));
+
+        Assert.Null(exception);
+        Assert.Single(dialog.Requests);
+        Assert.Equal(1, navigation.GoBackCalls);
+        await using (var context = new NexGrades.Data.AppDbContext(env.Options))
+        {
+            Assert.Single(context.Subjects, s => s.Name == "Biology");
+        }
+
+        var entry = Assert.Single(logger.Entries);
+        Assert.Equal(LogLevel.Warning, entry.Level);
+        Assert.Same(thrown, entry.Exception);
+    });
+
+    [Fact]
+    public Task SaveCommand_GoesBackAndLogsOnce_WhenTheOfferThrowsInvalidOperation()
+        => AssertLeavesOnceAndLogsAsync(new InvalidOperationException("boom"));
+
+    [Fact]
+    public Task SaveCommand_GoesBackAndLogsOnce_WhenTheOfferIsCancelled()
+        => AssertLeavesOnceAndLogsAsync(new OperationCanceledException());
 
     private static async Task<int> FindSubjectIdAsync(LockTestEnvironment env, string name)
     {
