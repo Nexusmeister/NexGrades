@@ -861,4 +861,162 @@ public class SubjectAssignmentServiceTests
 
         await Assert.ThrowsAsync<InvariantViolationException>(() => CreateService(db).GetClassSubjectsAsync(9999));
     }
+
+    [Fact]
+    public async Task GetClassesForSubjectAsync_ListsActiveClassesOfTheActiveYear_InNameOrder()
+    {
+        using var db = new SqliteTestDatabase();
+        var seeded = await SeedAsync(db);
+        var classB = await AddClassAsync(db, seeded.YearId, "5B");
+        var classC = await AddClassAsync(db, seeded.YearId, "4C");
+        var subjectId = await AddSubjectAsync(db, "Maths");
+
+        var choices = await CreateService(db).GetClassesForSubjectAsync(subjectId);
+
+        Assert.True(choices.HasActiveYear);
+        Assert.Equal(["4C", "5A", "5B"], choices.Classes.Select(c => c.Name));
+        Assert.Equal([classC, seeded.ClassId, classB], choices.Classes.Select(c => c.ClassInstanceId));
+        Assert.All(choices.Classes, c => Assert.False(c.IsAssigned));
+    }
+
+    [Fact]
+    public async Task GetClassesForSubjectAsync_MarksOnlyTheClassWithAnAssignedInstance_AsAssigned()
+    {
+        using var db = new SqliteTestDatabase();
+        var seeded = await SeedAsync(db);
+        var other = await AddClassAsync(db, seeded.YearId, "5B");
+        var subjectId = await AddSubjectAsync(db, "Maths");
+        await AddInstanceAsync(db, seeded.ClassId, subjectId);
+
+        var choices = await CreateService(db).GetClassesForSubjectAsync(subjectId);
+
+        Assert.True(choices.Classes.Single(c => c.ClassInstanceId == seeded.ClassId).IsAssigned);
+        Assert.False(choices.Classes.Single(c => c.ClassInstanceId == other).IsAssigned);
+    }
+
+    [Fact]
+    public async Task GetClassesForSubjectAsync_DoesNotMarkAssigned_WhenOnlyAnotherSubjectIsAssigned()
+    {
+        using var db = new SqliteTestDatabase();
+        var seeded = await SeedAsync(db);
+        var maths = await AddSubjectAsync(db, "Maths");
+        var art = await AddSubjectAsync(db, "Art");
+        await AddInstanceAsync(db, seeded.ClassId, art);
+
+        var choices = await CreateService(db).GetClassesForSubjectAsync(maths);
+
+        Assert.False(Assert.Single(choices.Classes).IsAssigned);
+    }
+
+    [Fact]
+    public async Task GetClassesForSubjectAsync_CountsAnUnassignedInstance_AsNotAssigned()
+    {
+        using var db = new SqliteTestDatabase();
+        var seeded = await SeedAsync(db);
+        var subjectId = await AddSubjectAsync(db, "Maths");
+        await AddInstanceAsync(db, seeded.ClassId, subjectId, unassignedOn: Now);
+
+        var choices = await CreateService(db).GetClassesForSubjectAsync(subjectId);
+
+        Assert.False(Assert.Single(choices.Classes).IsAssigned);
+    }
+
+    [Fact]
+    public async Task GetClassesForSubjectAsync_ShowsAssigned_AfterAssigningAgainFollowingAnUnassign()
+    {
+        using var db = new SqliteTestDatabase();
+        var seeded = await SeedAsync(db);
+        var subjectId = await AddSubjectAsync(db, "Maths", new Template("Written", 100m, 0));
+        var service = CreateService(db);
+        var instances = await service.AssignSubjectToClassesAsync(subjectId, [seeded.ClassId], DefaultName);
+        await service.UnassignSubjectAsync(instances[0].Id);
+        Assert.False(Assert.Single((await service.GetClassesForSubjectAsync(subjectId)).Classes).IsAssigned);
+
+        await service.AssignSubjectToClassesAsync(subjectId, [seeded.ClassId], DefaultName);
+
+        Assert.True(Assert.Single((await service.GetClassesForSubjectAsync(subjectId)).Classes).IsAssigned);
+    }
+
+    [Fact]
+    public async Task GetClassesForSubjectAsync_LeavesOutArchivedClasses()
+    {
+        using var db = new SqliteTestDatabase();
+        var seeded = await SeedAsync(db);
+        await AddClassAsync(db, seeded.YearId, "5B", ClassInstanceStatus.Archived);
+        var subjectId = await AddSubjectAsync(db, "Maths");
+
+        var choices = await CreateService(db).GetClassesForSubjectAsync(subjectId);
+
+        Assert.Equal(seeded.ClassId, Assert.Single(choices.Classes).ClassInstanceId);
+    }
+
+    [Theory]
+    [InlineData(SchoolYearStatus.Planned)]
+    [InlineData(SchoolYearStatus.Closed)]
+    public async Task GetClassesForSubjectAsync_LeavesOutClassesOfYearsThatAreNotActive(SchoolYearStatus otherStatus)
+    {
+        using var db = new SqliteTestDatabase();
+        var seeded = await SeedAsync(db);
+        var otherYear = await AddYearAsync(db, "2026/27", otherStatus);
+        await AddClassAsync(db, otherYear, "6A");
+        var subjectId = await AddSubjectAsync(db, "Maths");
+
+        var choices = await CreateService(db).GetClassesForSubjectAsync(subjectId);
+
+        Assert.True(choices.HasActiveYear);
+        Assert.Equal(seeded.ClassId, Assert.Single(choices.Classes).ClassInstanceId);
+    }
+
+    [Theory]
+    [InlineData(SchoolYearStatus.Planned)]
+    [InlineData(SchoolYearStatus.Closed)]
+    public async Task GetClassesForSubjectAsync_ReportsNoActiveYearAndNoClasses_WhenNoYearIsActive(SchoolYearStatus status)
+    {
+        using var db = new SqliteTestDatabase();
+        await SeedAsync(db, yearStatus: status);
+        var subjectId = await AddSubjectAsync(db, "Maths");
+
+        var choices = await CreateService(db).GetClassesForSubjectAsync(subjectId);
+
+        Assert.False(choices.HasActiveYear);
+        Assert.Empty(choices.Classes);
+    }
+
+    [Fact]
+    public async Task GetClassesForSubjectAsync_ReportsNoClasses_WhenTheActiveYearHasNone()
+    {
+        using var db = new SqliteTestDatabase();
+        await AddYearAsync(db, "2025/26", SchoolYearStatus.Active);
+        var subjectId = await AddSubjectAsync(db, "Maths");
+
+        var choices = await CreateService(db).GetClassesForSubjectAsync(subjectId);
+
+        Assert.True(choices.HasActiveYear);
+        Assert.Empty(choices.Classes);
+    }
+
+    [Fact]
+    public async Task GetClassesForSubjectAsync_Throws_ForUnknownSubject()
+    {
+        using var db = new SqliteTestDatabase();
+        await SeedAsync(db);
+        var before = await CountAsync(db);
+
+        await Assert.ThrowsAsync<InvariantViolationException>(() => CreateService(db).GetClassesForSubjectAsync(9999));
+
+        Assert.Equal(before, await CountAsync(db));
+    }
+
+    [Fact]
+    public async Task GetClassesForSubjectAsync_ChangesNothing()
+    {
+        using var db = new SqliteTestDatabase();
+        await SeedAsync(db);
+        var subjectId = await AddSubjectAsync(db, "Maths", new Template("Written", 100m, 0));
+        var before = await CountAsync(db);
+
+        await CreateService(db).GetClassesForSubjectAsync(subjectId);
+
+        Assert.Equal(before, await CountAsync(db));
+    }
 }

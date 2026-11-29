@@ -3,14 +3,23 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.EntityFrameworkCore;
 using NexGrades.App.Core;
+using NexGrades.App.Localization;
 using NexGrades.Data;
+using Wpf.Ui;
+using Wpf.Ui.Controls;
 
 namespace NexGrades.App.Features.Subjects;
 
-/// <summary>Lists the subject catalogue and opens the form to add or edit a subject.</summary>
+/// <summary>Lists the subject catalogue, opens the form to add or edit a subject and assigns a subject to classes.</summary>
 /// <param name="navigator">Opens the subject form.</param>
 /// <param name="dbContextFactory">Creates the short-lived context used to load the subjects.</param>
-public partial class SubjectsOverviewViewModel(PageNavigator navigator, IDbContextFactory<AppDbContext> dbContextFactory) : ViewModel
+/// <param name="classAssigner">Offers the classes a subject can be assigned to and assigns it.</param>
+/// <param name="snackbar">Reports when no subject is selected for assigning.</param>
+public partial class SubjectsOverviewViewModel(
+    PageNavigator navigator,
+    IDbContextFactory<AppDbContext> dbContextFactory,
+    SubjectClassAssigner classAssigner,
+    ISnackbarService snackbar) : ViewModel
 {
     /// <summary>
     /// True once the first load has finished, successfully or not, so the page shows its empty-state text only
@@ -37,6 +46,24 @@ public partial class SubjectsOverviewViewModel(PageNavigator navigator, IDbConte
         ArgumentNullException.ThrowIfNull(subject);
 
         navigator.NavigateWithHierarchy<SubjectDetailPage>(subject.Id);
+    }
+
+    /// <summary>
+    /// Offers the Active classes the subject can be assigned to and assigns it to the ones the teacher ticks.
+    /// Without a subject it says so instead.
+    /// </summary>
+    /// <param name="subject">The subject row to assign.</param>
+    /// <param name="cancellationToken">Cancels the read, the dialog and the save.</param>
+    [RelayCommand]
+    private async Task AssignToClassesAsync(SubjectRow? subject, CancellationToken cancellationToken = default)
+    {
+        if (subject is null)
+        {
+            snackbar.Show(TextResources.Text("Common_Info"), TextResources.Text("Subjects_Overview_Assign_NoSelection"), ControlAppearance.Info, new SymbolIcon(SymbolRegular.Info24), TimeSpan.FromSeconds(5));
+            return;
+        }
+
+        await classAssigner.OfferAsync(subject.Id, subject.Name, cancellationToken);
     }
 
     [RelayCommand]

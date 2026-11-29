@@ -37,6 +37,28 @@ of paying for the same mistake again.
 
 ## Entries
 
+### 2026-11-29: PR #281 (issues #271, #183) Bulk-assign a subject to classes
+
+- **Cost and friction:** The 5-hour usage limit cut the run off once, in the middle of the tester run; the work
+  resumed from the uncommitted worktree after the reset (a half-written test check found nothing broken, and the
+  tester finished the mutation checks). Role runs were slow: coder, ui-designer, tester and docs-writer (haiku) each
+  ran several minutes, and the orchestrator waited with many polling loops. No CI fix rounds. One review round gave
+  no blockers or majors and two minors, one of them "no action". The lead sent the PR back after "Ready to merge": the
+  other minor (the offer throwing after a successful create left the form open with an unset edit id) is in code this
+  PR adds, so under the minors rule it is an in-scope minor and was fixed in this PR (try/catch/finally so the page
+  always leaves; test with a throwing offer) instead of becoming follow-up #282 (which is now closed by this PR); one
+  extra round of coder, tester, delta review, smoke start and CI. The docs-writer reported that Bash was unavailable
+  to it, so it could not run `git diff`. Agents ran in sequence in one worktree (architect, csharp-coder, ui-designer,
+  tester, docs-writer, reviewer), on sonnet, with haiku for the docs.
+- **Lessons:**
+  - Commit the worktree before a long wait, so a usage-limit cut loses nothing.
+  - Keep test and docs runs short and well scoped.
+  - When a follow-up dialog is added after a save, check the unexpected-exception path after a successful create
+    (the form kept an unset edit id).
+  - An orchestrator must fix a minor that sits in code the PR itself adds, and file follow-ups only for code
+    outside the PR.
+- **Repeat check:** none.
+
 ### 2026-11-29: PR #280 (issue #275) Rollover: add the default bucket template for a subject without templates
 
 - **Cost and friction:** one review round with a major: the audit tests ran without `ClosedYearAuditInterceptor`,

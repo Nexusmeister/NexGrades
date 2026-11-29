@@ -137,6 +137,7 @@ public static class HostBuilderExtensions
         // Subjects
         services.AddSingleton<SubjectsOverviewPage>();
         services.AddSingleton<SubjectsOverviewViewModel>();
+        services.AddTransient<SubjectClassAssigner>();
         services.AddTransient<SubjectDetailPage>();
         services.AddTransient<SubjectDetailViewModel>();
 

@@ -7,10 +7,11 @@ using NexGrades.Domain.Time;
 namespace NexGrades.Domain.Services;
 
 /// <summary>
-/// Assigns catalogue subjects to classes and unassigns them, and lists the subjects of a class for the class page.
-/// Subjects change only in an Active class instance of the Active school year. Assigning creates a
-/// <see cref="SubjectInstance"/> with <see cref="GradeBucket"/> snapshots of the subject's active templates; unassigning
-/// hides it (<see cref="SubjectInstance.UnassignedOn"/>), and assigning the subject again restores the same row.
+/// Assigns catalogue subjects to classes and unassigns them. It lists the subjects of a class for the class page and
+/// the classes of a subject for the subject pages. Subjects change only in an Active class instance of the Active
+/// school year. Assigning creates a <see cref="SubjectInstance"/> with <see cref="GradeBucket"/> snapshots of the
+/// subject's active templates; unassigning hides it (<see cref="SubjectInstance.UnassignedOn"/>), and assigning the
+/// subject again restores the same row.
 /// </summary>
 /// <param name="contextFactory">Creates the short-lived context that each call opens.</param>
 /// <param name="clock">Source of the timestamp that unassigning records.</param>
@@ -176,11 +177,54 @@ public sealed class SubjectAssignmentService(IDbContextFactory<AppDbContext> con
         });
 
     /// <summary>
+    /// Reads the classes <paramref name="subjectId"/> can be assigned to in bulk: the Active class instances of the
+    /// Active school year, each with whether the subject is already assigned to it. Read-only.
+    /// </summary>
+    /// <param name="subjectId">The catalogue subject.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <exception cref="InvariantViolationException">The subject does not exist.</exception>
+    public Task<SubjectClassChoices> GetClassesForSubjectAsync(int subjectId, CancellationToken cancellationToken = default) =>
+        DomainOperation.RunAsync("SubjectAssignmentService.GetClassesForSubject", async () =>
+        {
+            await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
+
+            if (!await context.Subjects.AsNoTracking().AnyAsync(s => s.Id == subjectId, cancellationToken))
+            {
+                throw new InvariantViolationException($"Subject {subjectId} does not exist.");
+            }
+
+            var hasActiveYear = await context.SchoolYears.AsNoTracking()
+                .AnyAsync(y => y.Status == SchoolYearStatus.Active, cancellationToken);
+            if (!hasActiveYear)
+            {
+                return new SubjectClassChoices(false, []);
+            }
+
+            var rows = await context.ClassInstances.AsNoTracking()
+                .Where(ci => ci.Status == ClassInstanceStatus.Active && ci.SchoolYear.Status == SchoolYearStatus.Active)
+                .Select(ci => new
+                {
+                    ci.Id,
+                    ci.Name,
+                    IsAssigned = ci.SubjectInstances.Any(si => si.SubjectId == subjectId && si.UnassignedOn == null),
+                })
+                .ToListAsync(cancellationToken);
+
+            var classes = rows
+                .Select(r => new ClassChoice(r.Id, r.Name, r.IsAssigned))
+                .OrderBy(c => c.Name, StringComparer.CurrentCulture)
+                .ThenBy(c => c.ClassInstanceId)
+                .ToList();
+            return new SubjectClassChoices(true, classes);
+        });
+
+    /// <summary>
     /// Assigns every (class instance, subject) pair on <paramref name="context"/> in one transaction. Ids are checked in
-    /// phases, each in list order: first the class instances (missing, not Active, school year not Active), then that the
-    /// subjects exist, then that no pair is already assigned; the first refusal found names the error. New and restored instances without buckets get a snapshot
-    /// of the subject's active templates, after the default template has been added to a subject that has none; that
-    /// template rolls back with everything else when a later step throws.
+    /// phases, each in list order: first the class instances (missing, not Active, school year not Active), then that
+    /// the subjects exist, then that no pair is already assigned; the first refusal found names the error. New and
+    /// restored instances without buckets get a snapshot of the subject's active templates, after the default template
+    /// has been added to a subject that has none; that template rolls back with everything else when a later step
+    /// throws.
     /// </summary>
     private static async Task<IReadOnlyList<SubjectInstance>> AssignCoreAsync(
         AppDbContext context,

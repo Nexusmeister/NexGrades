@@ -36,6 +36,7 @@
                     <DataTemplate>
                         <CheckBox Margin="{StaticResource Ng.Margin.Tight}"
                                   Content="{Binding Label}"
+                                  IsEnabled="{Binding IsEnabled}"
                                   IsChecked="{Binding IsSelected}" />
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>

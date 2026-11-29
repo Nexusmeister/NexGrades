@@ -24,7 +24,7 @@ public class FormLeaveGuardTests
     private sealed class OpenableClassViewModel(LockTestEnvironment env, INavigationService navigation, IContentDialogService dialogs)
         : ClassViewModel(navigation, env.Snackbar, env.Factory, new ClassService(env.Factory), null!, null!, null!, dialogs,
             new YearLockViewModelFactory(env.Monitor, new FakeUnlockDialog(), env.Snackbar, env.Clock, NullLogger<YearLockViewModel>.Instance),
-            new SubjectAssignmentService(env.Factory, env.Clock), null!, NullLogger<ClassViewModel>.Instance)
+            new SubjectAssignmentService(env.Factory, env.Clock), new FakeSelectItemsDialog(null), NullLogger<ClassViewModel>.Instance)
     {
         public Task OpenAsync(int? classInstanceId) => OnNavigatedToAsync(classInstanceId);
     }
@@ -57,7 +57,9 @@ public class FormLeaveGuardTests
     }
 
     private static SubjectDetailViewModel CreateSubject(LockTestEnvironment env, INavigationService navigation, IContentDialogService dialogs) =>
-        new(navigation, env.Snackbar, new SubjectService(env.Factory, env.Clock), dialogs, NullLogger<SubjectDetailViewModel>.Instance);
+        new(navigation, env.Snackbar, new SubjectService(env.Factory, env.Clock), dialogs,
+            new SubjectClassAssigner(new SubjectAssignmentService(env.Factory, env.Clock), new FakeSelectItemsDialog(null), env.Snackbar, NullLogger<SubjectClassAssigner>.Instance),
+            NullLogger<SubjectDetailViewModel>.Instance);
 
     // ClassViewModel
 

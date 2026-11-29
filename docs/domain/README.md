@@ -56,7 +56,8 @@ short-lived context per method.
 - `SchoolYearService`: the startup bootstrap of an Active year, the Planned successor.
 - `YearCloseService`: close readiness, closing and activating the next year.
 - `RolloverService`: rolling a class forward, archiving it, rollover state.
-- `SubjectAssignmentService`: assigning and unassigning subjects of a class, and listing a class's subjects.
+- `SubjectAssignmentService`: assigning and unassigning subjects of a class, listing a class's subjects, and listing
+  the classes a subject can be assigned to.
 - `ClassService`: creating and renaming classes.
 - `StudentService`: creating and renaming students, enrolling them on creation.
 - `EnrollmentService`: enrolling a student, with the one-enrollment-per-year rule.

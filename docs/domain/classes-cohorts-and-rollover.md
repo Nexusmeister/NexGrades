@@ -82,7 +82,9 @@ existing class only.
 - "Assign subjects…" (German "Fächer zuordnen ...") opens a checklist of the catalogue subjects that are not yet
   assigned to the class. It is `SelectItemsDialog`, the reusable checklist in `Core/SelectItems`, which takes its
   texts from the caller. Confirming needs at least one checked subject, and then all checked subjects are assigned in
-  one step. When no subject is left to assign, the page says so instead of opening the dialog.
+  one step. When no subject is left to assign, the page says so instead of opening the dialog. The page passes no
+  disabled entries (`SelectableItemOption.IsDisabled`). See
+  [the checklist dialog](subjects-buckets-and-participation.md#the-checklist-dialog).
 - Each assigned subject has an "Unassign" action (German "Zuordnung aufheben"). It asks nothing and hides the subject
   from the class at once. Assigning it again brings it back as it was. The action is hidden for a subject that has
   grades, assessments or final grades, because the Domain refuses to unassign it.

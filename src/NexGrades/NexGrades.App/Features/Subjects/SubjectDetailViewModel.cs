@@ -8,6 +8,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using NexGrades.App.Core;
 using NexGrades.App.Localization;
+using NexGrades.Data.Entities;
 using NexGrades.Domain.Exceptions;
 using NexGrades.Domain.Services;
 using Wpf.Ui;
@@ -31,6 +32,7 @@ public partial class SubjectDetailViewModel : ViewModel
     private readonly INavigationService _navigation;
     private readonly ISnackbarService _snackbar;
     private readonly SubjectService _subjectService;
+    private readonly SubjectClassAssigner _classAssigner;
     private readonly LeaveGuard _leaveGuard;
     private readonly ILogger<SubjectDetailViewModel> _logger;
     private int _loadVersion;
@@ -57,13 +59,15 @@ public partial class SubjectDetailViewModel : ViewModel
     /// <param name="snackbar">Reports the outcome of a save.</param>
     /// <param name="subjectService">Loads, validates and saves the subject.</param>
     /// <param name="contentDialogService">Asks before unsaved input is discarded.</param>
+    /// <param name="classAssigner">Offers to assign a newly saved subject to classes.</param>
     /// <param name="logger">Records failed loads and saves, without record content.</param>
-    public SubjectDetailViewModel(INavigationService navigation, ISnackbarService snackbar, SubjectService subjectService, IContentDialogService contentDialogService, ILogger<SubjectDetailViewModel> logger)
+    public SubjectDetailViewModel(INavigationService navigation, ISnackbarService snackbar, SubjectService subjectService, IContentDialogService contentDialogService, SubjectClassAssigner classAssigner, ILogger<SubjectDetailViewModel> logger)
     {
         _logger = logger;
         _navigation = navigation;
         _snackbar = snackbar;
         _subjectService = subjectService;
+        _classAssigner = classAssigner;
         _leaveGuard = new LeaveGuard(contentDialogService);
         SetFormState(null, string.Empty, string.Empty, BucketTemplateLayout.CreateDefault(DefaultTemplateName));
     }
@@ -459,16 +463,54 @@ public partial class SubjectDetailViewModel : ViewModel
             return;
         }
 
+        var (saved, createdSubject) = await TryStoreAsync(templates, cancellationToken);
+        if (!saved)
+        {
+            return;
+        }
+
+        _snackbar.Show(TextResources.Text("Common_Success"), TextResources.Text("Subjects_DetailPage_Saved"), ControlAppearance.Success, new SymbolIcon(SymbolRegular.CheckmarkCircle32), TimeSpan.FromSeconds(5));
+
+        // Only a new subject has no classes yet. The offer reports its own failures and skipping it leaves as before; the
+        // running command keeps a second Save click from starting while the dialog is open.
+        try
+        {
+            if (createdSubject is not null)
+            {
+                await _classAssigner.OfferAsync(createdSubject.Id, createdSubject.Name, cancellationToken);
+            }
+        }
+#pragma warning disable CA1031 // The subject is already stored: whatever the offer throws, the page must still leave.
+        catch (Exception ex)
+#pragma warning restore CA1031
+        {
+            LogClassOfferFailed(ex);
+        }
+        finally
+        {
+            // Always leave once saved, so a second Save cannot create the subject again.
+            _leaveGuard.LeaveWithoutPrompt(_navigation.GoBack);
+        }
+    }
+
+    /// <summary>
+    /// Stores the form as a new or an existing subject and reports a refused or failed save on a snackbar.
+    /// </summary>
+    /// <returns>
+    /// Whether the save succeeded, and the created subject when it was new (<see langword="null"/> for an update).
+    /// </returns>
+    private async Task<(bool Saved, Subject? Created)> TryStoreAsync(
+        IReadOnlyList<BucketTemplateDraft> templates, CancellationToken cancellationToken)
+    {
         try
         {
             if (_editingSubjectId is { } id)
             {
                 await _subjectService.UpdateSubjectAsync(id, Name, ShortCode, templates, cancellationToken);
+                return (true, null);
             }
-            else
-            {
-                await _subjectService.CreateSubjectAsync(Name, ShortCode, templates, cancellationToken);
-            }
+
+            return (true, await _subjectService.CreateSubjectAsync(Name, ShortCode, templates, cancellationToken));
         }
         catch (InvariantViolationException ex)
         {
@@ -476,17 +518,14 @@ public partial class SubjectDetailViewModel : ViewModel
             LogSaveRejected(ex);
             ShowError(TextResources.Format(
                 "Subjects_DetailPage_Save_Failed_Format", SubjectService.MaxNameLength, SubjectService.MaxShortCodeLength));
-            return;
         }
         catch (Exception ex) when (ex is DbUpdateException or DbException or InvalidOperationException)
         {
             LogSaveFailed(ex);
             ShowError(TextResources.Text("Subjects_DetailPage_Save_Failed_Generic"));
-            return;
         }
 
-        _snackbar.Show(TextResources.Text("Common_Success"), TextResources.Text("Subjects_DetailPage_Saved"), ControlAppearance.Success, new SymbolIcon(SymbolRegular.CheckmarkCircle32), TimeSpan.FromSeconds(5));
-        _leaveGuard.LeaveWithoutPrompt(_navigation.GoBack);
+        return (false, null);
     }
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Loading the subject for editing failed.")]
@@ -497,6 +536,9 @@ public partial class SubjectDetailViewModel : ViewModel
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Saving the subject failed.")]
     private partial void LogSaveFailed(Exception exception);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Offering the new subject to classes failed.")]
+    private partial void LogClassOfferFailed(Exception exception);
 
     private void ShowError(string message) =>
         _snackbar.Show(TextResources.Text("Common_Error"), message, ControlAppearance.Caution, new SymbolIcon(SymbolRegular.ErrorCircle24), TimeSpan.FromSeconds(5));
