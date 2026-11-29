@@ -110,8 +110,9 @@ shutdown. The update notice's Restart now does the same, but it starts no proces
 2. Otherwise the host is stopped and disposed.
 3. Last, `AppRestarter.LaunchRequestedProcess` starts `Environment.ProcessPath` with the same arguments as the
    running process, so the saved language applies. The new process starts only after this one has disposed the
-   host. If the executable path is unknown, a warning is logged and nothing starts. A failed start logs the
-   exception type only.
+   host. If the executable path is unknown, a warning is logged and nothing starts. A failed start of any kind is
+   caught and logged with the exception type only, on a best-effort basis: logging is already shut down at this
+   point, so the entry may be lost, and the app simply closes.
 
 Without a restart request, `LaunchRequestedProcess` starts nothing. The app has no single-instance check. If one is
 added, its mutex must be released before step 3, or the new process would find the old one still running.

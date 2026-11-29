@@ -1,5 +1,5 @@
-using System.ComponentModel;
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 using Microsoft.Extensions.Logging;
 using NexGrades.App.Updates;
 
@@ -67,6 +67,10 @@ public sealed partial class AppRestarter : IAppRestarter
     }
 
     /// <inheritdoc />
+    /// <remarks>
+    /// Runs after the host is disposed, so a failed start is logged on a best-effort basis and the entry may be lost.
+    /// </remarks>
+    [SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Runs in the async void exit handler and must never throw; a failed start only leaves the app closed.")]
     public void LaunchRequestedProcess(bool updateApplied)
     {
         if (!_requested || updateApplied)
@@ -91,9 +95,10 @@ public sealed partial class AppRestarter : IAppRestarter
         {
             _launcher(startInfo);
         }
-        catch (Exception ex) when (ex is Win32Exception or InvalidOperationException)
+        catch (Exception ex)
         {
-            // Only the type: the message can carry the path, which carries the Windows user name.
+            // Only the type: the message can carry the path, which carries the Windows user name. The host is
+            // already disposed, so the logger may drop this entry.
             LogStartFailed(ex.GetType().Name);
         }
     }

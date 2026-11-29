@@ -14,7 +14,8 @@ public interface IAppRestarter
 
     /// <summary>
     /// Starts the new process if a restart was requested and no update was handed to the updater. Called at the very end
-    /// of the exit handler, when the database, log and settings files are released. Never throws.
+    /// of the exit handler, when the database, log and settings files are released. Never throws. A failed start is logged on a best-effort basis, because logging is
+    /// already shut down by then and the entry may be lost; the app simply closes.
     /// </summary>
     /// <param name="updateApplied">Whether the updater was started, which restarts the app itself.</param>
     void LaunchRequestedProcess(bool updateApplied);

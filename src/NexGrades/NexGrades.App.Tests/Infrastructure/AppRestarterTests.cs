@@ -103,6 +103,7 @@ public sealed class AppRestarterTests
     [Theory]
     [InlineData(typeof(Win32Exception))]
     [InlineData(typeof(InvalidOperationException))]
+    [InlineData(typeof(PlatformNotSupportedException))]
     public void LaunchRequestedProcess_DoesNotThrowAndLogsTypeOnly_WhenStartingFails(Type failure)
     {
         var restarter = Create(launcher: _ => throw (Exception)Activator.CreateInstance(failure, "secret-user-path")!);
