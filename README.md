@@ -45,6 +45,8 @@ server.
 - Excel export: **Export to Excel** on the class page writes the overview of one subject. **Export notes…** on the
   Notes tab writes a student's notes for a date range, with or without archived notes.
 - **Settings** > **Open log folder** opens the folder with the log files.
+- **Settings** > **Database** > **Reset database…** removes all data and starts with an empty grade book. Your settings
+  are kept. Before it removes anything, NexGrades saves a verified backup (see [Backups](#backups)).
 - The app is available in English and German. Choose the language under **Settings** > **Language**; it applies after a restart.
 
 ## Install
@@ -104,7 +106,9 @@ Uninstalling the Setup.exe install removes the app folder `%LOCALAPPDATA%\NexGra
 Before you do anything risky, copy `app.db` with NexGrades closed. Keep the copy on encrypted media (see
 [Data protection](#data-protection)).
 
-Nothing is deleted. Notes are archived, and grades and assessments are voided. You can restore any of them.
+Records are never deleted. Notes are archived, and grades and assessments are voided. You can restore any of them.
+The one exception is a reset that you ask for: **Reset database** replaces the whole database file, after a verified
+backup (see [Backups](#backups)).
 
 ## Backups
 

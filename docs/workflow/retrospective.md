@@ -58,7 +58,8 @@ of paying for the same mistake again.
   the lead decides whether that counts under the Escalation rule. The local-value lesson is related to PR #257 (a
   grid's own row style replaced the keyed WPF-UI style), but it is a different miss. The archived-row finding is
   related to PR #272 (archived row showing unreadable weight text), but it is a different defect. The missing SDK on
-  PATH is new.
+  PATH repeats PR #287, PR #289 and PR #291 (no .NET SDK, or the .NET 11 SDK not on PATH), and PR #290 (an SDK 10
+  where `global.json` pins 11.0). It goes to the lead under the Escalation rule.
 
 ### 2026-12-09: PR #291 (issue #186) Settings: Reset database
 
@@ -82,7 +83,7 @@ of paying for the same mistake again.
   - Brief a tester with a command form the permission classifier allows, and report a denied command rather than
     working around it.
   - Commit the worktree before a long coder run, so a usage-limit cut loses nothing.
-- **Repeat check:** the SDK-prefix lesson repeats PR #289 (the entry below), so it goes to the lead under the
+- **Repeat check:** the SDK-prefix lesson repeats PR #289, so it goes to the lead under the
   Escalation rule. The denied-command lesson repeats PR #262 (a git command denied by the classifier), and the
   commit-before-wait lesson repeats PR #281; both go to the lead too. The stale-docs lesson repeats PR #272 and
   PR #278 (stale doc sentences after a change), so it goes to the lead under the Escalation rule. The
@@ -149,7 +150,7 @@ of paying for the same mistake again.
   - When the .NET SDK is missing locally, the PR says which checks did not run; CI is then the build check.
 - **Repeat check:** the external-behaviour lesson repeats PR #246 (check the behaviour a brief assumes against the
   real tool before writing it), so it goes to the lead under the Escalation rule. The local-SDK lesson is new.
->
+
 ### 2026-11-29: PR #284 (issue #283) Suppress CA1031 with an attribute instead of a pragma
 
 - **Cost and friction:** none blocking. No CI fix round. One review round (reviewer, sonnet) gave "Ready to merge"
