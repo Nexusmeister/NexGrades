@@ -62,6 +62,26 @@ of paying for the same mistake again.
   SDK check and the date-compare lesson are new. The denied-check lesson is related to PR #219 and PR #262
   (permission denials), but it is a different lesson.
 
+### 2026-12-09: PR #289 (issue #189) Scoped ui:Button template override for PressedForeground binding errors
+
+- **Cost and friction:** the first attempt stopped because the .NET 11 SDK was not on PATH (a per-user install needs
+  `DOTNET_ROOT` and `PATH` set). It resumed after the lead supplied them. The ui-designer's first template copy
+  contained hex colours, which broke the existing `XamlSources_HaveNoHexColours` design-rule test. One extra
+  ui-designer round fixed the colours. The new test had a missing `using` and no `Application` instance, and the tester
+  fixed it. The ui-designer should have run the full test suite after adding the XAML. The reviewer (sonnet) gave
+  "Ready to merge" with no blockers or majors and three minors: the `Anchor` premise was not verified (checked against
+  upstream WPF-UI and confirmed), the test depth, and a duplicated test helper. The last two are recorded as no action.
+  Role-agent runs: 5 (ui-designer twice, tester and reviewer on sonnet, docs-writer on haiku). No CI fix round and one
+  review round. Follow-up #288 removes the template copy once WPF-UI fixes the binding.
+- **Lessons:**
+  - Put the SDK prefix (`DOTNET_ROOT` and `PATH`) in every build brief, so no run stops on a missing SDK.
+  - A ui-designer must use theme resources, not hex colours, and run the full `dotnet test` after adding XAML.
+  - Check a framework premise (here the `Anchor` name) against the upstream source before it goes into code or a brief.
+- **Repeat check:** the premise lesson repeats PR #246 (check external behaviour before writing it) and PR #279 (check
+  the framework behaviour a brief relies on), so it goes to the lead under the Escalation rule. The SDK prefix is
+  related to PR #255 and PR #260 (environment prefixes and shell state), but the cause here is a missing SDK on PATH,
+  so it is a different lesson. The hex-colour and full-test lessons are new.
+
 ### 2026-12-09: PR #287 (issue #136) Opt-in Azure Trusted Signing
 
 - **Cost and friction:** no CI fix round. One review round (reviewer, sonnet) found one major and three minors. The
