@@ -3,6 +3,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Threading;
+using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -236,6 +237,10 @@ public partial class App : Application
 
         StartupDiagnostics.LogShutdown(logger);
         host.Dispose();
+
+        // Pooled SQLite connections keep the database file open after the host is gone; a restart for a database reset
+        // must find it released, or the new process cannot rename it.
+        SqliteConnection.ClearAllPools();
 
         // Last: the new process must not contend for the database, log or settings files this one has just released.
         // Not started when the updater restarts the app itself.

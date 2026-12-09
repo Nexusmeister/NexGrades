@@ -1,5 +1,4 @@
 using System.IO;
-using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Configuration;
 using NexGrades.App.Storage;
 
@@ -42,31 +41,8 @@ public sealed record DatabaseBackupLocation(string? Directory)
             return new DatabaseBackupLocation(paths.BackupDirectory);
         }
 
-        var databaseFile = DatabaseFile(location.ConnectionString);
+        var databaseFile = location.FilePath;
         var databaseFolder = databaseFile is null ? null : Path.GetDirectoryName(databaseFile);
         return new DatabaseBackupLocation(databaseFolder is null ? null : Path.Combine(databaseFolder, AppDataPaths.BackupDirectoryName));
-    }
-
-    /// <summary>The full path of the database file, or <see langword="null"/> for an in-memory or URI data source.</summary>
-    private static string? DatabaseFile(string connectionString)
-    {
-        try
-        {
-            var builder = new SqliteConnectionStringBuilder(connectionString);
-            var dataSource = builder.DataSource;
-            if (builder.Mode == SqliteOpenMode.Memory
-                || string.IsNullOrWhiteSpace(dataSource)
-                || string.Equals(dataSource, ":memory:", StringComparison.OrdinalIgnoreCase)
-                || dataSource.StartsWith("file:", StringComparison.OrdinalIgnoreCase))
-            {
-                return null;
-            }
-
-            return Path.GetFullPath(dataSource);
-        }
-        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
-        {
-            return null;
-        }
     }
 }

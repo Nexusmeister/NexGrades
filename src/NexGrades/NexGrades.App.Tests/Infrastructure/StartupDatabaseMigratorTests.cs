@@ -37,6 +37,7 @@ public sealed class StartupDatabaseMigratorTests : IDisposable
     {
         var factory = new OptionsFactory(_options);
         return new StartupDatabaseMigrator(
+            new DatabaseResetService(new DatabaseBackupService(factory, new TestClock(new DateTime(2026, 11, 15, 10, 30, 0)), NullLogger<DatabaseBackupService>.Instance), NullLogger<DatabaseResetService>.Instance),
             new DatabaseMigrationService(factory, NullLogger<DatabaseMigrationService>.Instance),
             new DatabaseBackupService(factory, new TestClock(new DateTime(2026, 11, 15, 10, 30, 0)), NullLogger<DatabaseBackupService>.Instance),
             new DatabaseBackupLocation(backupDirectory),

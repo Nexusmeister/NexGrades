@@ -37,6 +37,34 @@ of paying for the same mistake again.
 
 ## Entries
 
+### 2026-12-09: PR #291 (issue #186) Settings: Reset database
+
+- **Cost and friction:** one review round (reviewer, opus) with a major: a locked database file kept the reset
+  marker, so the next start could delete data written after the backup. The fix abandons the reset when the file is
+  still in use at that start, then one re-review. Two minors were fixed in one more round, then a small re-review.
+  No CI fix round so far. The first csharp-coder could not build, because the .NET 11 SDK was not on PATH (a
+  per-user install needs `DOTNET_ROOT` and `PATH`). A rate-limit interruption cut one coder agent off, and it was
+  re-run. The permission classifier denied a tester's mutation-check command, and it was not worked around.
+  Review findings a role should have caught: the architect and the csharp-coder should have found the locked-file
+  path, because the app has no single-instance check. The csharp-coder reused one abandon log message for a
+  different reason and left stale XML docs after a behaviour change. Role-agent runs by model: architect (opus);
+  reviewer (opus) twice and (sonnet) once; csharp-coder (sonnet) four times; ui-designer (sonnet) once; tester
+  (sonnet) twice; docs-writer (sonnet) twice and (haiku) twice. Follow-up: #292.
+- **Lessons:**
+  - Put the SDK prefix (`DOTNET_ROOT` and `PATH`) in every build brief, so no run stops on a missing SDK.
+  - Have the architect list every path that deletes or replaces data, and each assumption it relies on (here,
+    that no second instance holds the file), before code is written.
+  - Give each distinct failure cause its own log message, and update the XML doc comments in the same change as
+    the behaviour.
+  - Brief a tester with a command form the permission classifier allows, and report a denied command rather than
+    working around it.
+  - Commit the worktree before a long coder run, so a usage-limit cut loses nothing.
+- **Repeat check:** the SDK-prefix lesson repeats PR #289 (the entry below), so it goes to the lead under the
+  Escalation rule. The denied-command lesson repeats PR #262 (a git command denied by the classifier), and the
+  commit-before-wait lesson repeats PR #281; both go to the lead too. The stale-docs lesson repeats PR #272 and
+  PR #278 (stale doc sentences after a change), so it goes to the lead under the Escalation rule. The
+  single-instance review finding and the shared log message are new.
+
 ### 2026-12-09: PR #290 (issue #188) Let the user edit a student's joined date
 
 - **Cost and friction:** the first run was blocked, because the dev machine had only the .NET SDK 10 and

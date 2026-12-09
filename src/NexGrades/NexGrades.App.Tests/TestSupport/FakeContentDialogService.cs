@@ -18,6 +18,15 @@ public class FakeContentDialogService : DispatchProxy
     /// <summary>How many dialogs were requested.</summary>
     public int Shown => Volatile.Read(ref _shown);
 
+    /// <summary>The dialogs that were requested, in order.</summary>
+    public IList<ContentDialog> Dialogs { get; } = [];
+
+    /// <summary>When set, a request for a dialog throws it instead of answering.</summary>
+    public Exception? Failure { get; set; }
+
+    /// <summary>When set, decides the answer for a dialog (and may change its view model first), instead of <see cref="Answer"/>.</summary>
+    public Func<ContentDialog, ContentDialogResult>? Responder { get; set; }
+
     public static (IContentDialogService Service, FakeContentDialogService Fake) Create(ContentDialogResult answer)
     {
         var proxy = Create<IContentDialogService, FakeContentDialogService>();
@@ -37,7 +46,23 @@ public class FakeContentDialogService : DispatchProxy
         if (returnType == typeof(Task<ContentDialogResult>))
         {
             Interlocked.Increment(ref _shown);
+            if (Failure is not null)
+            {
+                throw Failure;
+            }
+
+            if (args is { Length: > 0 } && args[0] is ContentDialog dialog)
+            {
+                Dialogs.Add(dialog);
+                return Task.FromResult(Responder?.Invoke(dialog) ?? Answer);
+            }
+
             return Task.FromResult(Answer);
+        }
+
+        if (targetMethod.Name == "GetDialogHostEx" && returnType.IsAssignableFrom(typeof(ContentDialogHost)))
+        {
+            return new ContentDialogHost();
         }
 
         if (returnType == typeof(Task))

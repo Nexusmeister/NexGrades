@@ -22,4 +22,6 @@ Details were written to the log folder:
 
 Details were written to the log folder:
 {1}</value><comment>{0} is the path of the backup file; {1} is the path of the log folder.</comment></data>
+  <data name="Infrastructure_Startup_ResetFailed" xml:space="preserve"><value>NexGrades could not finish resetting the database. Close any program that uses the database file and start NexGrades again. The backup made before the reset is kept.</value></data>
+  <data name="Infrastructure_Startup_ResetFailed_WithLogFolder_Format" xml:space="preserve"><value>NexGrades could not finish resetting the database. Close any program that uses the database file and start NexGrades again. The backup made before the reset is kept. Details are in the log files in {0}.</value><comment>{0} is the path of the log folder.</comment></data>
 </root>

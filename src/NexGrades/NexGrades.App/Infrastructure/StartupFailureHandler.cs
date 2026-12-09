@@ -100,7 +100,7 @@ public sealed partial class StartupFailureHandler(IStartupErrorDialog dialog, Ac
     }
 
     /// <summary>
-    /// The dialog text for <paramref name="exception"/>: a failed pre-migration backup and a failed migration after a
+    /// The dialog text for <paramref name="exception"/>: a failed scheduled reset, a failed pre-migration backup and a failed migration after a
     /// backup get their own text, every other failure the generic one. The log folder is mentioned when it is known.
     /// Exception text is never part of it. The text comes straight from <see cref="TextResources"/>, which needs no
     /// host, so it works when host creation itself failed.
@@ -118,6 +118,9 @@ public sealed partial class StartupFailureHandler(IStartupErrorDialog dialog, Ac
             DatabaseBackupFailedException => hasLogFolder
                 ? TextResources.Format("Infrastructure_Startup_BackupFailed_WithLogFolder_Format", logDirectory)
                 : TextResources.Text("Infrastructure_Startup_BackupFailed"),
+            DatabaseResetFailedException => hasLogFolder
+                ? TextResources.Format("Infrastructure_Startup_ResetFailed_WithLogFolder_Format", logDirectory)
+                : TextResources.Text("Infrastructure_Startup_ResetFailed"),
             DatabaseMigrationFailedException migrationFailed => hasLogFolder
                 ? TextResources.Format("Infrastructure_Startup_MigrationFailed_WithLogFolder_Format", migrationFailed.BackupFilePath, logDirectory)
                 : TextResources.Format("Infrastructure_Startup_MigrationFailed_Format", migrationFailed.BackupFilePath),

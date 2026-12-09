@@ -8,6 +8,7 @@ using NexGrades.App.Core.SelectItems;
 using NexGrades.App.Core.YearLock;
 using NexGrades.App.Extensions;
 using NexGrades.App.Features.Home;
+using NexGrades.App.Features.Settings;
 using NexGrades.App.Features.Students;
 using NexGrades.App.Logging;
 using NexGrades.App.Shell;
@@ -36,6 +37,7 @@ public class XamlLoadTests
         typeof(UnlockYearDialog),
         typeof(ExportNotesDialog),
         typeof(SelectItemsDialog),
+        typeof(ResetDatabaseDialog),
     ];
 
     // The UI languages: a {loc:Text} key missing from a resource or a throwing markup extension fails in either.
@@ -174,6 +176,11 @@ public class XamlLoadTests
         if (viewType == typeof(ExportNotesDialog))
         {
             return new ExportNotesDialog(new ContentDialogHost(), new ExportNotesDialogViewModel(new DateOnly(2026, 1, 1), new DateOnly(2026, 12, 31)));
+        }
+
+        if (viewType == typeof(ResetDatabaseDialog))
+        {
+            return new ResetDatabaseDialog(new ContentDialogHost(), new ResetDatabaseDialogViewModel());
         }
 
         if (viewType == typeof(SelectItemsDialog))
