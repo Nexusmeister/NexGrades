@@ -54,4 +54,20 @@
   <data name="Settings_Reset_Done" xml:space="preserve"><value>Settings were reset.</value></data>
   <data name="Settings_Reset_SaveFailed" xml:space="preserve"><value>The settings could not be reset. Nothing was changed.</value></data>
   <data name="Settings_Language_RestartNow_Tooltip" xml:space="preserve"><value>Closes NexGrades and starts it again so the new language applies.</value></data>
+  <data name="Settings_Database_Header" xml:space="preserve"><value>Database</value></data>
+  <data name="Settings_Database_Description" xml:space="preserve"><value>Remove all data and start with an empty grade book. Your settings are kept.</value></data>
+  <data name="Settings_ResetDatabase_Button" xml:space="preserve"><value>Reset database…</value></data>
+  <data name="Settings_ResetDatabase_Unavailable" xml:space="preserve"><value>This database cannot be reset from the app.</value></data>
+  <data name="Settings_ResetDatabase_Dialog_Title" xml:space="preserve"><value>Reset the database?</value></data>
+  <data name="Settings_ResetDatabase_Dialog_Message" xml:space="preserve"><value>All school years, classes, students, subjects, grades, notes and the change history are removed. A backup of the current database is saved first, and NexGrades then restarts with an empty database. Your settings, the earlier backups and the log files are kept.</value></data>
+  <data name="Settings_ResetDatabase_Dialog_Acknowledge" xml:space="preserve"><value>I understand that all data in NexGrades is removed.</value></data>
+  <data name="Settings_ResetDatabase_Dialog_Confirm" xml:space="preserve"><value>Reset and restart</value></data>
+  <data name="Settings_ResetDatabase_Busy" xml:space="preserve"><value>Saving a backup…</value></data>
+  <data name="Settings_ResetDatabase_Done_Title" xml:space="preserve"><value>Backup saved</value></data>
+  <data name="Settings_ResetDatabase_Done_Message_Format" xml:space="preserve"><value>Your data was saved to this file:
+{0}
+
+NexGrades now restarts with an empty database.</value><comment>{0} is the full path of the backup file.</comment></data>
+  <data name="Settings_ResetDatabase_Done_Restart" xml:space="preserve"><value>Restart now</value></data>
+  <data name="Settings_ResetDatabase_Failed" xml:space="preserve"><value>The reset could not be prepared, so nothing was reset. The log files have details.</value></data>
 </root>

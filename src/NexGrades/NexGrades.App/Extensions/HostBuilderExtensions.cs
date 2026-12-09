@@ -159,6 +159,8 @@ public static class HostBuilderExtensions
         services.AddSingleton<SettingsResetService>();
         services.AddSingleton<AppearanceSettingsViewModel>();
         services.AddSingleton<LanguageSettingsViewModel>();
+        services.AddSingleton<DatabaseSettingsViewModel>();
+        services.AddSingleton<IResetDatabaseDialogService, ResetDatabaseDialogService>();
         services.AddSingleton<UpdateSettingsViewModel>();
 
         // Export
@@ -190,6 +192,8 @@ public static class HostBuilderExtensions
         builder.Services.AddTransient<DatabaseMigrationService>();
         builder.Services.AddSingleton(DatabaseBackupLocation.Resolve(builder.Configuration, location, paths));
         builder.Services.AddTransient<DatabaseBackupService>();
+        builder.Services.AddTransient<DatabaseResetService>();
+        builder.Services.AddTransient<DatabaseResetCoordinator>();
         builder.Services.AddTransient<StartupDatabaseMigrator>();
 
         return builder;

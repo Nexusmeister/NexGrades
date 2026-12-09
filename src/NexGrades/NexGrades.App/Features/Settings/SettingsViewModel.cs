@@ -26,6 +26,7 @@ namespace NexGrades.App.Features.Settings;
 /// <param name="updates">The update section of the page.</param>
 /// <param name="appearance">The appearance section of the page.</param>
 /// <param name="language">The language section of the page.</param>
+/// <param name="database">The database section of the page.</param>
 /// <param name="resetService">Returns the preferences to their defaults.</param>
 /// <param name="contentDialogService">Asks the user to confirm the reset.</param>
 public partial class SettingsViewModel(
@@ -37,6 +38,7 @@ public partial class SettingsViewModel(
     UpdateSettingsViewModel updates,
     AppearanceSettingsViewModel appearance,
     LanguageSettingsViewModel language,
+    DatabaseSettingsViewModel database,
     SettingsResetService resetService,
     IContentDialogService contentDialogService) : ViewModel
 {
@@ -48,6 +50,9 @@ public partial class SettingsViewModel(
 
     /// <summary>The language section: the app language, which applies after a restart.</summary>
     public LanguageSettingsViewModel Language { get; } = language;
+
+    /// <summary>The database section: resetting the database to start over.</summary>
+    public DatabaseSettingsViewModel Database { get; } = database;
 
     [ObservableProperty]
     private bool _openedFolderPathVisibility;

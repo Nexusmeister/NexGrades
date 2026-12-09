@@ -64,6 +64,11 @@ Nothing is ever deleted. Entities change status instead (voiding, archiving, sta
 rejects every `Deleted` entry for every entity type, whatever the year. For an entity of a `Closed` year the
 error is a `ClosedYearException`. For any other entity it is an `InvariantViolationException`.
 
+This rule concerns entities inside the database. The user-requested
+[database reset](updates-backups-and-settings.md#reset-database) is a different, explicit action: it replaces the
+whole database file after a verified backup, and deletes no entity. It writes no `AuditEntry`, because the audit table
+goes with the file. Closed years survive only in the backup.
+
 ## AuditEntry
 
 An `AuditEntry` is written for every change to a closed-but-unlocked year, and carries that year's

@@ -74,6 +74,67 @@ them in one `IUserSettingsStore.UpdateAsync` call that keeps only `LastRunVersio
 - Backups hold pupil data, like the database (see
   [0001: Encryption at rest for the database](../decisions/0001-encryption-at-rest.md)).
 
+## Reset database
+
+The **Database** section of the Settings page removes all data and starts over with an empty grade book
+(`DatabaseSettingsViewModel`). The running app holds the database file open, so the reset is scheduled first and
+applied at the next start.
+
+Flow:
+
+1. The page opens `ResetDatabaseDialog`. Its confirm button is enabled only while the checkbox "I understand that all
+   data in NexGrades is removed." is ticked. Cancelling changes nothing.
+2. The current page is asked whether it may be left, as for leaving by the sidebar. If the user keeps editing, nothing
+   happens.
+3. `DatabaseResetCoordinator.ScheduleResetAsync` calls `DatabaseResetService.ScheduleResetAsync`. That takes a backup
+   with `DatabaseBackupService`, into the same folder and with the same file name as the [backups](#backups) above;
+   the copy must pass `PRAGMA quick_check`. If the backup fails, no marker is written, nothing is reset, and a
+   snackbar says so.
+4. The service writes the marker file `<database>.reset-pending` next to the database, for example
+   `app.db.reset-pending`. It holds the full path of the backup. The marker is written to a temporary file and moved
+   into place.
+5. A dialog tells the user where the backup is. When it closes, `IAppRestarter.RequestRestart` restarts the app (see
+   [Restart now](#restart-now)). The restart happens even if showing the dialog fails, because the reset is already
+   scheduled.
+
+At the next start, `StartupDatabaseMigrator` calls `DatabaseResetService.ApplyPendingResetAsync` before anything opens
+the database, and before the pre-migration backup:
+
+- No marker: nothing happens.
+- The marker is empty or unreadable, or names a backup that no longer exists: the reset is abandoned. The marker is
+  removed, the data is kept, and a warning is logged.
+- The database is renamed to `<database>.resetting`, trying up to 25 times 200 ms apart, because the old process may
+  still be exiting. If the file is still in use after the last try, nothing was moved, and the reset is abandoned the
+  same way: the marker is removed, the data is kept, and a warning is logged. The marker is not kept for a later
+  start, because the app has no single-instance check, so a later start could delete data written after the backup.
+- Once the rename has happened, `-wal`, `-shm` and `-journal` files are deleted, then the renamed file, and the marker
+  last. Every step skips a file that is already gone, so a start after a crash finishes the job. The backup is not
+  checked again at this point, because the data is already moved aside.
+- A crash after the rename leaves `<database>.resetting` and the marker. If a database file exists again next to them
+  (for example one placed by the legacy relocator), the reset is abandoned: only `<database>.resetting` and the marker
+  are deleted, and the database and its journal files are kept.
+- If a file cannot be deleted after the rename, the start fails with `DatabaseResetFailedException`, a message box says
+  the reset could not be finished, and the marker stays, so the next start resumes the reset. Nothing was migrated.
+- Abandoning a reset does not yet tell the user; showing it is planned (issue 292). Until then the warning in the log
+  is the only record.
+
+The normal migration then creates an empty database and `SchoolYearService.EnsureActiveYearAsync` creates the Active
+school year, as on a first run. See [Startup, logging and data paths](startup-logging-and-data-paths.md).
+
+What stays: `settings.json` (theme, language, update preferences), earlier backups and the log files. The backup made
+for the reset is kept like any other, so it counts toward the five backups and can be rotated out later. To get the
+data back, follow the manual restore steps in `README.md`.
+
+Availability: `DatabaseResetCoordinator.IsAvailable` is true only for a database that is a file and has a backup
+folder. Otherwise (for example an in-memory database) the page shows a notice instead of the button.
+
+Reuse: the first-run onboarding flow (issue 185, planned) is meant to call
+`DatabaseResetCoordinator.ScheduleResetAsync` and then `IAppRestarter.RequestRestart`, and does not need its own reset
+code.
+
+The reset replaces the whole database file, which is separate from the rule that nothing is deleted inside it. See
+[Closed-year lock and audit](closed-year-lock-and-audit.md#deletes).
+
 ## Updates
 
 - `UpdateCoordinator` (`NexGrades.App/Updates/`) runs the update cycle. It stays inactive, and makes no network
@@ -108,14 +169,16 @@ shutdown. The update notice's Restart now does the same, but it starts no proces
 1. `UpdateCoordinator.ApplyPendingOnExit` runs first. If a downloaded update is handed to the updater, the updater
    installs it and starts the app again, so `AppRestarter` starts nothing. No second process is started.
 2. Otherwise the host is stopped and disposed.
-3. Last, `AppRestarter.LaunchRequestedProcess` starts `Environment.ProcessPath` with the same arguments as the
+3. `SqliteConnection.ClearAllPools()` closes the pooled SQLite connections, which keep the database file open after
+   the host is gone. A restart for a [database reset](#reset-database) needs the file released.
+4. Last, `AppRestarter.LaunchRequestedProcess` starts `Environment.ProcessPath` with the same arguments as the
    running process, so the saved language applies. The new process starts only after this one has disposed the
    host. If the executable path is unknown, a warning is logged and nothing starts. A failed start of any kind is
    caught and logged with the exception type only, on a best-effort basis: logging is already shut down at this
    point, so the entry may be lost, and the app simply closes.
 
 Without a restart request, `LaunchRequestedProcess` starts nothing. The app has no single-instance check. If one is
-added, its mutex must be released before step 3, or the new process would find the old one still running.
+added, its mutex must be released before step 4, or the new process would find the old one still running.
 
 ## Velopack pack id
 
@@ -127,6 +190,18 @@ that folder on uninstall, so the id differs from the data folder `%LOCALAPPDATA%
 ## Rules
 
 See [Rules by area](../../AGENTS.md#rules-by-area) in `AGENTS.md`.
+
+## Code
+
+- `NexGrades.Domain/Maintenance/DatabaseResetService.cs`
+- `NexGrades.Domain/Maintenance/DatabaseResetOutcome.cs`
+- `NexGrades.App/Infrastructure/DatabaseResetCoordinator.cs`
+- `NexGrades.App/Infrastructure/DatabaseResetFailedException.cs`
+- `NexGrades.App/Infrastructure/StartupDatabaseMigrator.cs`
+- `NexGrades.App/Infrastructure/DatabaseLocation.cs`
+- `NexGrades.App/Features/Settings/DatabaseSettingsViewModel.cs`
+- `NexGrades.App/Features/Settings/ResetDatabaseDialog.xaml`
+- `NexGrades.App/App.xaml.cs` (`OnExit`)
 
 ## Related
 

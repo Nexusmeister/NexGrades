@@ -8,4 +8,8 @@
     <ProjectReference Include="..\NexGrades.Data\NexGrades.Data.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="NexGrades.Tests" />
+  </ItemGroup>
+
 </Project>
