@@ -56,4 +56,42 @@ public sealed class EnrollmentService(IDbContextFactory<AppDbContext> contextFac
 
             return enrollment;
         });
+
+    /// <summary>
+    /// Changes the first day of the student's enrollment in <paramref name="classInstanceId"/>. The date, taken
+    /// without its time of day, must lie within the class's school year (inclusive) and, for a student who has left,
+    /// before <see cref="Enrollment.LeftOn"/>, because the enrollment is no longer active from that day on and an
+    /// equal date would leave it with no active day. Grades and assessments are not checked. A write to a closed
+    /// year is refused and audited by the closed-year interceptor. The student and class do not change, so the
+    /// one-enrollment-per-year rule cannot be affected.
+    /// </summary>
+    /// <exception cref="InvariantViolationException">
+    /// The student has no enrollment in the class, or the date is outside the school year or not before the
+    /// leave date.
+    /// </exception>
+    public Task UpdateJoinedOnAsync(
+        int classInstanceId, int studentId, DateTime joinedOn, CancellationToken cancellationToken = default) =>
+        DomainOperation.RunAsync("EnrollmentService.UpdateJoinedOn", async () =>
+        {
+            await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
+
+            var enrollment = await context.Enrollments
+                .Include(e => e.ClassInstance).ThenInclude(ci => ci.SchoolYear)
+                .FirstOrDefaultAsync(
+                    e => e.ClassInstanceId == classInstanceId && e.StudentId == studentId, cancellationToken)
+                ?? throw new InvariantViolationException(
+                    $"Student {studentId} has no enrollment in class instance {classInstanceId}.");
+
+            var date = DateOnly.FromDateTime(joinedOn);
+            SchoolYearDateRule.EnsureDateInYear(date, enrollment.ClassInstance.SchoolYear);
+
+            if (enrollment.LeftOn is { } leftOn && joinedOn.Date >= leftOn.Date)
+            {
+                throw new InvariantViolationException(
+                    $"Joined date {date:O} of student {studentId} in class instance {classInstanceId} must be before the leave date {DateOnly.FromDateTime(leftOn):O}.");
+            }
+
+            enrollment.JoinedOn = joinedOn.Date;
+            await context.SaveChangesAsync(cancellationToken);
+        });
 }

@@ -31,6 +31,8 @@ server.
   again** makes it read-only again straight away.
 - Changes made in an unlocked closed year are recorded in an audit trail.
 - Keep classes, students with their class enrolment, and a subject catalogue.
+- On a class page, correct the day a student joined the class. The date must lie within the school year and before
+  the day the student left.
 - When you close a year, choose for each class either **Roll forward**, with the class name for the next year, or
   **Archive**.
 - Keep a grade sheet per subject with assessments. Add, edit, void and restore assessments, and show voided grades.
