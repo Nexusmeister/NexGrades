@@ -10,8 +10,9 @@ namespace NexGrades.App.Infrastructure;
 /// <summary>
 /// The startup step that first applies a scheduled database reset, then brings the database schema up to date, taking
 /// a backup first whenever an existing database is about to be migrated (typically the first start after an update).
-/// If a scheduled reset cannot be applied, the start fails with <see cref="DatabaseResetFailedException"/> before
-/// anything is migrated. If the backup fails, nothing is migrated and the
+/// An abandoned reset (backup missing, database file in use, or a database already present) lets the start continue;
+/// only a reset that could not be finished after the database was moved aside fails the start with
+/// <see cref="DatabaseResetFailedException"/>, before anything is migrated. If the backup fails, nothing is migrated and the
 /// start fails with <see cref="DatabaseBackupFailedException"/>; if the migration fails after a backup, the start fails
 /// with <see cref="DatabaseMigrationFailedException"/>, which names the backup. After a successful start against the
 /// default database, the running version is remembered so the next backup can be named after it.
@@ -37,7 +38,7 @@ public sealed partial class StartupDatabaseMigrator(
 
     /// <summary>Applies a scheduled reset, backs up the database if it is about to be migrated, migrates it and remembers the running version.</summary>
     /// <param name="cancellationToken">Cancels the backup and the migration.</param>
-    /// <exception cref="DatabaseResetFailedException">A scheduled reset could not be applied; nothing was migrated.</exception>
+    /// <exception cref="DatabaseResetFailedException">A scheduled reset could not be finished after the database was moved aside, for example a delete failed; nothing was migrated. An abandoned reset does not throw.</exception>
     /// <exception cref="DatabaseBackupFailedException">The backup failed; the database is unchanged.</exception>
     /// <exception cref="DatabaseMigrationFailedException">The migration failed after a backup was taken.</exception>
     public async Task RunAsync(CancellationToken cancellationToken = default)
@@ -65,8 +66,10 @@ public sealed partial class StartupDatabaseMigrator(
 
     /// <summary>
     /// Applies a reset the previous run scheduled. It runs before the migration opens the database, because the file
-    /// has to be removed while nothing holds it. Any failure stops the start, so no migration runs against a database
-    /// that was meant to be discarded.
+    /// has to be removed while nothing holds it. An abandoned reset (backup missing, file in use, database already
+    /// present) is logged and the start continues. A reset that could not be finished after the database was moved
+    /// aside throws <see cref="DatabaseResetFailedException"/> and stops the start, so no migration runs against a
+    /// half-discarded database.
     /// </summary>
     [SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Whatever stops the reset must stop the start and end in the reset-failed dialog.")]
     private async Task ApplyPendingResetAsync(CancellationToken cancellationToken)

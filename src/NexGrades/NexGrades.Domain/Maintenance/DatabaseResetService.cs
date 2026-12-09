@@ -145,7 +145,7 @@ public sealed partial class DatabaseResetService
             // A database appeared after the interrupted reset took the old one away: never replace it.
             File.Delete(resettingPath);
             File.Delete(markerPath);
-            LogResetAbandoned();
+            LogResetAbandonedDatabaseExists();
             return DatabaseResetOutcome.Abandoned;
         }
 
@@ -225,6 +225,9 @@ public sealed partial class DatabaseResetService
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "A pending database reset was abandoned because the database file is in use")]
     private partial void LogResetAbandonedFileInUse();
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "A pending database reset was abandoned because a database file already exists")]
+    private partial void LogResetAbandonedDatabaseExists();
 
     [LoggerMessage(Level = LogLevel.Debug, Message = "Waiting for the database file to be released")]
     private partial void LogWaitingForRelease();
