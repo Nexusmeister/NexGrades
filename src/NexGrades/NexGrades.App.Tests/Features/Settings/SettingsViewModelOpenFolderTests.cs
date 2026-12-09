@@ -39,6 +39,7 @@ public sealed class SettingsViewModelOpenFolderTests : IDisposable
             null!,
             null!,
             null!,
+            null!,
             null!);
         return (viewModel, fake);
     }

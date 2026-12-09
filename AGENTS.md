@@ -200,22 +200,33 @@ GradeBucket, Assessment, Grade, FinalGrade, SubjectParticipation, Note, Teacher,
   process with exit code 1 (`StartupFailureHandler`, called from `App.OnStartup`).
 - Log files go to `IAppDataPaths.LogDirectory` in every environment, and the database override does not move them.
 
+**First-start onboarding** ([page](docs/domain/onboarding.md)):
+
+- It opens by itself only when `OnboardingState` is `NotStarted` and the grade book holds no class, subject or student
+  (`OnboardingService.IsGradeBookEmptyAsync`). Settings has **Start first steps again**, which opens it regardless.
+- Its writes go through `ClassService`, `SubjectService`, `SubjectAssignmentService` and `StudentService`, so it adds
+  no business rule of its own.
+- `OnboardingState` is kept in `settings.json`, not the database. An applied database reset sets it back to
+  `NotStarted`.
+
 **Settings, backups and updates** ([page](docs/domain/updates-backups-and-settings.md), decision
 [0004](docs/decisions/0004-application-updates.md)):
 
 - Preferences kept outside the database live in `settings.json` in `%LOCALAPPDATA%\NexGrades\`
   (`IAppDataPaths.SettingsFilePath`), read and written by `JsonUserSettingsStore` as `UserSettings`; a `sqlite`
-  override does not move it. `LastRunVersion` names the next backup.
+  override does not move it. `LastRunVersion` names the next backup. `OnboardingState` is progress, not a preference:
+  Reset settings keeps it, and an applied database reset sets it to `NotStarted`.
 - `AppThemeService` applies the saved theme before the main window shows, and `Settings:FilePath` (environment
   variable `Settings__FilePath`) moves only `settings.json`, for screenshots and tests.
 - Before a migration of an existing database, `DatabaseBackupService` makes a backup that must pass
   `PRAGMA quick_check`; a failed backup stops startup before anything is migrated. Nothing restores a backup
   automatically. Backups hold pupil data, like the database (see `docs/decisions/0001-encryption-at-rest.md`).
 - A database reset goes through `DatabaseResetCoordinator` (App) and `DatabaseResetService` (Domain): it always makes
-  a verified backup first, writes a marker that the next start applies, and never touches `settings.json`. A reset
-  whose database file is still in use at that start is abandoned (marker removed, data kept), not retried, because
-  the app has no single-instance check. Restart with `IAppRestarter.RequestRestart`; `App.OnExit` clears the SQLite
-  connection pools before the relaunch.
+  a verified backup first and writes a marker that the next start applies. The start that applies it sets
+  `OnboardingState` back to `NotStarted` in `settings.json` and keeps the other settings. A reset whose database file
+  is still in use at that start is abandoned (marker removed, data kept), not retried, because the app has no
+  single-instance check. Restart with `IAppRestarter.RequestRestart`; `App.OnExit` clears the SQLite connection pools
+  before the relaunch.
 - `UpdateCoordinator` stays inactive, and makes no network request, unless the app runs from a Velopack install, so
   development, the AppHost and the tests never check for updates. `Updates:SourceOverride` is empty in shipped
   builds.

@@ -51,7 +51,7 @@ public sealed class SettingsViewModelResetTests : IDisposable
         var language = new LanguageSettingsViewModel(languageService, snackbar, navigator, new FakeAppRestarter());
         var reset = new SettingsResetService(_store, theme, languageService, NullLogger<SettingsResetService>.Instance);
         var (dialogs, fakeDialog) = FakeContentDialogService.Create(answer);
-        var viewModel = new SettingsViewModel(null!, snackbar, new AppDataPaths(_folder.Path), null!, NullLogger<SettingsViewModel>.Instance, updates, appearance, language, null!, reset, dialogs);
+        var viewModel = new SettingsViewModel(null!, snackbar, new AppDataPaths(_folder.Path), null!, NullLogger<SettingsViewModel>.Instance, updates, appearance, language, null!, reset, dialogs, null!);
         await viewModel.OnNavigatedToAsync();
         return (viewModel, fakeSnackbar, fakeDialog, theme, languageService);
     }

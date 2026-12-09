@@ -34,6 +34,7 @@ public static class TextResources
         ["Students"] = "NexGrades.App.Features.Students.StudentsStrings",
         ["Subjects"] = "NexGrades.App.Features.Subjects.SubjectsStrings",
         ["Grades"] = "NexGrades.App.Features.Grades.GradesStrings",
+        ["Onboarding"] = "NexGrades.App.Features.Onboarding.OnboardingStrings",
         ["SchoolYears"] = "NexGrades.App.Features.SchoolYears.SchoolYearsStrings",
     }.ToFrozenDictionary(StringComparer.Ordinal);
 

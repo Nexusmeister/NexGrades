@@ -10,7 +10,9 @@ the Velopack pack id. The reasoning for updates is in
 outside the database: the update preferences, the colour theme in `UserSettings.Theme`, and the app language in
 `UserSettings.Language`. The theme and the language are stored by name. `JsonUserSettingsStore` reads and writes it as
 `UserSettings`; a missing or unreadable file gives the defaults. `LastRunVersion` is the version that last started
-against the default database, and it names the next backup.
+against the default database, and it names the next backup. `OnboardingState` (`NotStarted`, `Completed` or
+`Dismissed`) records how far the [first-start onboarding](onboarding.md) got. It is progress rather than a preference,
+and a missing value means `NotStarted`.
 
 The language is one of **System** (the default), **English** and **Deutsch**. It is stored as `System`, `English` or
 `German`. The app reads it once at startup, before any text is shown, and a change applies after a restart. See
@@ -34,7 +36,7 @@ cannot be saved, it applies until the app closes, and a snackbar says so.
 
 The **Reset settings** button on the Settings page runs `SettingsResetService`. It returns the theme, the language,
 the automatic update check and the beta channel to the `UserSettings` defaults: System, System, on and off. It writes
-them in one `IUserSettingsStore.UpdateAsync` call that keeps only `LastRunVersion`.
+them in one `IUserSettingsStore.UpdateAsync` call that keeps only `LastRunVersion` and `OnboardingState`.
 
 - The page asks for confirmation first. Cancelling changes nothing.
 - Theme and language saves that are still running when the user confirms finish first, so they cannot overwrite the
@@ -43,8 +45,8 @@ them in one `IUserSettingsStore.UpdateAsync` call that keeps only `LastRunVersio
   language is stored as System. If the running app uses another language, the restart notice shows, and
   [Restart now](#restart-now) applies it.
 - A failed write changes nothing, neither in the file nor in the running app. A snackbar reports it.
-- The database, the backups and the log files are not touched. `LastRunVersion` is kept, because it names the next
-  backup.
+- The database, the backups and the log files are not touched. `OnboardingState` is kept, because it is progress and
+  not a preference. `LastRunVersion` is kept, because it names the next backup.
 
 ## Backups
 
@@ -118,19 +120,24 @@ the database, and before the pre-migration backup:
 - Abandoning a reset does not yet tell the user; showing it is planned (issue 292). Until then the warning in the log
   is the only record.
 
+After an applied reset, `StartupDatabaseMigrator` also sets `OnboardingState` back to `NotStarted` in `settings.json`,
+so the [onboarding](onboarding.md) can be offered again on the empty database. The other settings are kept. A failure
+to write the state is logged and does not stop the start. An abandoned reset leaves the state alone.
+
 The normal migration then creates an empty database and `SchoolYearService.EnsureActiveYearAsync` creates the Active
 school year, as on a first run. See [Startup, logging and data paths](startup-logging-and-data-paths.md).
 
-What stays: `settings.json` (theme, language, update preferences), earlier backups and the log files. The backup made
-for the reset is kept like any other, so it counts toward the five backups and can be rotated out later. To get the
-data back, follow the manual restore steps in `README.md`.
+What stays: `settings.json` (theme, language, update preferences and `LastRunVersion`), earlier backups and the log
+files. Only `OnboardingState` in `settings.json` changes, back to `NotStarted`. The backup made for the reset is kept
+like any other, so it counts toward the five backups and can be rotated out later. To get the data back, follow the
+manual restore steps in `README.md`.
 
 Availability: `DatabaseResetCoordinator.IsAvailable` is true only for a database that is a file and has a backup
 folder. Otherwise (for example an in-memory database) the page shows a notice instead of the button.
 
-Reuse: the first-run onboarding flow (issue 185, planned) is meant to call
-`DatabaseResetCoordinator.ScheduleResetAsync` and then `IAppRestarter.RequestRestart`, and does not need its own reset
-code.
+Reuse: the [first-start onboarding](onboarding.md) does not offer a database reset. It only reads whether the grade book
+is empty, so the reset stays in the Database section of the Settings page. The only caller of
+`DatabaseResetCoordinator.ScheduleResetAsync` is `DatabaseSettingsViewModel`.
 
 The reset replaces the whole database file, which is separate from the rule that nothing is deleted inside it. See
 [Closed-year lock and audit](closed-year-lock-and-audit.md#deletes).

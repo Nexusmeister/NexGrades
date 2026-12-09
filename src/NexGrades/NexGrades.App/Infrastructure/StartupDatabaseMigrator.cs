@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging;
 using NexGrades.App.Logging;
 using NexGrades.Data.Services;
 using NexGrades.Domain.Maintenance;
+using NexGrades.Domain.Services;
 
 namespace NexGrades.App.Infrastructure;
 
@@ -85,6 +86,7 @@ public sealed partial class StartupDatabaseMigrator(
             {
                 case DatabaseResetOutcome.Applied:
                     LogResetApplied(_logger);
+                    await ResetOnboardingStateAsync(cancellationToken);
                     break;
                 case DatabaseResetOutcome.Abandoned:
                     LogResetAbandoned(_logger);
@@ -98,6 +100,23 @@ public sealed partial class StartupDatabaseMigrator(
         {
             // Logged once, with this exception, by the startup failure handler.
             throw new DatabaseResetFailedException(ex);
+        }
+    }
+
+    /// <summary>
+    /// After an applied reset the grade book is empty again, so the onboarding may be offered again: only
+    /// <c>OnboardingState</c> returns to <see cref="OnboardingState.NotStarted"/>, the other settings are kept.
+    /// </summary>
+    [SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "The onboarding state is bookkeeping; the reset has succeeded and the app starts regardless.")]
+    private async Task ResetOnboardingStateAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            _ = await settingsStore.UpdateAsync(s => s with { OnboardingState = OnboardingState.NotStarted }, cancellationToken);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            LogResetOnboardingFailed(_logger, ex.GetType().Name);
         }
     }
 
@@ -177,6 +196,9 @@ public sealed partial class StartupDatabaseMigrator(
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Pending database reset applied")]
     private static partial void LogResetApplied(ILogger logger);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The onboarding state could not be reset after the database reset: {ExceptionType}")]
+    private static partial void LogResetOnboardingFailed(ILogger logger, string exceptionType);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Pending database reset abandoned")]
     private static partial void LogResetAbandoned(ILogger logger);

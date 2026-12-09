@@ -10,6 +10,7 @@ using NexGrades.App.Features.Classes;
 using NexGrades.App.Features.Export;
 using NexGrades.App.Features.Grades;
 using NexGrades.App.Features.Home;
+using NexGrades.App.Features.Onboarding;
 using NexGrades.App.Features.SchoolYears;
 using NexGrades.App.Features.Settings;
 using NexGrades.App.Features.Students;
@@ -102,6 +103,7 @@ public static class HostBuilderExtensions
         services.AddTransient<StudentService>();
         services.AddTransient<SubjectService>();
         services.AddTransient<SubjectAssignmentService>();
+        services.AddTransient<OnboardingService>();
         services.AddTransient<GradeBucketService>();
         services.AddTransient<SubjectOverviewExportService>();
         services.AddTransient<NoteExportService>();
@@ -149,6 +151,10 @@ public static class HostBuilderExtensions
         services.AddTransient<GradeSheetViewModel>();
 
         // School years
+        services.AddTransient<OnboardingPage>();
+        services.AddTransient<OnboardingViewModel>();
+        services.AddTransient<OnboardingCoordinator>();
+
         services.AddSingleton<SchoolYearPage>();
         services.AddSingleton<SchoolYearViewModel>();
         services.AddSingleton<ClosedYearsViewModel>();

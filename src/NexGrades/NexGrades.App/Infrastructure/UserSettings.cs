@@ -1,5 +1,7 @@
+using System.Text.Json.Serialization;
 using NexGrades.App.Localization;
 using NexGrades.App.Theming;
+using NexGrades.Domain.Services;
 
 namespace NexGrades.App.Infrastructure;
 
@@ -28,4 +30,12 @@ public sealed record UserSettings
     /// unknown. It names the backup taken before the next migration.
     /// </summary>
     public string? LastRunVersion { get; init; }
+
+    /// <summary>
+    /// How far the first-start onboarding got. It is progress, not a preference: "Reset settings" keeps it, and an
+    /// applied database reset returns it to <see cref="OnboardingState.NotStarted"/>. A missing property in an older
+    /// file means <see cref="OnboardingState.NotStarted"/>.
+    /// </summary>
+    [JsonConverter(typeof(JsonStringEnumConverter<OnboardingState>))]
+    public OnboardingState OnboardingState { get; init; } = OnboardingState.NotStarted;
 }

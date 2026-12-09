@@ -35,12 +35,18 @@ startup fails, and how telemetry and privacy fit in.
    creates an empty one. A reset is abandoned, and the start goes on with the data kept, when the file is still in
    use before it is moved, or when a database file already exists next to a leftover renamed file. Only a file that
    cannot be deleted after the rename fails the start. See
-   [Reset database](updates-backups-and-settings.md#reset-database).
+   [Reset database](updates-backups-and-settings.md#reset-database). After an applied reset,
+   `StartupDatabaseMigrator` sets `OnboardingState` back to `NotStarted`, so the
+   [first-start onboarding](onboarding.md) can be offered again. A failure to write the state does not stop the start.
 6. Apply pending migrations. `StartupDatabaseMigrator` calls `DatabaseMigrationService`, and takes the backup
    first when one is needed (see [Updates, backups and settings](updates-backups-and-settings.md)).
 7. Call `SchoolYearService.EnsureActiveYearAsync`, which bootstraps an `Active` school year if none exists.
    See [School year lifecycle](school-year-lifecycle.md).
 8. Apply the saved theme, then start the host, which shows the window.
+
+When the window opens Home, `ApplicationHostService` then calls `OnboardingCoordinator.OfferIfDueAsync`. The
+onboarding opens only when its state is `NotStarted` and the grade book is empty. A failed check means "not due" and
+never fails the start. See [First-start onboarding](onboarding.md).
 
 Migrations run before the bootstrap, so the year is created in a migrated database. On exit, `App.OnExit` stops and
 disposes the host, then calls `SqliteConnection.ClearAllPools()` so the database file is released, and only then starts

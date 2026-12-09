@@ -2,6 +2,7 @@ using System.Windows;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using NexGrades.App.Features.Home;
+using NexGrades.App.Features.Onboarding;
 using NexGrades.App.Theming;
 using Wpf.Ui;
 
@@ -51,6 +52,7 @@ public class ApplicationHostService(IServiceProvider serviceProvider) : IHostedS
             }
 
             _ = _navigationWindow.Navigate(typeof(HomePage));
+            await serviceProvider.GetRequiredService<OnboardingCoordinator>().OfferIfDueAsync();
         }
 
         await Task.CompletedTask;
