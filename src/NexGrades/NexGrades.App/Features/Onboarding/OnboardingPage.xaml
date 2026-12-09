@@ -1,0 +1,272 @@
+<Page x:Class="NexGrades.App.Features.Onboarding.OnboardingPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+      xmlns:ds="clr-namespace:NexGrades.App.DesignSystem"
+      xmlns:loc="clr-namespace:NexGrades.App.Localization"
+      Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+      Title="{loc:Text Onboarding_Page_Title}">
+    <Page.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/NexGrades.App;component/DesignSystem/DesignSystem.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Page.Resources>
+
+    <Grid Style="{StaticResource Ng.PageRoot}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <HeaderedContentControl Grid.Row="0"
+                                Header="{loc:Text Onboarding_Page_Title}"
+                                Content="{Binding ViewModel.ProgressText}"
+                                Style="{StaticResource Ng.PageHeader}" />
+
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+            <StackPanel>
+                <!-- Welcome -->
+                <ds:FormPanel Style="{StaticResource Ng.FormPanel}"
+                              Visibility="{Binding ViewModel.IsWelcomeStep, Converter={StaticResource BooleanToVisibilityConverter}}">
+                    <ui:TextBlock FontTypography="Subtitle"
+                                  TextWrapping="Wrap"
+                                  Text="{loc:Text Onboarding_Welcome_Header}" />
+                    <ui:TextBlock Margin="{StaticResource Ng.Margin.Block}"
+                                  TextWrapping="Wrap"
+                                  Text="{loc:Text Onboarding_Welcome_Message}" />
+                </ds:FormPanel>
+
+                <!-- School year -->
+                <ds:FormPanel Style="{StaticResource Ng.FormPanel}"
+                              Visibility="{Binding ViewModel.IsSchoolYearStep, Converter={StaticResource BooleanToVisibilityConverter}}">
+                    <ui:TextBlock FontTypography="Subtitle"
+                                  TextWrapping="Wrap"
+                                  Text="{loc:Text Onboarding_SchoolYear_Header}" />
+                    <ui:TextBlock Margin="{StaticResource Ng.Margin.Block}"
+                                  TextWrapping="Wrap"
+                                  Text="{loc:Text Onboarding_SchoolYear_Message}" />
+                    <ui:TextBlock FontTypography="BodyStrong"
+                                  TextWrapping="Wrap"
+                                  Text="{Binding ViewModel.ActiveYearText}" />
+                </ds:FormPanel>
+
+                <!-- Class -->
+                <ds:FormPanel Style="{StaticResource Ng.FormPanel}"
+                              Visibility="{Binding ViewModel.IsClassStep, Converter={StaticResource BooleanToVisibilityConverter}}">
+                    <ui:TextBlock FontTypography="Subtitle"
+                                  TextWrapping="Wrap"
+                                  Text="{loc:Text Onboarding_Class_Header}" />
+                    <ui:TextBlock Margin="{StaticResource Ng.Margin.Block}"
+                                  TextWrapping="Wrap"
+                                  Text="{loc:Text Onboarding_Class_Message}" />
+                    <HeaderedContentControl Header="{loc:Text Onboarding_Class_Name}"
+                                            Margin="{StaticResource Ng.Margin.Related}"
+                                            Style="{StaticResource Ng.FormField}">
+                        <StackPanel>
+                            <ui:TextBox ClearButtonEnabled="True"
+                                        AutomationProperties.Name="{loc:Text Onboarding_Class_Name}"
+                                        Text="{Binding ViewModel.ClassName, UpdateSourceTrigger=PropertyChanged}" />
+                            <ui:TextBlock Margin="{StaticResource Ng.Margin.Tight}"
+                                          FontTypography="Caption"
+                                          Foreground="{DynamicResource SystemFillColorCriticalBrush}"
+                                          TextWrapping="Wrap"
+                                          Text="{Binding ViewModel.ClassNameError}"
+                                          Visibility="{Binding ViewModel.ClassNameError, Converter={StaticResource NonEmptyStringToVisibilityConverter}}" />
+                        </StackPanel>
+                    </HeaderedContentControl>
+                </ds:FormPanel>
+
+                <!-- Subject -->
+                <ds:FormPanel Style="{StaticResource Ng.FormPanel}"
+                              Visibility="{Binding ViewModel.IsSubjectStep, Converter={StaticResource BooleanToVisibilityConverter}}">
+                    <ui:TextBlock FontTypography="Subtitle"
+                                  TextWrapping="Wrap"
+                                  Text="{loc:Text Onboarding_Subject_Header}" />
+                    <ui:TextBlock Margin="{StaticResource Ng.Margin.Block}"
+                                  TextWrapping="Wrap"
+                                  Text="{Binding ViewModel.SubjectMessage}" />
+                    <HeaderedContentControl Header="{loc:Text Onboarding_Subject_Name}"
+                                            Margin="{StaticResource Ng.Margin.Related}"
+                                            Style="{StaticResource Ng.FormField}">
+                        <StackPanel>
+                            <ui:TextBox ClearButtonEnabled="True"
+                                        IsEnabled="{Binding ViewModel.CanEditSubject}"
+                                        AutomationProperties.Name="{loc:Text Onboarding_Subject_Name}"
+                                        Text="{Binding ViewModel.SubjectName, UpdateSourceTrigger=PropertyChanged}" />
+                            <ui:TextBlock Margin="{StaticResource Ng.Margin.Tight}"
+                                          FontTypography="Caption"
+                                          Foreground="{DynamicResource SystemFillColorCriticalBrush}"
+                                          TextWrapping="Wrap"
+                                          Text="{Binding ViewModel.SubjectNameError}"
+                                          Visibility="{Binding ViewModel.SubjectNameError, Converter={StaticResource NonEmptyStringToVisibilityConverter}}" />
+                        </StackPanel>
+                    </HeaderedContentControl>
+                    <HeaderedContentControl Header="{loc:Text Onboarding_Subject_ShortCode}"
+                                            Margin="{StaticResource Ng.Margin.Related}"
+                                            Style="{StaticResource Ng.FormField}">
+                        <StackPanel>
+                            <ui:TextBox ClearButtonEnabled="True"
+                                        IsEnabled="{Binding ViewModel.CanEditSubject}"
+                                        AutomationProperties.Name="{loc:Text Onboarding_Subject_ShortCode}"
+                                        Text="{Binding ViewModel.SubjectShortCode, UpdateSourceTrigger=PropertyChanged}" />
+                            <ui:TextBlock Margin="{StaticResource Ng.Margin.Tight}"
+                                          FontTypography="Caption"
+                                          Foreground="{DynamicResource SystemFillColorCriticalBrush}"
+                                          TextWrapping="Wrap"
+                                          Text="{Binding ViewModel.SubjectShortCodeError}"
+                                          Visibility="{Binding ViewModel.SubjectShortCodeError, Converter={StaticResource NonEmptyStringToVisibilityConverter}}" />
+                        </StackPanel>
+                    </HeaderedContentControl>
+                    <ui:TextBlock FontTypography="Caption"
+                                  Appearance="Secondary"
+                                  TextWrapping="Wrap"
+                                  Text="{loc:Text Onboarding_Subject_BucketNote}" />
+                </ds:FormPanel>
+
+                <!-- Student -->
+                <ds:FormPanel Style="{StaticResource Ng.FormPanel}"
+                              Visibility="{Binding ViewModel.IsStudentStep, Converter={StaticResource BooleanToVisibilityConverter}}">
+                    <ui:TextBlock FontTypography="Subtitle"
+                                  TextWrapping="Wrap"
+                                  Text="{loc:Text Onboarding_Student_Header}" />
+                    <ui:TextBlock Margin="{StaticResource Ng.Margin.Block}"
+                                  TextWrapping="Wrap"
+                                  Text="{Binding ViewModel.StudentMessage}" />
+                    <HeaderedContentControl Header="{loc:Text Onboarding_Student_FirstName}"
+                                            Margin="{StaticResource Ng.Margin.Related}"
+                                            Style="{StaticResource Ng.FormField}">
+                        <StackPanel>
+                            <ui:TextBox ClearButtonEnabled="True"
+                                        AutomationProperties.Name="{loc:Text Onboarding_Student_FirstName}"
+                                        Text="{Binding ViewModel.StudentFirstName, UpdateSourceTrigger=PropertyChanged}" />
+                            <ui:TextBlock Margin="{StaticResource Ng.Margin.Tight}"
+                                          FontTypography="Caption"
+                                          Foreground="{DynamicResource SystemFillColorCriticalBrush}"
+                                          TextWrapping="Wrap"
+                                          Text="{Binding ViewModel.StudentFirstNameError}"
+                                          Visibility="{Binding ViewModel.StudentFirstNameError, Converter={StaticResource NonEmptyStringToVisibilityConverter}}" />
+                        </StackPanel>
+                    </HeaderedContentControl>
+                    <HeaderedContentControl Header="{loc:Text Onboarding_Student_LastName}"
+                                            Margin="{StaticResource Ng.Margin.Related}"
+                                            Style="{StaticResource Ng.FormField}">
+                        <StackPanel>
+                            <ui:TextBox ClearButtonEnabled="True"
+                                        AutomationProperties.Name="{loc:Text Onboarding_Student_LastName}"
+                                        Text="{Binding ViewModel.StudentLastName, UpdateSourceTrigger=PropertyChanged}" />
+                            <ui:TextBlock Margin="{StaticResource Ng.Margin.Tight}"
+                                          FontTypography="Caption"
+                                          Foreground="{DynamicResource SystemFillColorCriticalBrush}"
+                                          TextWrapping="Wrap"
+                                          Text="{Binding ViewModel.StudentLastNameError}"
+                                          Visibility="{Binding ViewModel.StudentLastNameError, Converter={StaticResource NonEmptyStringToVisibilityConverter}}" />
+                        </StackPanel>
+                    </HeaderedContentControl>
+                </ds:FormPanel>
+
+                <!-- Done -->
+                <ds:FormPanel Style="{StaticResource Ng.FormPanel}"
+                              Visibility="{Binding ViewModel.IsDoneStep, Converter={StaticResource BooleanToVisibilityConverter}}">
+                    <ui:TextBlock FontTypography="Subtitle"
+                                  TextWrapping="Wrap"
+                                  Text="{loc:Text Onboarding_Done_Header}" />
+                    <ui:TextBlock Margin="{StaticResource Ng.Margin.Block}"
+                                  TextWrapping="Wrap"
+                                  Text="{loc:Text Onboarding_Done_Message}" />
+                    <ui:TextBlock Margin="{StaticResource Ng.Margin.Tight}"
+                                  FontTypography="BodyStrong"
+                                  TextWrapping="Wrap"
+                                  Text="{Binding ViewModel.DoneClassText}"
+                                  Visibility="{Binding ViewModel.DoneClassText, Converter={StaticResource NonEmptyStringToVisibilityConverter}}" />
+                    <ui:TextBlock Margin="{StaticResource Ng.Margin.Tight}"
+                                  FontTypography="BodyStrong"
+                                  TextWrapping="Wrap"
+                                  Text="{Binding ViewModel.DoneSubjectText}"
+                                  Visibility="{Binding ViewModel.DoneSubjectText, Converter={StaticResource NonEmptyStringToVisibilityConverter}}" />
+                    <ui:TextBlock Margin="{StaticResource Ng.Margin.Tight}"
+                                  FontTypography="BodyStrong"
+                                  TextWrapping="Wrap"
+                                  Text="{Binding ViewModel.DoneStudentText}"
+                                  Visibility="{Binding ViewModel.DoneStudentText, Converter={StaticResource NonEmptyStringToVisibilityConverter}}" />
+                </ds:FormPanel>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- One action bar for all steps; only the primary action of the current step is visible. -->
+        <WrapPanel Grid.Row="2" Style="{StaticResource Ng.ActionBar}">
+            <ui:Button Margin="{StaticResource Ng.Margin.ActionItem}"
+                       Appearance="Primary"
+                       IsDefault="True"
+                       Content="{loc:Text Onboarding_Welcome_Start}"
+                       AutomationProperties.Name="{loc:Text Onboarding_Welcome_Start}"
+                       Command="{Binding ViewModel.StartCommand}"
+                       Visibility="{Binding ViewModel.IsWelcomeStep, Converter={StaticResource BooleanToVisibilityConverter}}" />
+            <ui:Button Margin="{StaticResource Ng.Margin.ActionItem}"
+                       Appearance="Primary"
+                       IsDefault="True"
+                       Content="{loc:Text Onboarding_Actions_Next}"
+                       AutomationProperties.Name="{loc:Text Onboarding_Actions_Next}"
+                       Command="{Binding ViewModel.ContinueCommand}"
+                       Visibility="{Binding ViewModel.IsSchoolYearStep, Converter={StaticResource BooleanToVisibilityConverter}}" />
+            <ui:Button Margin="{StaticResource Ng.Margin.ActionItem}"
+                       Appearance="Primary"
+                       IsDefault="True"
+                       Content="{loc:Text Onboarding_Class_Create}"
+                       AutomationProperties.Name="{loc:Text Onboarding_Class_Create}"
+                       Command="{Binding ViewModel.CreateClassCommand}"
+                       Visibility="{Binding ViewModel.IsClassStep, Converter={StaticResource BooleanToVisibilityConverter}}" />
+            <ui:Button Margin="{StaticResource Ng.Margin.ActionItem}"
+                       Appearance="Primary"
+                       IsDefault="True"
+                       Content="{loc:Text Onboarding_Subject_Create}"
+                       AutomationProperties.Name="{loc:Text Onboarding_Subject_Create}"
+                       Command="{Binding ViewModel.CreateSubjectCommand}"
+                       Visibility="{Binding ViewModel.IsSubjectStep, Converter={StaticResource BooleanToVisibilityConverter}}" />
+            <ui:Button Margin="{StaticResource Ng.Margin.ActionItem}"
+                       Appearance="Primary"
+                       IsDefault="True"
+                       Content="{loc:Text Onboarding_Student_Create}"
+                       AutomationProperties.Name="{loc:Text Onboarding_Student_Create}"
+                       Command="{Binding ViewModel.CreateStudentCommand}"
+                       Visibility="{Binding ViewModel.IsStudentStep, Converter={StaticResource BooleanToVisibilityConverter}}" />
+            <ui:Button Margin="{StaticResource Ng.Margin.ActionItem}"
+                       Appearance="Primary"
+                       IsDefault="True"
+                       Content="{loc:Text Onboarding_Done_Finish}"
+                       AutomationProperties.Name="{loc:Text Onboarding_Done_Finish}"
+                       Command="{Binding ViewModel.FinishCommand}"
+                       Visibility="{Binding ViewModel.IsDoneStep, Converter={StaticResource BooleanToVisibilityConverter}}" />
+            <ui:Button Margin="{StaticResource Ng.Margin.ActionItem}"
+                       Content="{loc:Text Onboarding_Done_OpenClass}"
+                       AutomationProperties.Name="{loc:Text Onboarding_Done_OpenClass}"
+                       Command="{Binding ViewModel.OpenClassCommand}"
+                       Visibility="{Binding ViewModel.IsDoneStep, Converter={StaticResource BooleanToVisibilityConverter}}" />
+            <ui:Button Margin="{StaticResource Ng.Margin.ActionItem}"
+                       Content="{loc:Text Onboarding_Done_OpenGradeSheet}"
+                       AutomationProperties.Name="{loc:Text Onboarding_Done_OpenGradeSheet}"
+                       Command="{Binding ViewModel.OpenGradeSheetCommand}"
+                       Visibility="{Binding ViewModel.IsDoneStep, Converter={StaticResource BooleanToVisibilityConverter}}" />
+            <ui:Button Margin="{StaticResource Ng.Margin.ActionItem}"
+                       Content="{loc:Text Onboarding_Actions_Skip}"
+                       AutomationProperties.Name="{loc:Text Onboarding_Actions_Skip}"
+                       ToolTip="{loc:Text Onboarding_Actions_Skip_Tooltip}"
+                       Command="{Binding ViewModel.SkipStepCommand}"
+                       Visibility="{Binding ViewModel.CanSkip, Converter={StaticResource BooleanToVisibilityConverter}}" />
+            <ui:Button Margin="{StaticResource Ng.Margin.ActionItem}"
+                       IsCancel="True"
+                       Content="{loc:Text Onboarding_Actions_Close}"
+                       AutomationProperties.Name="{loc:Text Onboarding_Actions_Close}"
+                       ToolTip="{loc:Text Onboarding_Actions_Close_Tooltip}"
+                       Command="{Binding ViewModel.CloseCommand}"
+                       Visibility="{Binding ViewModel.IsDoneStep, Converter={StaticResource InverseBooleanToVisibilityConverter}}" />
+            <ui:ProgressRing Width="20"
+                             Height="20"
+                             Margin="{StaticResource Ng.Margin.ActionItem}"
+                             IsIndeterminate="True"
+                             Visibility="{Binding ViewModel.IsBusy, Converter={StaticResource BooleanToVisibilityConverter}}" />
+        </WrapPanel>
+    </Grid>
+</Page>

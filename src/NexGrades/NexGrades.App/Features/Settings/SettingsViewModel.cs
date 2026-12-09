@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
 using NexGrades.App.Core;
+using NexGrades.App.Features.Onboarding;
 using NexGrades.App.Infrastructure;
 using NexGrades.App.Localization;
 using NexGrades.App.Storage;
@@ -29,6 +30,7 @@ namespace NexGrades.App.Features.Settings;
 /// <param name="database">The database section of the page.</param>
 /// <param name="resetService">Returns the preferences to their defaults.</param>
 /// <param name="contentDialogService">Asks the user to confirm the reset.</param>
+/// <param name="pageNavigator">Opens the onboarding again on request.</param>
 public partial class SettingsViewModel(
     IFileSystemDialogService dialogService,
     ISnackbarService snackbarService,
@@ -40,7 +42,8 @@ public partial class SettingsViewModel(
     LanguageSettingsViewModel language,
     DatabaseSettingsViewModel database,
     SettingsResetService resetService,
-    IContentDialogService contentDialogService) : ViewModel
+    IContentDialogService contentDialogService,
+    PageNavigator pageNavigator) : ViewModel
 {
     /// <summary>The update section: version, update preferences, "Check for updates now" and "Restart now".</summary>
     public UpdateSettingsViewModel Updates { get; } = updates;
@@ -69,6 +72,13 @@ public partial class SettingsViewModel(
         await Appearance.LoadAsync();
         await Language.LoadAsync();
     }
+
+    /// <summary>
+    /// Opens the first-start onboarding on request. It does not need an empty grade book, and what it creates is
+    /// added to the existing data.
+    /// </summary>
+    [RelayCommand]
+    private void StartOnboarding() => _ = pageNavigator.NavigateWithHierarchy<OnboardingPage>();
 
     /// <summary>
     /// Opens the folder picker and shows the chosen path. Cancelling, or selecting nothing, hides the path and shows

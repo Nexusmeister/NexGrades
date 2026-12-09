@@ -115,6 +115,19 @@
                     </StackPanel>
                 </ui:CardControl>
 
+                <ui:CardControl Icon="{ui:SymbolIcon Rocket24}"
+                                Style="{StaticResource Ng.SettingsCard}">
+                    <ui:CardControl.Header>
+                        <HeaderedContentControl Header="{loc:Text Settings_Onboarding_Header}"
+                                                Content="{loc:Text Settings_Onboarding_Description}"
+                                                Style="{StaticResource Ng.SettingHeader}" />
+                    </ui:CardControl.Header>
+                    <ui:Button Content="{loc:Text Settings_Onboarding_Start}"
+                               AutomationProperties.Name="{loc:Text Settings_Onboarding_Start}"
+                               ToolTip="{loc:Text Settings_Onboarding_Start_Tooltip}"
+                               Command="{Binding ViewModel.StartOnboardingCommand}" />
+                </ui:CardControl>
+
                 <ui:CardControl Icon="{ui:SymbolIcon ArrowSync24}"
                                 Style="{StaticResource Ng.SettingsCard}">
                     <ui:CardControl.Header>

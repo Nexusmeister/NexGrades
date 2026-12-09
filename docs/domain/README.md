@@ -21,6 +21,7 @@ column.
 | [Exports](exports.md) | The class overview export and the notes export | `SubjectOverviewExportService`, `NoteExportService` |
 | [Startup, logging and data paths](startup-logging-and-data-paths.md) | Database location, startup order and failures, log files, telemetry, privacy | `IAppDataPaths`, `LegacyDatabaseRelocator`, `StartupFailureHandler`, `FileLogging` |
 | [Updates, backups and settings](updates-backups-and-settings.md) | The preferences file, the backup before a migration, self-update, the Velopack pack id | `JsonUserSettingsStore`, `DatabaseBackupService`, `UpdateCoordinator` |
+| [First-start onboarding](onboarding.md) | The guided first class, subject and student; when it is offered; how its progress is kept | `OnboardingService`, `OnboardingCoordinator`, `OnboardingViewModel`, `OnboardingState` |
 | [Navigation and leave guards](navigation-and-leave-guards.md) | Asking before unsaved input is lost: sidebar, back, window close; passing parameters between pages | `ViewModel`, `PageNavigator`, `LeaveGuard`, `DiscardChangesDialog`, `NavigationParameters` |
 | [Async loads in view models](async-loads-in-view-models.md) | Overlapping loads, user actions during a load, cancelled and failed reads, deterministic tests | `HomeViewModel`, `ClassesOverviewViewModel`, `GradeSheetViewModel`, `StudentGradesViewModel`, `QueryGatedContextFactory` |
 | [Design system](design-system.md) | Shared WPF resources: spacing tokens, styles, the type ramp, semantic colours, icons, empty and status states | `Tokens.xaml`, `Styles.xaml`, `DesignSystem.xaml` |
@@ -70,6 +71,8 @@ short-lived context per method.
 - `UnlockService`: unlocking and re-locking closed years, reading lock state.
 - `NoteService`: creating, editing, archiving and listing notes.
 - `NoteExportService` and `SubjectOverviewExportService` (in `NexGrades.Domain/Export/`): build the export tables.
+- `OnboardingService`: whether the first-start onboarding is due. It only reads; the onboarding writes through the
+  ordinary class, subject and student services.
 
 ## Decisions
 

@@ -8,8 +8,8 @@ namespace NexGrades.App.Features.Settings;
 
 /// <summary>
 /// Returns the preferences kept in <c>settings.json</c> (theme, language, automatic update checks, beta channel) to
-/// their defaults in one write. The database, backups and log files are not touched, and <c>LastRunVersion</c> is kept
-/// because it names the next backup.
+/// their defaults in one write. The database, backups and log files are not touched. <c>LastRunVersion</c> is kept
+/// because it names the next backup, and <c>OnboardingState</c> is kept because it is progress, not a preference.
 /// </summary>
 /// <param name="store">Reads and writes <c>settings.json</c>.</param>
 /// <param name="themeService">Shows the default theme at once.</param>
@@ -32,7 +32,9 @@ public sealed partial class SettingsResetService(
     {
         try
         {
-            _ = await store.UpdateAsync(settings => new UserSettings { LastRunVersion = settings.LastRunVersion }, cancellationToken);
+            _ = await store.UpdateAsync(
+                settings => new UserSettings { LastRunVersion = settings.LastRunVersion, OnboardingState = settings.OnboardingState },
+                cancellationToken);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {

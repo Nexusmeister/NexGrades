@@ -70,4 +70,8 @@
 NexGrades startet jetzt mit einer leeren Datenbank neu.</value><comment>{0} is the full path of the backup file.</comment></data>
   <data name="Settings_ResetDatabase_Done_Restart" xml:space="preserve"><value>Jetzt neu starten</value></data>
   <data name="Settings_ResetDatabase_Failed" xml:space="preserve"><value>Das Zurücksetzen konnte nicht vorbereitet werden, daher wurde nichts zurückgesetzt. Einzelheiten stehen in den Protokolldateien.</value></data>
+  <data name="Settings_Onboarding_Header" xml:space="preserve"><value>Erste Schritte</value></data>
+  <data name="Settings_Onboarding_Description" xml:space="preserve"><value>Die geführte Einrichtung von erster Klasse, erstem Fach und erster Schülerin oder erstem Schüler noch einmal durchgehen. Was Sie anlegen, wird zu Ihren vorhandenen Daten hinzugefügt.</value></data>
+  <data name="Settings_Onboarding_Start" xml:space="preserve"><value>Erste Schritte erneut starten</value></data>
+  <data name="Settings_Onboarding_Start_Tooltip" xml:space="preserve"><value>Die geführte Einrichtung für erste Klasse, erstes Fach und erste Schülerin oder ersten Schüler öffnen</value></data>
 </root>

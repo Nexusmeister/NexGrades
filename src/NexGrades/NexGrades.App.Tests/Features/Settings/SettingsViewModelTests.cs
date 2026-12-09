@@ -39,7 +39,7 @@ public sealed class SettingsViewModelTests : IDisposable
         var paths = new AppDataPaths(_folder.Path);
         var opener = new FakeFolderOpener(openerFailure);
         var (snackbar, fake) = FakeSnackbar.Create();
-        var viewModel = new SettingsViewModel(null!, snackbar, paths, opener, NullLogger<SettingsViewModel>.Instance, updates!, appearance!, language!, null!, null!, null!);
+        var viewModel = new SettingsViewModel(null!, snackbar, paths, opener, NullLogger<SettingsViewModel>.Instance, updates!, appearance!, language!, null!, null!, null!, null!);
         return (viewModel, opener, fake, paths);
     }
 

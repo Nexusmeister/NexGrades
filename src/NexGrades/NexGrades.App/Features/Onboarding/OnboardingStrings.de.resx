@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Onboarding_Page_Title" xml:space="preserve"><value>Erste Schritte</value></data>
+  <data name="Onboarding_Progress_Format" xml:space="preserve"><value>Schritt {0} von {1}</value></data>
+  <data name="Onboarding_Actions_Skip" xml:space="preserve"><value>Überspringen</value></data>
+  <data name="Onboarding_Actions_Skip_Tooltip" xml:space="preserve"><value>Diesen Schritt überspringen und mit dem nächsten fortfahren</value></data>
+  <data name="Onboarding_Actions_Close" xml:space="preserve"><value>Schließen</value></data>
+  <data name="Onboarding_Actions_Close_Tooltip" xml:space="preserve"><value>Die ersten Schritte verlassen. Was Sie bereits angelegt haben, bleibt erhalten.</value></data>
+  <data name="Onboarding_Actions_Next" xml:space="preserve"><value>Weiter</value></data>
+  <data name="Onboarding_Welcome_Header" xml:space="preserve"><value>Willkommen bei NexGrades</value></data>
+  <data name="Onboarding_Welcome_Message" xml:space="preserve"><value>In wenigen Schritten legen Sie Ihre erste Klasse, ein Fach und eine Schülerin oder einen Schüler an, damit Sie Noten eintragen können. Sie können jeden Schritt überspringen und jederzeit abbrechen. Was Sie angelegt haben, bleibt erhalten.</value></data>
+  <data name="Onboarding_Welcome_Start" xml:space="preserve"><value>Los geht's</value></data>
+  <data name="Onboarding_SchoolYear_Header" xml:space="preserve"><value>Ihr Schuljahr</value></data>
+  <data name="Onboarding_SchoolYear_Message" xml:space="preserve"><value>Klassen, Fächer und Noten gehören zu einem Schuljahr. NexGrades hat das aktuelle bereits für Sie eingerichtet.</value></data>
+  <data name="Onboarding_SchoolYear_Range_Format" xml:space="preserve"><value>Schuljahr {0}: {1:d} bis {2:d}</value></data>
+  <data name="Onboarding_SchoolYear_Missing" xml:space="preserve"><value>Es gibt kein aktives Schuljahr. Richten Sie auf der Seite „Schuljahr“ eines ein.</value></data>
+  <data name="Onboarding_Class_Header" xml:space="preserve"><value>Ihre erste Klasse anlegen</value></data>
+  <data name="Onboarding_Class_Message" xml:space="preserve"><value>Eine Klasse fasst Ihre Schülerinnen und Schüler und ihre Fächer für das Schuljahr zusammen, zum Beispiel 7B.</value></data>
+  <data name="Onboarding_Class_Name" xml:space="preserve"><value>Klassenname</value></data>
+  <data name="Onboarding_Class_Name_TooLong_Format" xml:space="preserve"><value>Der Klassenname darf höchstens {0} Zeichen lang sein.</value></data>
+  <data name="Onboarding_Class_Create" xml:space="preserve"><value>Klasse anlegen</value></data>
+  <data name="Onboarding_Class_Failed" xml:space="preserve"><value>Die Klasse konnte nicht angelegt werden. Bitte versuchen Sie es erneut.</value></data>
+  <data name="Onboarding_Subject_Header" xml:space="preserve"><value>Ihr erstes Fach anlegen</value></data>
+  <data name="Onboarding_Subject_Message_Format" xml:space="preserve"><value>Das Fach wird der Klasse {0} hinzugefügt.</value></data>
+  <data name="Onboarding_Subject_Message_NoClass" xml:space="preserve"><value>Sie haben die Klasse übersprungen, daher wird das Fach ohne Klasse angelegt. Sie können es später auf der Fachseite einer Klasse zuweisen.</value></data>
+  <data name="Onboarding_Subject_Name" xml:space="preserve"><value>Fachname</value></data>
+  <data name="Onboarding_Subject_ShortCode" xml:space="preserve"><value>Kürzel</value></data>
+  <data name="Onboarding_Subject_Name_TooLong_Format" xml:space="preserve"><value>Der Fachname darf höchstens {0} Zeichen lang sein.</value></data>
+  <data name="Onboarding_Subject_ShortCode_TooLong_Format" xml:space="preserve"><value>Das Kürzel darf höchstens {0} Zeichen lang sein.</value></data>
+  <data name="Onboarding_Subject_BucketNote" xml:space="preserve"><value>Das Fach beginnt mit einer Notenkategorie, die die gesamte Note ausmacht. Die Kategorien können Sie später auf der Fachseite ändern.</value></data>
+  <data name="Onboarding_Subject_Create" xml:space="preserve"><value>Fach anlegen</value></data>
+  <data name="Onboarding_Subject_Failed" xml:space="preserve"><value>Das Fach konnte nicht angelegt werden. Bitte versuchen Sie es erneut.</value></data>
+  <data name="Onboarding_Subject_AssignFailed" xml:space="preserve"><value>Das Fach wurde angelegt, konnte der Klasse aber nicht hinzugefügt werden. Bitte versuchen Sie es erneut oder überspringen Sie diesen Schritt und weisen Sie das Fach auf der Fachseite zu.</value></data>
+  <data name="Onboarding_Student_Header" xml:space="preserve"><value>Ihre erste Schülerin oder Ihren ersten Schüler hinzufügen</value></data>
+  <data name="Onboarding_Student_Message_Format" xml:space="preserve"><value>Die Schülerin oder der Schüler kommt in die Klasse {0}.</value></data>
+  <data name="Onboarding_Student_NoClass" xml:space="preserve"><value>Eine Schülerin oder ein Schüler braucht eine Klasse, und Sie haben diese übersprungen. Überspringen Sie diesen Schritt und fügen Sie Schülerinnen und Schüler auf der Seite „Klassen“ hinzu.</value></data>
+  <data name="Onboarding_Student_FirstName" xml:space="preserve"><value>Vorname</value></data>
+  <data name="Onboarding_Student_LastName" xml:space="preserve"><value>Nachname</value></data>
+  <data name="Onboarding_Student_Name_TooLong_Format" xml:space="preserve"><value>Ein Name darf höchstens {0} Zeichen lang sein.</value></data>
+  <data name="Onboarding_Student_Create" xml:space="preserve"><value>Schülerin / Schüler hinzufügen</value></data>
+  <data name="Onboarding_Student_Failed" xml:space="preserve"><value>Die Schülerin oder der Schüler konnte nicht hinzugefügt werden. Bitte versuchen Sie es erneut.</value></data>
+  <data name="Onboarding_Done_Header" xml:space="preserve"><value>Alles eingerichtet</value></data>
+  <data name="Onboarding_Done_Message" xml:space="preserve"><value>Das haben Sie eingerichtet. Weitere Einträge können Sie auf den Seiten „Klassen“, „Fächer“ und „Schülerinnen und Schüler“ hinzufügen.</value></data>
+  <data name="Onboarding_Done_Class_Format" xml:space="preserve"><value>Klasse: {0}</value></data>
+  <data name="Onboarding_Done_Subject_Format" xml:space="preserve"><value>Fach: {0}</value></data>
+  <data name="Onboarding_Done_Student_Format" xml:space="preserve"><value>Schülerin / Schüler: {0}</value></data>
+  <data name="Onboarding_Done_OpenClass" xml:space="preserve"><value>Klasse öffnen</value></data>
+  <data name="Onboarding_Done_OpenGradeSheet" xml:space="preserve"><value>Notenübersicht öffnen</value></data>
+  <data name="Onboarding_Done_Finish" xml:space="preserve"><value>Fertig</value></data>
+  <data name="Onboarding_Done_SaveFailed" xml:space="preserve"><value>Ihr Fortschritt konnte nicht gespeichert werden, daher werden die ersten Schritte beim nächsten Start möglicherweise erneut angeboten.</value></data>
+</root>

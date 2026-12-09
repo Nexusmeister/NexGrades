@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Onboarding_Page_Title" xml:space="preserve"><value>First steps</value></data>
+  <data name="Onboarding_Progress_Format" xml:space="preserve"><value>Step {0} of {1}</value><comment>{0} is the number of the current step, {1} is the total number of steps.</comment></data>
+  <data name="Onboarding_Actions_Skip" xml:space="preserve"><value>Skip</value></data>
+  <data name="Onboarding_Actions_Skip_Tooltip" xml:space="preserve"><value>Skip this step and go on to the next one</value></data>
+  <data name="Onboarding_Actions_Close" xml:space="preserve"><value>Close</value></data>
+  <data name="Onboarding_Actions_Close_Tooltip" xml:space="preserve"><value>Leave the first steps. What you have already created is kept.</value></data>
+  <data name="Onboarding_Actions_Next" xml:space="preserve"><value>Next</value></data>
+  <data name="Onboarding_Welcome_Header" xml:space="preserve"><value>Welcome to NexGrades</value></data>
+  <data name="Onboarding_Welcome_Message" xml:space="preserve"><value>In a few steps you set up your first class, a subject and a student, so you can start entering grades. You can skip any step and leave at any time. What you have created stays.</value></data>
+  <data name="Onboarding_Welcome_Start" xml:space="preserve"><value>Get started</value></data>
+  <data name="Onboarding_SchoolYear_Header" xml:space="preserve"><value>Your school year</value></data>
+  <data name="Onboarding_SchoolYear_Message" xml:space="preserve"><value>Classes, subjects and grades belong to a school year. NexGrades has already set up the current one for you.</value></data>
+  <data name="Onboarding_SchoolYear_Range_Format" xml:space="preserve"><value>School year {0}: {1:d} to {2:d}</value><comment>{0} is the school year label, such as 2025/26. {1} is the first day and {2} the last day of the school year, as dates.</comment></data>
+  <data name="Onboarding_SchoolYear_Missing" xml:space="preserve"><value>There is no active school year. Open the school year page to set one up.</value></data>
+  <data name="Onboarding_Class_Header" xml:space="preserve"><value>Create your first class</value></data>
+  <data name="Onboarding_Class_Message" xml:space="preserve"><value>A class holds your students and their subjects for the school year, for example 7B.</value></data>
+  <data name="Onboarding_Class_Name" xml:space="preserve"><value>Class name</value></data>
+  <data name="Onboarding_Class_Name_TooLong_Format" xml:space="preserve"><value>The class name can have at most {0} characters.</value><comment>{0} is the maximum number of characters.</comment></data>
+  <data name="Onboarding_Class_Create" xml:space="preserve"><value>Create class</value></data>
+  <data name="Onboarding_Class_Failed" xml:space="preserve"><value>The class could not be created. Please try again.</value></data>
+  <data name="Onboarding_Subject_Header" xml:space="preserve"><value>Create your first subject</value></data>
+  <data name="Onboarding_Subject_Message_Format" xml:space="preserve"><value>The subject is added to the class {0}.</value><comment>{0} is the name of the class that was just created.</comment></data>
+  <data name="Onboarding_Subject_Message_NoClass" xml:space="preserve"><value>You skipped the class, so the subject is created without a class. You can assign it to a class later on the subject page.</value></data>
+  <data name="Onboarding_Subject_Name" xml:space="preserve"><value>Subject name</value></data>
+  <data name="Onboarding_Subject_ShortCode" xml:space="preserve"><value>Short code</value></data>
+  <data name="Onboarding_Subject_Name_TooLong_Format" xml:space="preserve"><value>The subject name can have at most {0} characters.</value><comment>{0} is the maximum number of characters.</comment></data>
+  <data name="Onboarding_Subject_ShortCode_TooLong_Format" xml:space="preserve"><value>The short code can have at most {0} characters.</value><comment>{0} is the maximum number of characters.</comment></data>
+  <data name="Onboarding_Subject_BucketNote" xml:space="preserve"><value>The subject starts with one grade category that counts for the whole grade. You can change the categories later on the subject page.</value></data>
+  <data name="Onboarding_Subject_Create" xml:space="preserve"><value>Create subject</value></data>
+  <data name="Onboarding_Subject_Failed" xml:space="preserve"><value>The subject could not be created. Please try again.</value></data>
+  <data name="Onboarding_Subject_AssignFailed" xml:space="preserve"><value>The subject was created, but it could not be added to the class. Please try again, or skip this step and assign it on the subject page.</value></data>
+  <data name="Onboarding_Student_Header" xml:space="preserve"><value>Add your first student</value></data>
+  <data name="Onboarding_Student_Message_Format" xml:space="preserve"><value>The student joins the class {0}.</value><comment>{0} is the name of the class that was just created.</comment></data>
+  <data name="Onboarding_Student_NoClass" xml:space="preserve"><value>A student needs a class, and you skipped it. Skip this step and add students on the classes page.</value></data>
+  <data name="Onboarding_Student_FirstName" xml:space="preserve"><value>First name</value></data>
+  <data name="Onboarding_Student_LastName" xml:space="preserve"><value>Last name</value></data>
+  <data name="Onboarding_Student_Name_TooLong_Format" xml:space="preserve"><value>A name can have at most {0} characters.</value><comment>{0} is the maximum number of characters.</comment></data>
+  <data name="Onboarding_Student_Create" xml:space="preserve"><value>Add student</value></data>
+  <data name="Onboarding_Student_Failed" xml:space="preserve"><value>The student could not be added. Please try again.</value></data>
+  <data name="Onboarding_Done_Header" xml:space="preserve"><value>You are all set</value></data>
+  <data name="Onboarding_Done_Message" xml:space="preserve"><value>This is what you have set up. You can add more on the classes, subjects and students pages.</value></data>
+  <data name="Onboarding_Done_Class_Format" xml:space="preserve"><value>Class: {0}</value><comment>{0} is the name of the class that was created.</comment></data>
+  <data name="Onboarding_Done_Subject_Format" xml:space="preserve"><value>Subject: {0}</value><comment>{0} is the name of the subject that was created.</comment></data>
+  <data name="Onboarding_Done_Student_Format" xml:space="preserve"><value>Student: {0}</value><comment>{0} is the full name of the student that was added.</comment></data>
+  <data name="Onboarding_Done_OpenClass" xml:space="preserve"><value>Open class</value></data>
+  <data name="Onboarding_Done_OpenGradeSheet" xml:space="preserve"><value>Open grade sheet</value></data>
+  <data name="Onboarding_Done_Finish" xml:space="preserve"><value>Finish</value></data>
+  <data name="Onboarding_Done_SaveFailed" xml:space="preserve"><value>Your progress could not be saved, so the first steps may be offered again at the next start.</value></data>
+</root>

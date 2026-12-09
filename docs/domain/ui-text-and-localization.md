@@ -30,6 +30,7 @@ Each area has its own resource pair, next to the code that uses it:
 | `Grades` | `Features/Grades/GradesStrings.resx` | The grade sheet and the grade cells |
 | `SchoolYears` | `Features/SchoolYears/SchoolYearsStrings.resx` | The school year pages and the close flow |
 | `Settings` | `Features/Settings/SettingsStrings.resx` | The Settings page |
+| `Onboarding` | `Features/Onboarding/OnboardingStrings.resx` | The first-start onboarding, from its welcome to its last step |
 | `Export` | `Features/Export/ExportStrings.resx` | The export dialogs and the text of the export files |
 
 The code that reads the text is in `NexGrades.App/Localization/`:
