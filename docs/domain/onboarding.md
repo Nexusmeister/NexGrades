@@ -9,11 +9,12 @@ grade sheet. It adds no business rule: every write goes through `ClassService`, 
 
 - The progress is `UserSettings.OnboardingState` in `settings.json`: `NotStarted` (also when the property is missing),
   `Completed` or `Dismissed`. See [Updates, backups and settings](updates-backups-and-settings.md).
-- When the main window opens Home, `ApplicationHostService` calls `OnboardingCoordinator.OfferIfDueAsync`, which opens
-  the onboarding page when the state is
-  `NotStarted` and `OnboardingService.IsGradeBookEmptyAsync` finds no class group, class instance, subject or student in
-  any year or status. School year rows do not count, because the app creates an Active year by itself. Any failure of
-  this check means "not due"; it never stops the start.
+- When the main window opens Home, `ApplicationHostService` first awaits `AbandonedResetNotice.ShowIfAbandonedAsync`
+  (the one-time dialog shown when a scheduled database reset was abandoned at startup), so the onboarding never
+  opens behind that dialog, and then calls `OnboardingCoordinator.OfferIfDueAsync`, which opens the onboarding page
+  when the state is `NotStarted` and `OnboardingService.IsGradeBookEmptyAsync` finds no class group, class instance,
+  subject or student in any year or status. School year rows do not count, because the app creates an Active year
+  by itself. Any failure of this check means "not due"; it never stops the start.
 - The Settings page has **Start first steps again**, which opens the onboarding regardless of the state and of what
   the grade book holds.
 - After an applied database reset (see [Reset database](updates-backups-and-settings.md#reset-database)),

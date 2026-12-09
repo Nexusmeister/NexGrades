@@ -129,12 +129,24 @@ public sealed partial class DatabaseResetService
     /// <returns>What was done.</returns>
     /// <exception cref="IOException">A file could not be deleted.</exception>
     /// <exception cref="UnauthorizedAccessException">A file could not be deleted for lack of permission.</exception>
-    public async Task<DatabaseResetOutcome> ApplyPendingResetAsync(string databaseFilePath, CancellationToken cancellationToken = default)
+    public async Task<DatabaseResetOutcome> ApplyPendingResetAsync(string databaseFilePath, CancellationToken cancellationToken = default) =>
+        (await ApplyPendingResetWithReasonAsync(databaseFilePath, cancellationToken)).Outcome;
+
+    /// <summary>
+    /// Does what <see cref="ApplyPendingResetAsync"/> does and also reports why a reset was abandoned, so the start
+    /// can tell the user. The reason is a category only: it carries no path and no data.
+    /// </summary>
+    /// <param name="databaseFilePath">The database file.</param>
+    /// <param name="cancellationToken">Cancels the wait for the file to be released.</param>
+    /// <returns>What was done and, for an abandoned reset, the reason.</returns>
+    /// <exception cref="IOException">A file could not be deleted.</exception>
+    /// <exception cref="UnauthorizedAccessException">A file could not be deleted for lack of permission.</exception>
+    public async Task<DatabaseResetResult> ApplyPendingResetWithReasonAsync(string databaseFilePath, CancellationToken cancellationToken = default)
     {
         var markerPath = MarkerPathFor(databaseFilePath);
         if (!File.Exists(markerPath))
         {
-            return DatabaseResetOutcome.NotPending;
+            return new DatabaseResetResult(DatabaseResetOutcome.NotPending);
         }
 
         var resettingPath = databaseFilePath + ResettingSuffix;
@@ -146,21 +158,21 @@ public sealed partial class DatabaseResetService
             File.Delete(resettingPath);
             File.Delete(markerPath);
             LogResetAbandonedDatabaseExists();
-            return DatabaseResetOutcome.Abandoned;
+            return new DatabaseResetResult(DatabaseResetOutcome.Abandoned, DatabaseResetAbandonReason.DatabaseExists);
         }
 
         if (!resuming && !await IsBackupPresentAsync(markerPath, cancellationToken))
         {
             File.Delete(markerPath);
             LogResetAbandoned();
-            return DatabaseResetOutcome.Abandoned;
+            return new DatabaseResetResult(DatabaseResetOutcome.Abandoned, DatabaseResetAbandonReason.BackupMissing);
         }
 
         if (!await MoveDatabaseAwayAsync(databaseFilePath, resettingPath, cancellationToken))
         {
             File.Delete(markerPath);
             LogResetAbandonedFileInUse();
-            return DatabaseResetOutcome.Abandoned;
+            return new DatabaseResetResult(DatabaseResetOutcome.Abandoned, DatabaseResetAbandonReason.FileInUse);
         }
 
         foreach (var suffix in _journalSuffixes)
@@ -171,7 +183,7 @@ public sealed partial class DatabaseResetService
         File.Delete(resettingPath);
         File.Delete(markerPath);
         LogResetApplied();
-        return DatabaseResetOutcome.Applied;
+        return new DatabaseResetResult(DatabaseResetOutcome.Applied);
     }
 
     // A backup path that names no existing file, or a marker that cannot be read, means there is no safe copy.

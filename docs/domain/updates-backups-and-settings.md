@@ -99,26 +99,32 @@ Flow:
    [Restart now](#restart-now)). The restart happens even if showing the dialog fails, because the reset is already
    scheduled.
 
-At the next start, `StartupDatabaseMigrator` calls `DatabaseResetService.ApplyPendingResetAsync` before anything opens
-the database, and before the pre-migration backup:
+At the next start, `StartupDatabaseMigrator` calls `DatabaseResetService.ApplyPendingResetWithReasonAsync` before
+anything opens the database, and before the pre-migration backup. The result, with the reason for an abandoned reset,
+is recorded in the singleton `StartupResetOutcome`:
 
 - No marker: nothing happens.
-- The marker is empty or unreadable, or names a backup that no longer exists: the reset is abandoned. The marker is
-  removed, the data is kept, and a warning is logged.
+- The marker is empty or unreadable, or names a backup that no longer exists: the reset is abandoned with the reason
+  `BackupMissing`. The marker is removed, the data is kept, and a warning is logged.
 - The database is renamed to `<database>.resetting`, trying up to 25 times 200 ms apart, because the old process may
   still be exiting. If the file is still in use after the last try, nothing was moved, and the reset is abandoned the
-  same way: the marker is removed, the data is kept, and a warning is logged. The marker is not kept for a later
-  start, because the app has no single-instance check, so a later start could delete data written after the backup.
+  same way, with the reason `FileInUse`: the marker is removed, the data is kept, and a warning is logged. The marker
+  is not kept for a later start, because the app has no single-instance check, so a later start could delete data
+  written after the backup.
 - Once the rename has happened, `-wal`, `-shm` and `-journal` files are deleted, then the renamed file, and the marker
   last. Every step skips a file that is already gone, so a start after a crash finishes the job. The backup is not
   checked again at this point, because the data is already moved aside.
 - A crash after the rename leaves `<database>.resetting` and the marker. If a database file exists again next to them
-  (for example one placed by the legacy relocator), the reset is abandoned: only `<database>.resetting` and the marker
-  are deleted, and the database and its journal files are kept.
+  (for example one placed by the legacy relocator), the reset is abandoned with the reason `DatabaseExists`: only
+  `<database>.resetting` and the marker are deleted, and the database and its journal files are kept.
 - If a file cannot be deleted after the rename, the start fails with `DatabaseResetFailedException`, a message box says
   the reset could not be finished, and the marker stays, so the next start resumes the reset. Nothing was migrated.
-- Abandoning a reset does not yet tell the user; showing it is planned (issue 292). Until then the warning in the log
-  is the only record.
+- An abandoned reset is shown once per start, after the main window opens. `ApplicationHostService` awaits
+  `AbandonedResetNotice.ShowIfAbandonedAsync` before it offers the [first-start onboarding](onboarding.md). The dialog
+  has only an OK button and says that the data is unchanged. Its text names the likely cause for the reason and points
+  to Settings, Database, where the reset can be tried again. The text is one resource string per reason, in English and
+  German. The warning in the log is still written. A failure to show the dialog is logged by exception type only, and
+  the app carries on.
 
 After an applied reset, `StartupDatabaseMigrator` also sets `OnboardingState` back to `NotStarted` in `settings.json`,
 so the [onboarding](onboarding.md) can be offered again on the empty database. The other settings are kept. A failure
@@ -202,9 +208,14 @@ See [Rules by area](../../AGENTS.md#rules-by-area) in `AGENTS.md`.
 
 - `NexGrades.Domain/Maintenance/DatabaseResetService.cs`
 - `NexGrades.Domain/Maintenance/DatabaseResetOutcome.cs`
+- `NexGrades.Domain/Maintenance/DatabaseResetResult.cs`
+- `NexGrades.Domain/Maintenance/DatabaseResetAbandonReason.cs`
 - `NexGrades.App/Infrastructure/DatabaseResetCoordinator.cs`
 - `NexGrades.App/Infrastructure/DatabaseResetFailedException.cs`
 - `NexGrades.App/Infrastructure/StartupDatabaseMigrator.cs`
+- `NexGrades.App/Infrastructure/StartupResetOutcome.cs`
+- `NexGrades.App/Shell/AbandonedResetNotice.cs`
+- `NexGrades.App/Shell/ApplicationHostService.cs`
 - `NexGrades.App/Infrastructure/DatabaseLocation.cs`
 - `NexGrades.App/Features/Settings/DatabaseSettingsViewModel.cs`
 - `NexGrades.App/Features/Settings/ResetDatabaseDialog.xaml`

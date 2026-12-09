@@ -6,6 +6,7 @@ using NexGrades.App.Infrastructure;
 using NexGrades.App.Tests.TestSupport;
 using NexGrades.Data;
 using NexGrades.Data.Services;
+using NexGrades.Domain.Maintenance;
 
 namespace NexGrades.App.Tests.Infrastructure;
 
@@ -13,6 +14,7 @@ public sealed class StartupDatabaseMigratorResetTests : IDisposable
 {
     private readonly ResetTestEnvironment _environment = new();
     private readonly FakeUserSettingsStore _settings = new();
+    private readonly StartupResetOutcome _outcome = new();
 
     public void Dispose() => _environment.Dispose();
 
@@ -27,7 +29,8 @@ public sealed class StartupDatabaseMigratorResetTests : IDisposable
             new DatabaseBackupLocation(_environment.BackupDirectory),
             new DatabaseLocation($"Data Source={_environment.DatabasePath}", IsOverride: false),
             _settings,
-            NullLoggerFactory.Instance);
+            NullLoggerFactory.Instance,
+            _outcome);
     }
 
     private async Task<int> CountAppliedMigrationsAsync()
@@ -94,6 +97,58 @@ public sealed class StartupDatabaseMigratorResetTests : IDisposable
 
         Assert.Equal(1, await _environment.CountSubjectsAsync());
         Assert.False(Directory.Exists(_environment.BackupDirectory));
+    }
+
+    [Fact]
+    public async Task RunAsync_RecordsApplied_AfterAReset()
+    {
+        await _environment.AddSubjectAsync();
+        _ = await _environment.CreateResetService().ScheduleResetAsync(_environment.DatabasePath, _environment.BackupDirectory, "1.0.0");
+
+        await CreateMigrator().RunAsync();
+
+        Assert.Equal(new DatabaseResetResult(DatabaseResetOutcome.Applied), _outcome.Result);
+        Assert.False(_outcome.TryTakeAbandonedNotice(out _));
+    }
+
+    [Fact]
+    public async Task RunAsync_RecordsNothingPending_WhenNoResetIsScheduled()
+    {
+        await _environment.AddSubjectAsync();
+
+        await CreateMigrator().RunAsync();
+
+        Assert.Equal(new DatabaseResetResult(DatabaseResetOutcome.NotPending), _outcome.Result);
+        Assert.False(_outcome.TryTakeAbandonedNotice(out _));
+    }
+
+    [Fact]
+    public async Task RunAsync_RecordsAbandonedWithFileInUse_WhenTheDatabaseFileStaysLocked()
+    {
+        await _environment.AddSubjectAsync();
+        _ = await _environment.CreateResetService().ScheduleResetAsync(_environment.DatabasePath, _environment.BackupDirectory, "1.0.0");
+        await using var connection = new SqliteConnection($"Data Source={_environment.DatabasePath};Pooling=False");
+        await connection.OpenAsync();
+
+        await CreateMigrator().RunAsync();
+
+        Assert.Equal(new DatabaseResetResult(DatabaseResetOutcome.Abandoned, DatabaseResetAbandonReason.FileInUse), _outcome.Result);
+        Assert.True(_outcome.TryTakeAbandonedNotice(out var reason));
+        Assert.Equal(DatabaseResetAbandonReason.FileInUse, reason);
+        Assert.False(_outcome.TryTakeAbandonedNotice(out _));
+    }
+
+    [Fact]
+    public async Task RunAsync_RecordsAbandonedWithBackupMissing_WhenTheBackupIsGone()
+    {
+        await _environment.AddSubjectAsync();
+        var backupPath = await _environment.CreateResetService().ScheduleResetAsync(_environment.DatabasePath, _environment.BackupDirectory, "1.0.0");
+        File.Delete(backupPath);
+
+        await CreateMigrator().RunAsync();
+
+        Assert.Equal(new DatabaseResetResult(DatabaseResetOutcome.Abandoned, DatabaseResetAbandonReason.BackupMissing), _outcome.Result);
+        Assert.Equal(1, await _environment.CountSubjectsAsync());
     }
 
     private sealed class OptionsFactory(DbContextOptions<AppDbContext> options) : IDbContextFactory<AppDbContext>

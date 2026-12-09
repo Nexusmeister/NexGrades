@@ -182,6 +182,52 @@ public sealed class DatabaseResetServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task ApplyPendingResetWithReasonAsync_ReportsBackupMissing_WhenTheBackupIsMissing()
+    {
+        await SeedAsync();
+        await File.WriteAllTextAsync(Marker, Path.Combine(BackupDirectory, "gone.db"));
+
+        var result = await CreateService().ApplyPendingResetWithReasonAsync(_db.DbPath);
+
+        Assert.Equal(new DatabaseResetResult(DatabaseResetOutcome.Abandoned, DatabaseResetAbandonReason.BackupMissing), result);
+    }
+
+    [Fact]
+    public async Task ApplyPendingResetWithReasonAsync_ReportsFileInUse_WhileAnotherConnectionKeepsTheDatabaseOpen()
+    {
+        await SeedAsync();
+        _ = await ScheduleAsync();
+        await using var connection = new SqliteConnection(_db.ConnectionString);
+        await connection.OpenAsync();
+
+        var result = await CreateService(attempts: 2, delayMs: 10).ApplyPendingResetWithReasonAsync(_db.DbPath);
+
+        Assert.Equal(new DatabaseResetResult(DatabaseResetOutcome.Abandoned, DatabaseResetAbandonReason.FileInUse), result);
+    }
+
+    [Fact]
+    public async Task ApplyPendingResetWithReasonAsync_ReportsDatabaseExists_WhenResumingAndTheDatabaseExists()
+    {
+        await SeedAsync();
+        _ = await ScheduleAsync();
+        await File.WriteAllTextAsync(Resetting, "stale");
+
+        var result = await CreateService().ApplyPendingResetWithReasonAsync(_db.DbPath);
+
+        Assert.Equal(new DatabaseResetResult(DatabaseResetOutcome.Abandoned, DatabaseResetAbandonReason.DatabaseExists), result);
+    }
+
+    [Fact]
+    public async Task ApplyPendingResetWithReasonAsync_ReportsNoReason_ForAppliedAndNotPending()
+    {
+        await SeedAsync();
+        Assert.Equal(new DatabaseResetResult(DatabaseResetOutcome.NotPending), await CreateService().ApplyPendingResetWithReasonAsync(_db.DbPath));
+
+        _ = await ScheduleAsync();
+        Assert.Equal(new DatabaseResetResult(DatabaseResetOutcome.Applied), await CreateService().ApplyPendingResetWithReasonAsync(_db.DbPath));
+    }
+
+    [Fact]
     public async Task ApplyPendingResetAsync_Abandons_WhenTheMarkerIsEmpty()
     {
         await SeedAsync();

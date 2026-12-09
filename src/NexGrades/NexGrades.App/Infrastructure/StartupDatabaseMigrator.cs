@@ -25,6 +25,7 @@ namespace NexGrades.App.Infrastructure;
 /// <param name="databaseLocation">Whether the database is the default one, whose version is remembered.</param>
 /// <param name="settingsStore">Holds the version that last ran.</param>
 /// <param name="loggerFactory">Creates the logger, and the local-only logger for lines that name the backup path.</param>
+/// <param name="resetOutcome">Receives what the reset step did, so an abandoned reset can be shown to the user after the window opens.</param>
 public sealed partial class StartupDatabaseMigrator(
     DatabaseResetService resetService,
     DatabaseMigrationService migrationService,
@@ -32,7 +33,8 @@ public sealed partial class StartupDatabaseMigrator(
     DatabaseBackupLocation backupLocation,
     DatabaseLocation databaseLocation,
     IUserSettingsStore settingsStore,
-    ILoggerFactory loggerFactory)
+    ILoggerFactory loggerFactory,
+    StartupResetOutcome resetOutcome)
 {
     private readonly ILogger _logger = loggerFactory.CreateLogger<StartupDatabaseMigrator>();
     private readonly ILogger _localLogger = loggerFactory.CreateLogger(StartupDiagnostics.LocalOnlyCategory);
@@ -67,8 +69,9 @@ public sealed partial class StartupDatabaseMigrator(
 
     /// <summary>
     /// Applies a reset the previous run scheduled. It runs before the migration opens the database, because the file
-    /// has to be removed while nothing holds it. An abandoned reset (backup missing, file in use, database already
-    /// present) is logged and the start continues. A reset that could not be finished after the database was moved
+    /// has to be removed while nothing holds it. The outcome is recorded in <see cref="StartupResetOutcome"/>. An
+    /// abandoned reset (backup missing, file in use, database already present) is logged and the start continues; the
+    /// shell then tells the user once. A reset that could not be finished after the database was moved
     /// aside throws <see cref="DatabaseResetFailedException"/> and stops the start, so no migration runs against a
     /// half-discarded database.
     /// </summary>
@@ -82,7 +85,9 @@ public sealed partial class StartupDatabaseMigrator(
 
         try
         {
-            switch (await resetService.ApplyPendingResetAsync(databasePath, cancellationToken))
+            var result = await resetService.ApplyPendingResetWithReasonAsync(databasePath, cancellationToken);
+            resetOutcome.Record(result);
+            switch (result.Outcome)
             {
                 case DatabaseResetOutcome.Applied:
                     LogResetApplied(_logger);

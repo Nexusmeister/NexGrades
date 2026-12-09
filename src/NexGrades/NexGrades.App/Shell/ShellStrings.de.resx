@@ -14,5 +14,9 @@
   <data name="Shell_UpdateNotice_A11y" xml:space="preserve"><value>Update bereit</value></data>
   <data name="Shell_UpdateNotice_Restart" xml:space="preserve"><value>Jetzt neu starten</value></data>
   <data name="Shell_UpdateNotice_Restart_Tooltip" xml:space="preserve"><value>NexGrades schließen, das Update installieren und NexGrades erneut starten</value></data>
+  <data name="Shell_ResetAbandoned_Title" xml:space="preserve"><value>Datenbank wurde nicht zurückgesetzt</value></data>
+  <data name="Shell_ResetAbandoned_FileInUse_Message" xml:space="preserve"><value>Das Zurücksetzen der Datenbank wurde nicht ausgeführt, weil die Datenbank noch verwendet wurde, zum Beispiel von einem anderen NexGrades-Fenster. Ihre Daten sind unverändert. Schließen Sie andere NexGrades-Fenster und versuchen Sie es unter Einstellungen, Datenbank erneut.</value></data>
+  <data name="Shell_ResetAbandoned_BackupMissing_Message" xml:space="preserve"><value>Das Zurücksetzen der Datenbank wurde nicht ausgeführt, weil die dafür erstellte Sicherung nicht gefunden wurde. Ihre Daten sind unverändert. Sie können es unter Einstellungen, Datenbank erneut versuchen.</value></data>
+  <data name="Shell_ResetAbandoned_DatabaseExists_Message" xml:space="preserve"><value>Das Zurücksetzen der Datenbank wurde nicht ausgeführt, weil nach einem früheren, unterbrochenen Zurücksetzen bereits eine Datenbank vorhanden ist. Ihre Daten sind unverändert. Sie können es unter Einstellungen, Datenbank erneut versuchen.</value></data>
   <data name="Shell_UpdateNotice_Ready_Format" xml:space="preserve"><value>Version {0} wird installiert, wenn Sie NexGrades schließen.</value><comment>{0} is the version number of the downloaded update.</comment></data>
 </root>

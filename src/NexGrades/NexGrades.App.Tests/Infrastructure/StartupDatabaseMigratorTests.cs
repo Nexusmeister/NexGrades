@@ -43,7 +43,8 @@ public sealed class StartupDatabaseMigratorTests : IDisposable
             new DatabaseBackupLocation(backupDirectory),
             new DatabaseLocation($"Data Source={_databasePath}", isOverride),
             _settings,
-            _loggers);
+            _loggers,
+            new StartupResetOutcome());
     }
 
     private void MigrateTo(string? migration)
