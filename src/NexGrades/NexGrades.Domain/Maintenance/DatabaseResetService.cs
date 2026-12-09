@@ -116,15 +116,19 @@ public sealed partial class DatabaseResetService
     /// the data is kept. Otherwise the database is renamed away (retrying while the closing process still holds it),
     /// its journal files are removed, the renamed file is deleted and the marker goes last. Every step skips files
     /// that are already gone, so a start after a crash finishes the job. Once the rename has happened, the backup is no
-    /// longer checked, because the data is already out of place and the reset must finish. If the file stays in use,
-    /// the last <see cref="IOException"/> or <see cref="UnauthorizedAccessException"/> is rethrown and the marker is
-    /// kept.
+    /// longer checked, because the data is already out of place and the reset must finish; a failure to delete after
+    /// the rename rethrows the <see cref="IOException"/> or <see cref="UnauthorizedAccessException"/> and keeps the
+    /// marker. If the file stays in use and the rename never happened, the reset is abandoned like a missing backup:
+    /// the marker is removed and all data is kept, because a marker kept for a later start would delete data written
+    /// after the backup. A resume that finds a database file next to the leftover renamed file (for example one the
+    /// legacy relocator placed) also abandons: only the stale renamed file and the marker are removed, and the
+    /// existing database and its journal files stay untouched.
     /// </summary>
     /// <param name="databaseFilePath">The database file.</param>
     /// <param name="cancellationToken">Cancels the wait for the file to be released.</param>
     /// <returns>What was done.</returns>
-    /// <exception cref="IOException">The database file stayed in use or could not be removed.</exception>
-    /// <exception cref="UnauthorizedAccessException">The database file could not be removed for lack of permission.</exception>
+    /// <exception cref="IOException">A file could not be deleted.</exception>
+    /// <exception cref="UnauthorizedAccessException">A file could not be deleted for lack of permission.</exception>
     public async Task<DatabaseResetOutcome> ApplyPendingResetAsync(string databaseFilePath, CancellationToken cancellationToken = default)
     {
         var markerPath = MarkerPathFor(databaseFilePath);
@@ -134,14 +138,30 @@ public sealed partial class DatabaseResetService
         }
 
         var resettingPath = databaseFilePath + ResettingSuffix;
-        if (!File.Exists(resettingPath) && !await IsBackupPresentAsync(markerPath, cancellationToken))
+        var resuming = File.Exists(resettingPath);
+
+        if (resuming && File.Exists(databaseFilePath))
+        {
+            // A database appeared after the interrupted reset took the old one away: never replace it.
+            File.Delete(resettingPath);
+            File.Delete(markerPath);
+            LogResetAbandoned();
+            return DatabaseResetOutcome.Abandoned;
+        }
+
+        if (!resuming && !await IsBackupPresentAsync(markerPath, cancellationToken))
         {
             File.Delete(markerPath);
             LogResetAbandoned();
             return DatabaseResetOutcome.Abandoned;
         }
 
-        await MoveDatabaseAwayAsync(databaseFilePath, resettingPath, cancellationToken);
+        if (!await MoveDatabaseAwayAsync(databaseFilePath, resettingPath, cancellationToken))
+        {
+            File.Delete(markerPath);
+            LogResetAbandonedFileInUse();
+            return DatabaseResetOutcome.Abandoned;
+        }
 
         foreach (var suffix in _journalSuffixes)
         {
@@ -168,7 +188,8 @@ public sealed partial class DatabaseResetService
         }
     }
 
-    private async Task MoveDatabaseAwayAsync(string databaseFilePath, string resettingPath, CancellationToken cancellationToken)
+    // Returns false when the file stayed in use and nothing was moved; true when it was moved or is already gone.
+    private async Task<bool> MoveDatabaseAwayAsync(string databaseFilePath, string resettingPath, CancellationToken cancellationToken)
     {
         // A database that is already gone (an earlier attempt finished the rename) needs no move.
         for (var attempt = 1; File.Exists(databaseFilePath); attempt++)
@@ -176,19 +197,21 @@ public sealed partial class DatabaseResetService
             try
             {
                 File.Move(databaseFilePath, resettingPath, overwrite: true);
-                return;
+                return true;
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
                 if (attempt >= _releaseAttempts)
                 {
-                    throw;
+                    return false;
                 }
 
                 LogWaitingForRelease();
                 await Task.Delay(_releaseDelay, cancellationToken);
             }
         }
+
+        return true;
     }
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Database reset scheduled")]
@@ -199,6 +222,9 @@ public sealed partial class DatabaseResetService
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "A pending database reset was abandoned because its backup is missing")]
     private partial void LogResetAbandoned();
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "A pending database reset was abandoned because the database file is in use")]
+    private partial void LogResetAbandonedFileInUse();
 
     [LoggerMessage(Level = LogLevel.Debug, Message = "Waiting for the database file to be released")]
     private partial void LogWaitingForRelease();

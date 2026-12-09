@@ -1,9 +1,10 @@
 namespace NexGrades.App.Infrastructure;
 
 /// <summary>
-/// A scheduled database reset could not be carried out at startup, because the database file stayed in use or could
-/// not be removed. Nothing was migrated; the marker stays, so the next start tries again, and the backup made before
-/// the reset is kept. <see cref="StartupFailureHandler"/> words this case for the user. The message is constant; the
+/// A scheduled database reset could not be finished at startup, because a file could not be deleted after the database
+/// was moved aside. Nothing was migrated; the marker stays, so the next start resumes the reset, and the backup made
+/// before the reset is kept. A database file still in use before it is moved does not raise this: that reset is
+/// abandoned instead. <see cref="StartupFailureHandler"/> words this case for the user. The message is constant; the
 /// cause is the inner exception.
 /// </summary>
 /// <param name="innerException">Why the reset failed.</param>

@@ -52,7 +52,7 @@ public sealed class StartupDatabaseMigratorResetTests : IDisposable
     }
 
     [Fact]
-    public async Task RunAsync_ThrowsResetFailedAndMigratesNothing_WhenTheDatabaseFileStaysLocked()
+    public async Task RunAsync_StartsNormallyWithUnchangedData_WhenTheDatabaseFileStaysLocked()
     {
         await _environment.AddSubjectAsync();
         _ = await _environment.CreateResetService().ScheduleResetAsync(_environment.DatabasePath, _environment.BackupDirectory, "1.0.0");
@@ -60,15 +60,29 @@ public sealed class StartupDatabaseMigratorResetTests : IDisposable
         await using var connection = new SqliteConnection($"Data Source={_environment.DatabasePath};Pooling=False");
         await connection.OpenAsync();
 
+        await CreateMigrator().RunAsync();
+
+        Assert.False(File.Exists(_environment.MarkerPath));
+        Assert.True(File.Exists(_environment.DatabasePath));
+        await connection.CloseAsync();
+        Assert.Equal(appliedBefore, await CountAppliedMigrationsAsync());
+        Assert.Equal(1, await _environment.CountSubjectsAsync());
+    }
+
+    [Fact]
+    public async Task RunAsync_ThrowsResetFailedAndMigratesNothing_WhenAJournalFileCannotBeDeleted()
+    {
+        await _environment.AddSubjectAsync();
+        _ = await _environment.CreateResetService().ScheduleResetAsync(_environment.DatabasePath, _environment.BackupDirectory, "1.0.0");
+        File.Move(_environment.DatabasePath, _environment.DatabasePath + ".resetting");
+        _ = Directory.CreateDirectory(_environment.DatabasePath + "-journal");
+
         var thrown = await Assert.ThrowsAsync<DatabaseResetFailedException>(() => CreateMigrator().RunAsync());
 
         Assert.NotNull(thrown.InnerException);
         Assert.Equal(DatabaseResetFailedException.DefaultMessage, thrown.Message);
         Assert.True(File.Exists(_environment.MarkerPath));
-        Assert.True(File.Exists(_environment.DatabasePath));
-        await connection.CloseAsync();
-        Assert.Equal(appliedBefore, await CountAppliedMigrationsAsync());
-        Assert.Equal(1, await _environment.CountSubjectsAsync());
+        Assert.False(File.Exists(_environment.DatabasePath));
     }
 
     [Fact]

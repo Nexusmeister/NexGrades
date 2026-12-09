@@ -195,19 +195,41 @@ public sealed class DatabaseResetServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task ApplyPendingResetAsync_Throws_WhileAnotherConnectionKeepsTheDatabaseOpen()
+    public async Task ApplyPendingResetAsync_Abandons_WhileAnotherConnectionKeepsTheDatabaseOpen()
     {
-        _ = await ScheduleAsync();
+        await SeedAsync();
+        var backupPath = await ScheduleAsync();
         CreateSidecars();
         await using var connection = new SqliteConnection(_db.ConnectionString);
         await connection.OpenAsync();
 
-        _ = await Assert.ThrowsAnyAsync<IOException>(() => CreateService(attempts: 2, delayMs: 10).ApplyPendingResetAsync(_db.DbPath));
+        var outcome = await CreateService(attempts: 2, delayMs: 10).ApplyPendingResetAsync(_db.DbPath);
 
+        Assert.Equal(DatabaseResetOutcome.Abandoned, outcome);
         Assert.True(File.Exists(_db.DbPath));
-        Assert.True(File.Exists(Marker));
+        Assert.False(File.Exists(Marker));
         Assert.All(Sidecars, path => Assert.True(File.Exists(path)));
         Assert.False(File.Exists(Resetting));
+        Assert.True(File.Exists(backupPath));
+    }
+
+    [Fact]
+    public async Task ApplyPendingResetAsync_Abandons_AndKeepsTheDatabaseAndSidecars_WhenResumingAndTheDatabaseExists()
+    {
+        await SeedAsync();
+        var backupPath = await ScheduleAsync();
+        CreateSidecars();
+        await File.WriteAllTextAsync(Resetting, "stale");
+
+        var outcome = await CreateService().ApplyPendingResetAsync(_db.DbPath);
+
+        Assert.Equal(DatabaseResetOutcome.Abandoned, outcome);
+        Assert.False(File.Exists(Resetting));
+        Assert.False(File.Exists(Marker));
+        Assert.True(File.Exists(_db.DbPath));
+        Assert.All(Sidecars, path => Assert.True(File.Exists(path)));
+        Assert.True(File.Exists(backupPath));
+        Assert.Equal(1, await CountAsync(_db.DbPath, c => c.Subjects.CountAsync()));
     }
 
     [Fact]

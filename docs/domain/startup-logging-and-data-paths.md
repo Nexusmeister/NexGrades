@@ -32,7 +32,10 @@ startup fails, and how telemetry and privacy fit in.
 4. Relocate a legacy database, when there is no database override.
 5. Apply a pending database reset. `StartupDatabaseMigrator` calls `DatabaseResetService.ApplyPendingResetAsync`
    first, before any connection opens the file. If a reset is scheduled, the database is removed and the next step
-   creates an empty one. See [Reset database](updates-backups-and-settings.md#reset-database).
+   creates an empty one. A reset is abandoned, and the start goes on with the data kept, when the file is still in
+   use before it is moved, or when a database file already exists next to a leftover renamed file. Only a file that
+   cannot be deleted after the rename fails the start. See
+   [Reset database](updates-backups-and-settings.md#reset-database).
 6. Apply pending migrations. `StartupDatabaseMigrator` calls `DatabaseMigrationService`, and takes the backup
    first when one is needed (see [Updates, backups and settings](updates-backups-and-settings.md)).
 7. Call `SchoolYearService.EnsureActiveYearAsync`, which bootstraps an `Active` school year if none exists.

@@ -204,8 +204,10 @@ GradeBucket, Assessment, Grade, FinalGrade, SubjectParticipation, Note, Teacher,
   `PRAGMA quick_check`; a failed backup stops startup before anything is migrated. Nothing restores a backup
   automatically. Backups hold pupil data, like the database (see `docs/decisions/0001-encryption-at-rest.md`).
 - A database reset goes through `DatabaseResetCoordinator` (App) and `DatabaseResetService` (Domain): it always makes
-  a verified backup first, writes a marker that the next start applies, and never touches `settings.json`. Restart
-  with `IAppRestarter.RequestRestart`; `App.OnExit` clears the SQLite connection pools before the relaunch.
+  a verified backup first, writes a marker that the next start applies, and never touches `settings.json`. A reset
+  whose database file is still in use at that start is abandoned (marker removed, data kept), not retried, because
+  the app has no single-instance check. Restart with `IAppRestarter.RequestRestart`; `App.OnExit` clears the SQLite
+  connection pools before the relaunch.
 - `UpdateCoordinator` stays inactive, and makes no network request, unless the app runs from a Velopack install, so
   development, the AppHost and the tests never check for updates. `Updates:SourceOverride` is empty in shipped
   builds.

@@ -102,12 +102,21 @@ the database, and before the pre-migration backup:
 
 - No marker: nothing happens.
 - The marker is empty or unreadable, or names a backup that no longer exists: the reset is abandoned. The marker is
-  removed, the data is kept, and a warning is logged. This applies only before the database is renamed.
-- Otherwise the database is renamed to `<database>.resetting`, trying up to 25 times 200 ms apart, because the old
-  process may still be exiting. Then `-wal`, `-shm` and `-journal` files are deleted, then the renamed file, and the
-  marker last. Every step skips a file that is already gone, so a start after a crash finishes the job.
-- If the file stays locked, the start fails with `DatabaseResetFailedException`, a message box says the reset could not
-  be applied, and the marker stays, so the next start tries again. Nothing was migrated.
+  removed, the data is kept, and a warning is logged.
+- The database is renamed to `<database>.resetting`, trying up to 25 times 200 ms apart, because the old process may
+  still be exiting. If the file is still in use after the last try, nothing was moved, and the reset is abandoned the
+  same way: the marker is removed, the data is kept, and a warning is logged. The marker is not kept for a later
+  start, because the app has no single-instance check, so a later start could delete data written after the backup.
+- Once the rename has happened, `-wal`, `-shm` and `-journal` files are deleted, then the renamed file, and the marker
+  last. Every step skips a file that is already gone, so a start after a crash finishes the job. The backup is not
+  checked again at this point, because the data is already moved aside.
+- A crash after the rename leaves `<database>.resetting` and the marker. If a database file exists again next to them
+  (for example one placed by the legacy relocator), the reset is abandoned: only `<database>.resetting` and the marker
+  are deleted, and the database and its journal files are kept.
+- If a file cannot be deleted after the rename, the start fails with `DatabaseResetFailedException`, a message box says
+  the reset could not be finished, and the marker stays, so the next start resumes the reset. Nothing was migrated.
+- Abandoning a reset does not yet tell the user; showing it is planned (issue 292). Until then the warning in the log
+  is the only record.
 
 The normal migration then creates an empty database and `SchoolYearService.EnsureActiveYearAsync` creates the Active
 school year, as on a first run. See [Startup, logging and data paths](startup-logging-and-data-paths.md).

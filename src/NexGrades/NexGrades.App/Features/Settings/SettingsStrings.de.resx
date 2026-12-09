@@ -69,5 +69,5 @@
 
 NexGrades startet jetzt mit einer leeren Datenbank neu.</value><comment>{0} is the full path of the backup file.</comment></data>
   <data name="Settings_ResetDatabase_Done_Restart" xml:space="preserve"><value>Jetzt neu starten</value></data>
-  <data name="Settings_ResetDatabase_Failed" xml:space="preserve"><value>Die Sicherung konnte nicht gespeichert werden, daher wurde nichts zurückgesetzt. Einzelheiten stehen in den Protokolldateien.</value></data>
+  <data name="Settings_ResetDatabase_Failed" xml:space="preserve"><value>Das Zurücksetzen konnte nicht vorbereitet werden, daher wurde nichts zurückgesetzt. Einzelheiten stehen in den Protokolldateien.</value></data>
 </root>

@@ -9,6 +9,6 @@ public enum DatabaseResetOutcome
     /// <summary>The database file was removed, so the app starts with an empty database.</summary>
     Applied,
 
-    /// <summary>The scheduled reset was dropped because its backup is missing; the data is kept.</summary>
+    /// <summary>The scheduled reset was dropped and its marker removed because its backup is missing, the database file stayed in use before anything was moved, or a database already exists next to a stale partial reset; the data is kept.</summary>
     Abandoned,
 }
