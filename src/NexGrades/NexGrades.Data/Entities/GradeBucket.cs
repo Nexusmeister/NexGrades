@@ -4,7 +4,8 @@ namespace NexGrades.Data.Entities;
 /// A copy, taken from <see cref="BucketTemplate"/> when the owning <see cref="SubjectInstance"/> was created,
 /// then independently editable. Deliberately carries no FK back to the template it was copied from — that
 /// independence is the entire point of the snapshot: editing a template later must never reach backwards into
-/// a past year and silently change a computed average.
+/// a past year and silently change a computed average. A bucket is edited per class and year through
+/// <c>GradeBucketService</c>; those edits never flow back to the template.
 /// </summary>
 public class GradeBucket
 {
@@ -25,6 +26,14 @@ public class GradeBucket
 
     /// <summary>Display order of the bucket within its subject instance.</summary>
     public int SortOrder { get; set; }
+
+    /// <summary>
+    /// When the bucket was archived, or <see langword="null"/> while it is active. An archived bucket is out of use:
+    /// it takes no new grades or assessments and counts for nothing in averages, the grade sheet or close readiness.
+    /// Only <c>GradeBucketService</c> sets it, and only while the bucket has no grade and no assessment (voided ones
+    /// included). It can be undone; this is how a bucket is "removed", because nothing is ever deleted.
+    /// </summary>
+    public DateTime? ArchivedOn { get; set; }
 
     /// <summary>The grades recorded in this bucket.</summary>
     public ICollection<Grade> Grades { get; set; } = [];

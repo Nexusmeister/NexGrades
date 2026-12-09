@@ -205,6 +205,12 @@
                                                        Command="{Binding DataContext.ViewModel.OpenGradesCommand, RelativeSource={RelativeSource AncestorType=Page}}"
                                                        CommandParameter="{Binding}" />
                                             <ui:Button Margin="{StaticResource Ng.Margin.ActionItem}"
+                                                       Content="{loc:Text Classes_ClassPage_Buckets}"
+                                                       Icon="{ui:SymbolIcon DataPie24}"
+                                                       ToolTip="{loc:Text Classes_ClassPage_Buckets_Tooltip}"
+                                                       Command="{Binding DataContext.ViewModel.OpenBucketsCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                                       CommandParameter="{Binding}" />
+                                            <ui:Button Margin="{StaticResource Ng.Margin.ActionItem}"
                                                        Content="{loc:Text Classes_ClassPage_Export}"
                                                        Icon="{ui:SymbolIcon ArrowExportUp24}"
                                                        ToolTip="{loc:Text Classes_ClassPage_Export_Tooltip}"

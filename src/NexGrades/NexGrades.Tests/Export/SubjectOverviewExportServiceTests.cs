@@ -642,4 +642,23 @@ public class SubjectOverviewExportServiceTests
 
         await Assert.ThrowsAsync<InvariantViolationException>(() => BuildAsync(db, fixture));
     }
+
+    [Fact]
+    public async Task BuildAsync_HasNoColumnsForAnArchivedBucket()
+    {
+        using var db = new SqliteTestDatabase();
+        var fixture = await SeedAsync(db);
+        await fixture.AddBucketAsync("Written", 100m, sortOrder: 1);
+        var oral = await fixture.AddBucketAsync("Oral", 40m, sortOrder: 2);
+        await using (var context = db.CreateContext())
+        {
+            (await context.GradeBuckets.FindAsync(oral))!.ArchivedOn = new DateTime(2025, 10, 1);
+            await context.SaveChangesAsync();
+        }
+
+        var table = await BuildAsync(db, fixture);
+
+        Assert.DoesNotContain(table.Columns, c => c.BucketName == "Oral");
+        Assert.Equal(2, table.Columns.Count(c => c.BucketName == "Written"));
+    }
 }

@@ -501,4 +501,24 @@ public class YearCloseServiceTests
 
         Assert.NotEmpty(readiness.Warnings);
     }
+
+    [Fact]
+    public async Task GetCloseReadinessAsync_IgnoresTheWeightOfAnArchivedBucket()
+    {
+        using var db = new SqliteTestDatabase();
+        await using var context = db.CreateContext();
+        var year = new SchoolYear { Label = "2025/26", StartDate = new DateTime(2025, 8, 1), EndDate = new DateTime(2026, 7, 31) };
+        var group = new ClassGroup { CohortLabel = "Cohort A", FoundedInSchoolYear = year };
+        var instance = new ClassInstance { ClassGroup = group, SchoolYear = year, Name = "5A", Status = ClassInstanceStatus.RolledForward };
+        var subject = new Subject { Name = "Subject A", ShortCode = "SA" };
+        var subjectInstance = new SubjectInstance { ClassInstance = instance, Subject = subject };
+        var active = new GradeBucket { SubjectInstance = subjectInstance, Name = "Written", Weight = 100m };
+        var archived = new GradeBucket { SubjectInstance = subjectInstance, Name = "Oral", Weight = 40m, ArchivedOn = new DateTime(2025, 10, 1) };
+        context.AddRange(year, group, instance, subject, subjectInstance, active, archived);
+        await context.SaveChangesAsync();
+
+        var readiness = await CreateService(db).GetCloseReadinessAsync(year.Id);
+
+        Assert.DoesNotContain(readiness.Warnings, w => w.Kind == CloseReadinessIssueKind.BucketWeightsNotHundred);
+    }
 }

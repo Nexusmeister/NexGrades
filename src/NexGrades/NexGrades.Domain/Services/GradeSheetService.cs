@@ -168,7 +168,7 @@ public sealed class GradeSheetService(IDbContextFactory<AppDbContext> contextFac
             .ToListAsync(cancellationToken);
 
         var buckets = await context.GradeBuckets.AsNoTracking()
-            .Where(b => b.SubjectInstance.ClassInstanceId == classInstanceId && b.SubjectInstance.UnassignedOn == null)
+            .Where(b => b.SubjectInstance.ClassInstanceId == classInstanceId && b.SubjectInstance.UnassignedOn == null && b.ArchivedOn == null)
             .Select(b => new StudentBucketRow(b.SubjectInstanceId, new SubjectGradeData.BucketRow(b.Id, b.Name, b.Weight, b.SortOrder)))
             .ToListAsync(cancellationToken);
 

@@ -66,7 +66,7 @@ internal sealed class SubjectGradeData
         }
 
         var buckets = (await context.GradeBuckets.AsNoTracking()
-            .Where(b => b.SubjectInstanceId == subjectInstanceId)
+            .Where(b => b.SubjectInstanceId == subjectInstanceId && b.ArchivedOn == null)
             .Select(b => new BucketRow(b.Id, b.Name, b.Weight, b.SortOrder))
             .ToListAsync(cancellationToken))
             .OrderBy(b => b.SortOrder).ThenBy(b => b.Id)

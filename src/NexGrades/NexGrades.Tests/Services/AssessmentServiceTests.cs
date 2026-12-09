@@ -502,4 +502,17 @@ public class AssessmentServiceTests
 
         Assert.Equal(1, await CountAssessmentsAsync(db));
     }
+
+    [Fact]
+    public async Task CreateAssessmentAsync_Throws_ForAnArchivedBucket()
+    {
+        using var db = new SqliteTestDatabase();
+        var seed = await GradeSheetSeed.CreateAsync(db);
+        await seed.SetBucketArchivedAsync(Now);
+
+        await Assert.ThrowsAsync<InvariantViolationException>(
+            () => CreateService(db).CreateAssessmentAsync(seed.BucketId, "Test one", Day));
+
+        Assert.Equal(0, await CountAssessmentsAsync(db));
+    }
 }

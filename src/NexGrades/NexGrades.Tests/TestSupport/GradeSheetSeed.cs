@@ -77,6 +77,15 @@ internal sealed class GradeSheetSeed
         return bucket.Id;
     }
 
+    /// <summary>Sets or clears <see cref="GradeBucket.ArchivedOn"/> on a bucket (default: the seeded one), as the bucket service would.</summary>
+    public async Task SetBucketArchivedAsync(DateTime? archivedOn, int? bucketId = null)
+    {
+        await using var context = _db.CreateContext();
+        var bucket = await context.GradeBuckets.FindAsync(bucketId ?? BucketId);
+        bucket!.ArchivedOn = archivedOn;
+        await context.SaveChangesAsync();
+    }
+
     public async Task<int> AddStudentAsync(
         string first, string last, DateTime? joinedOn = null, DateTime? leftOn = null)
     {

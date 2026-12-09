@@ -573,4 +573,22 @@ public class GradeSheetStudentGradesTests
 
         Assert.Equal(2, overview.Subjects.Count);
     }
+
+    [Fact]
+    public async Task GetStudentGradesAsync_OmitsArchivedBucket_AndItsGradesFromTheSubjectAverage()
+    {
+        using var db = new SqliteTestDatabase();
+        var seed = await GradeSheetSeed.CreateAsync(db, bucketWeight: 60m);
+        var oral = await seed.AddBucketAsync("Oral", 40m, sortOrder: 2);
+        var student = await seed.AddStudentAsync("Test", "Alpha");
+        await seed.AddGradeAsync(student, 2.0m, Day);
+        await seed.AddGradeAsync(student, 4.0m, Day, bucketId: oral);
+        await seed.SetBucketArchivedAsync(Now, oral);
+
+        var overview = await CreateService(db).GetStudentGradesAsync(student, seed.YearId);
+
+        var subject = Single(overview);
+        Assert.Equal([seed.BucketId], [.. subject.Buckets.Select(b => b.BucketId)]);
+        Assert.Equal(2.0m, subject.SubjectAverage);
+    }
 }

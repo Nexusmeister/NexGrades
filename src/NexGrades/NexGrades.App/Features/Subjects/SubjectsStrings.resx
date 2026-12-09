@@ -61,6 +61,7 @@
   <data name="Subjects_DetailPage_Templates_NoActive" xml:space="preserve"><value>Keep at least one grade category.</value></data>
   <data name="Subjects_DetailPage_Templates_NameEmpty_Format" xml:space="preserve"><value>Enter a name for grade category {0}.</value><comment>{0} is the row number of the grade category.</comment></data>
   <data name="Subjects_DetailPage_Templates_NameTooLong_Format" xml:space="preserve"><value>The name of grade category {0} can be at most {1} characters.</value><comment>{0} is the row number of the grade category; {1} is the maximum number of characters.</comment></data>
+  <data name="Subjects_DetailPage_Templates_NameDuplicate_Format" xml:space="preserve"><value>Grade category {0} has the same name as another grade category.</value><comment>{0} is the row number of the grade category.</comment></data>
   <data name="Subjects_DetailPage_Templates_WeightInvalid_Format" xml:space="preserve"><value>Enter the weight of grade category {0} as a whole number from {1} to {2}.</value><comment>{0} is the row number of the grade category; {1} is the smallest weight and {2} the largest weight, in percent.</comment></data>
   <data name="Subjects_DetailPage_Templates_TotalNotHundred_Format" xml:space="preserve"><value>The weights add up to {0}%. They must add up to exactly {1}%.</value><comment>{0} is the sum of the weights of the active grade categories; {1} is the required total, in percent.</comment></data>
 </root>

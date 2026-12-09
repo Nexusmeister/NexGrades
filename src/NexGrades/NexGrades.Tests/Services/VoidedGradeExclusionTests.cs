@@ -242,4 +242,20 @@ public class VoidedGradeExclusionTests
 
         Assert.Empty(readiness.Warnings);
     }
+
+    [Fact]
+    public async Task GetSubjectAverageAsync_IgnoresAnArchivedBucket()
+    {
+        using var db = new SqliteTestDatabase();
+        var seed = await GradeSheetSeed.CreateAsync(db, bucketWeight: 60m);
+        var oral = await seed.AddBucketAsync("Oral", 40m, sortOrder: 2);
+        var student = await seed.AddStudentAsync("Test", "Alpha");
+        await seed.AddGradeAsync(student, 2.0m, Day);
+        await seed.AddGradeAsync(student, 4.0m, Day, bucketId: oral);
+        await seed.SetBucketArchivedAsync(Now, oral);
+
+        var average = await new AverageService(db.CreateContextFactory()).GetSubjectAverageAsync(student, seed.SubjectInstanceId);
+
+        Assert.Equal(2.0m, average);
+    }
 }

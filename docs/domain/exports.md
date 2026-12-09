@@ -22,7 +22,9 @@ the grades and average of each bucket, the weighted subject average and the fina
 - Voided grades and grades of voided assessments are excluded. See
   [Grades, assessments and averages](grades-assessments-and-averages.md).
 
-Averages use the snapshotted `GradeBucket.Weight`.
+Averages use the snapshotted `GradeBucket.Weight`. Archived buckets are left out of the overview, so they have no
+column and no weight; see
+[Editing a class's grade categories](subjects-buckets-and-participation.md#editing-a-classs-grade-categories).
 
 ## Notes export
 

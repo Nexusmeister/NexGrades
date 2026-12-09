@@ -154,4 +154,35 @@ public class GradeServiceTests
         await using var verify = db.CreateContext();
         Assert.Empty(verify.Grades);
     }
+
+    [Fact]
+    public async Task RecordGradeAsync_Throws_ForAnArchivedBucket()
+    {
+        using var db = new SqliteTestDatabase();
+        var seed = await GradeSheetSeed.CreateAsync(db);
+        var student = await seed.AddStudentAsync("Test", "Alpha");
+        await seed.SetBucketArchivedAsync(new DateTime(2025, 9, 1));
+        var service = new GradeService(db.CreateContextFactory(), new FixedClock(new DateTime(2025, 10, 1)));
+
+        await Assert.ThrowsAsync<InvariantViolationException>(
+            () => service.RecordGradeAsync(seed.BucketId, student, 2.0m, new DateOnly(2025, 9, 15)));
+
+        await using var verify = db.CreateContext();
+        Assert.Empty(verify.Grades);
+    }
+
+    [Fact]
+    public async Task RecordGradeAsync_Succeeds_AfterTheArchivedBucketIsRestored()
+    {
+        using var db = new SqliteTestDatabase();
+        var seed = await GradeSheetSeed.CreateAsync(db);
+        var student = await seed.AddStudentAsync("Test", "Alpha");
+        await seed.SetBucketArchivedAsync(new DateTime(2025, 9, 1));
+        await seed.SetBucketArchivedAsync(null);
+        var service = new GradeService(db.CreateContextFactory(), new FixedClock(new DateTime(2025, 10, 1)));
+
+        var grade = await service.RecordGradeAsync(seed.BucketId, student, 2.0m, new DateOnly(2025, 9, 15));
+
+        Assert.NotEqual(0, grade.Id);
+    }
 }

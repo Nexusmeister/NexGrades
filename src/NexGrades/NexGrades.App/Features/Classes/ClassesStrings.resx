@@ -58,6 +58,20 @@
   <data name="Classes_ClassPage_Unassign_Success_Format" xml:space="preserve"><value>{0} is no longer assigned to the class.</value><comment>{0} is the name of the unassigned subject.</comment></data>
   <data name="Classes_ClassPage_Unassign_Failed" xml:space="preserve"><value>The subject could not be unassigned. It may have grades or assessments by now.</value></data>
   <data name="Classes_ClassPage_Unassign_ClosedYear" xml:space="preserve"><value>The subject could not be unassigned because the school year is closed.</value></data>
+  <data name="Classes_ClassPage_Buckets" xml:space="preserve"><value>Grade categories</value></data>
+  <data name="Classes_ClassPage_Buckets_Tooltip" xml:space="preserve"><value>Edit this class's grade categories and weights</value></data>
+  <data name="Classes_BucketsPage_Title" xml:space="preserve"><value>Grade categories of a class</value></data>
+  <data name="Classes_BucketsPage_Header_Format" xml:space="preserve"><value>Grade categories: {0}, {1}</value><comment>{0} is the name of the subject; {1} is the name of the class.</comment></data>
+  <data name="Classes_BucketsPage_SchoolYear_Format" xml:space="preserve"><value>School year {0}</value><comment>{0} is the label of the school year.</comment></data>
+  <data name="Classes_BucketsPage_Intro" xml:space="preserve"><value>Grades are averaged per category with these weights. Changes apply only to this class in this school year; the subject's grade categories stay as they are. A category that has grades or assessments cannot be archived.</value></data>
+  <data name="Classes_BucketsPage_Archive_HasRecords_Tooltip" xml:space="preserve"><value>This grade category has grades or assessments and cannot be archived.</value></data>
+  <data name="Classes_BucketsPage_Saved" xml:space="preserve"><value>The grade categories were saved.</value></data>
+  <data name="Classes_BucketsPage_Save_ClosedYear" xml:space="preserve"><value>The school year is closed. Unlock it to change the grade categories.</value></data>
+  <data name="Classes_BucketsPage_Save_Rejected" xml:space="preserve"><value>The grade categories could not be saved. A category with grades or assessments cannot be archived, and each category needs its own name.</value></data>
+  <data name="Classes_BucketsPage_Save_Failed_Generic" xml:space="preserve"><value>The grade categories could not be saved. Please try again.</value></data>
+  <data name="Classes_BucketsPage_NotFound" xml:space="preserve"><value>This subject of the class was not found.</value></data>
+  <data name="Classes_BucketsPage_LoadFailed" xml:space="preserve"><value>The grade categories could not be loaded.</value></data>
+  <data name="Classes_BucketsPage_Loading_A11y" xml:space="preserve"><value>Loading grade categories</value></data>
   <data name="Classes_Overview_SelectToEdit" xml:space="preserve"><value>Please select a class to edit.</value></data>
   <data name="Classes_Overview_ShowInactive" xml:space="preserve"><value>Show rolled-forward and archived classes</value></data>
   <data name="Classes_Overview_SchoolYear" xml:space="preserve"><value>School year</value></data>
