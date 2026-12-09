@@ -59,7 +59,8 @@ NexGrades runs on 64-bit Windows. You do not need to install .NET.
    - `NexGrades-<version>-win-x64-Portable.zip`. Unzip it into a new folder for each version, then run
      `NexGrades.App.exe` from that folder. Your data is not kept in the app folder, so a new folder is safe.
 3. Windows SmartScreen may warn the first time, because NexGrades is not code-signed yet. Choose **More info**, then
-   **Run anyway**.
+   **Run anyway**. Once the owner has set up code signing, releases are signed and carry no such note; see
+   [docs/releasing.md](docs/releasing.md).
 
 Automatic updates are confirmed only for the Setup.exe install. The portable zip has not been confirmed to update
 itself (see [ADR 0004](docs/decisions/0004-application-updates.md)), so use the Setup.exe if you want updates to

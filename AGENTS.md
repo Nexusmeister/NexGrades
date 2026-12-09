@@ -68,7 +68,7 @@ dotnet run --project Aspire/NexGrades.AppHost                        # run the a
   (or `-Channel stable`) publishes the App self-contained for win-x64 and packs it with `vpk` into the installer, the
   portable zip and the update feed of that channel, in `<dir>\release`. The version is the one MinVer gives HEAD: the
   beta channel takes `X.Y.Z-beta.N`, the stable channel `X.Y.Z`. `<dir>` is emptied if it exists. Pull request builds
-  run the beta pack without uploading anything. See `docs/releasing.md`.
+  run the beta pack without uploading anything and never sign. Code signing is opt-in; see `docs/releasing.md`.
 
 ## Domain model
 
