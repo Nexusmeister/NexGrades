@@ -24,9 +24,10 @@ namespace NexGrades.App.Features.Classes;
 
 /// <summary>
 /// Add and edit form for a class. Editing changes the class name, and an Active class of the Active year can have
-/// subjects assigned and unassigned. A new class also gets its own class group, so it starts a new cohort. Saving and
-/// changing subjects are writes, so they follow the year lock: an existing class is guarded by its own school year, a
-/// new class by the Active year (and there is no write without one).
+/// subjects assigned and unassigned. A new class also gets its own class group, so it starts a new cohort. Changing
+/// a student's joined date in the roster is a write too. Saving, subject changes and joined date changes follow the
+/// year lock: an existing class is guarded by its own school year, a new class by the Active year (and there is no
+/// write without one).
 /// </summary>
 /// <param name="navigation">Navigates back after a save or a cancel.</param>
 /// <param name="snackbar">Reports the outcome of a save.</param>
@@ -39,7 +40,8 @@ namespace NexGrades.App.Features.Classes;
 /// <param name="yearLockFactory">Creates the lock view model that tracks whether the class's school year can be written.</param>
 /// <param name="subjectAssignment">Lists, assigns and unassigns the subjects of the class.</param>
 /// <param name="selectItemsDialog">Asks which subjects to assign.</param>
-/// <param name="logger">Records a failed read of the class subjects.</param>
+/// <param name="enrollmentService">Changes the joined date of a student in the class.</param>
+/// <param name="logger">Records a failed read of the class subjects or roster.</param>
 public partial class ClassViewModel(
     INavigationService navigation,
     ISnackbarService snackbar,
@@ -52,6 +54,7 @@ public partial class ClassViewModel(
     YearLockViewModelFactory yearLockFactory,
     SubjectAssignmentService subjectAssignment,
     ISelectItemsDialogService selectItemsDialog,
+    EnrollmentService enrollmentService,
     ILogger<ClassViewModel> logger) : ViewModel
 {
     private int? _editingClassInstanceId;
@@ -99,6 +102,29 @@ public partial class ClassViewModel(
     [ObservableProperty] private ObservableCollection<ClassStudentRow> _activeStudents = [];
     [ObservableProperty] private ObservableCollection<ClassStudentRow> _leftStudents = [];
     [ObservableProperty] private ObservableCollection<SubjectInstanceRow> _subjects = [];
+
+    /// <summary>The roster row whose joined date is being edited, or <see langword="null"/> when none is.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsEditingJoinedOn))]
+    [NotifyCanExecuteChangedFor(nameof(SaveJoinedOnCommand))]
+    private ClassStudentRow? _editingJoinedStudent;
+
+    /// <summary>The date typed for <see cref="EditingJoinedStudent"/>; bind a <c>DatePicker.SelectedDate</c> to it.</summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(SaveJoinedOnCommand))]
+    private DateTime? _joinedOnInput;
+
+    /// <summary>
+    /// First day of the class's school year; the earliest joined date, for the date picker's <c>DisplayDateStart</c>.
+    /// The latest one differs per student: <see cref="ClassStudentRow.LatestJoinedOn"/>.
+    /// </summary>
+    [ObservableProperty] private DateTime _earliestJoinedOn;
+
+    /// <summary>True while a joined date is being edited.</summary>
+    public bool IsEditingJoinedOn => EditingJoinedStudent is not null;
+
+    /// <summary>Set while a joined date save runs, so a second click cannot start another one.</summary>
+    private bool _isSavingJoinedOn;
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(ExportSubjectOverviewCommand))]
@@ -185,6 +211,8 @@ public partial class ClassViewModel(
 
         ActiveStudents = [];
         LeftStudents = [];
+        EditingJoinedStudent = null;
+        JoinedOnInput = null;
         Subjects = [];
         _assignable = [];
         CanChangeSubjects = false;
@@ -237,6 +265,10 @@ public partial class ClassViewModel(
     /// <summary>Loads the roster and the subjects of the class; a superseded run assigns nothing.</summary>
     private async Task LoadRosterAsync(AppDbContext db, int id, int version)
     {
+        var year = await db.ClassInstances.AsNoTracking()
+            .Where(ci => ci.Id == id)
+            .Select(ci => new { ci.SchoolYear.StartDate, ci.SchoolYear.EndDate })
+            .FirstAsync();
         var enrollments = await db.Enrollments.AsNoTracking()
             .Where(e => e.ClassInstanceId == id)
             .OrderBy(e => e.Student.LastName).ThenBy(e => e.Student.FirstName)
@@ -254,8 +286,11 @@ public partial class ClassViewModel(
             string.Format(culture, "{0}, {1}", last, first),
             left is { } l
                 ? string.Format(culture, "{0:d} - {1:d}", joined, l)
-                : string.Format(culture, "{0:d}", joined));
+                : string.Format(culture, "{0:d}", joined),
+            joined,
+            left is { } l2 ? l2.Date.AddDays(-1) : year.EndDate.Date);
 
+        EarliestJoinedOn = year.StartDate.Date;
         ActiveStudents = enrollments.Where(e => e.LeftOn is null)
             .Select(e => ToRow(e.FirstName, e.LastName, e.StudentId, e.JoinedOn, null)).ToObservableCollection();
         LeftStudents = enrollments.Where(e => e.LeftOn is not null)
@@ -345,7 +380,100 @@ public partial class ClassViewModel(
     private void OnYearLockWritabilityChanged(object? sender, EventArgs e)
     {
         SaveClassCommand.NotifyCanExecuteChanged();
+        BeginEditJoinedOnCommand.NotifyCanExecuteChanged();
+        SaveJoinedOnCommand.NotifyCanExecuteChanged();
         NotifySubjectCommandsChanged();
+    }
+
+    private bool CanBeginEditJoinedOn(ClassStudentRow? row) => row is not null && IsEditing && YearLock.IsWritable && !_isSavingJoinedOn;
+
+    /// <summary>
+    /// Starts editing the joined date of one student: sets <see cref="EditingJoinedStudent"/> and fills
+    /// <see cref="JoinedOnInput"/> with the current date. Typed input of an earlier edit is replaced.
+    /// </summary>
+    /// <param name="row">The roster row (active or left list).</param>
+    [RelayCommand(CanExecute = nameof(CanBeginEditJoinedOn))]
+    private void BeginEditJoinedOn(ClassStudentRow row)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+
+        EditingJoinedStudent = row;
+        JoinedOnInput = row.JoinedOn;
+    }
+
+    /// <summary>Leaves the joined date edit without saving.</summary>
+    [RelayCommand]
+    private void CancelEditJoinedOn()
+    {
+        EditingJoinedStudent = null;
+        JoinedOnInput = null;
+    }
+
+    private bool CanSaveJoinedOn() =>
+        EditingJoinedStudent is not null && JoinedOnInput is not null && IsEditing && YearLock.IsWritable && !_isSavingJoinedOn;
+
+    /// <summary>
+    /// Saves <see cref="JoinedOnInput"/> as the joined date of <see cref="EditingJoinedStudent"/> and reads the roster
+    /// again. A date outside the school year or not before the leave date is reported and keeps the edit open; a closed
+    /// year refreshes the lock and keeps the typed date.
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(CanSaveJoinedOn))]
+    private async Task SaveJoinedOnAsync(CancellationToken cancellationToken = default)
+    {
+        if (_editingClassInstanceId is not { } classInstanceId
+            || EditingJoinedStudent is not { } row
+            || JoinedOnInput is not { } joinedOn)
+        {
+            return;
+        }
+
+        _isSavingJoinedOn = true;
+        SaveJoinedOnCommand.NotifyCanExecuteChanged();
+        BeginEditJoinedOnCommand.NotifyCanExecuteChanged();
+        try
+        {
+            await enrollmentService.UpdateJoinedOnAsync(classInstanceId, row.StudentId, joinedOn, cancellationToken);
+            snackbar.Show(TextResources.Text("Common_Success"), TextResources.Format("Classes_ClassPage_JoinedOn_Success_Format", row.FullName), ControlAppearance.Success, new SymbolIcon(SymbolRegular.CheckmarkCircle32), TimeSpan.FromSeconds(5));
+        }
+        catch (ClosedYearException)
+        {
+            snackbar.Show(TextResources.Text("Common_Error"), TextResources.Text("Classes_ClassPage_JoinedOn_ClosedYear"), ControlAppearance.Caution, new SymbolIcon(SymbolRegular.ErrorCircle24), TimeSpan.FromSeconds(5));
+            await YearLock.RefreshAsync(cancellationToken);
+            return;
+        }
+        catch (Exception ex) when (ex is InvariantViolationException or DbUpdateException or DbException or InvalidOperationException)
+        {
+            snackbar.Show(TextResources.Text("Common_Error"), TextResources.Text("Classes_ClassPage_JoinedOn_Failed"), ControlAppearance.Caution, new SymbolIcon(SymbolRegular.ErrorCircle24), TimeSpan.FromSeconds(5));
+            return;
+        }
+        finally
+        {
+            _isSavingJoinedOn = false;
+            SaveJoinedOnCommand.NotifyCanExecuteChanged();
+            BeginEditJoinedOnCommand.NotifyCanExecuteChanged();
+        }
+
+        EditingJoinedStudent = null;
+        JoinedOnInput = null;
+        await ReloadRosterAsync(classInstanceId, cancellationToken);
+    }
+
+    /// <summary>
+    /// Reads the roster again after a joined date change. It replaces only the student lists, so it needs no
+    /// unsaved-input prompt; a failed read leaves the lists as they were and a superseded run assigns nothing.
+    /// </summary>
+    private async Task ReloadRosterAsync(int classInstanceId, CancellationToken cancellationToken)
+    {
+        var version = ++_loadVersion;
+        try
+        {
+            await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+            await LoadRosterAsync(db, classInstanceId, version);
+        }
+        catch (Exception ex) when (ex is DbException or InvalidOperationException)
+        {
+            LogRosterReloadFailed(ex);
+        }
     }
 
     private bool CanAssignSubjects() => IsEditing && CanChangeSubjects && YearLock.IsWritable && !_isChangingSubjects;
@@ -535,8 +663,13 @@ public partial class ClassViewModel(
         _leaveGuard.LeaveWithoutPrompt(navigation.GoBack);
     }
 
-    /// <summary>True when the typed class name differs from the loaded one (empty for a new class).</summary>
-    private bool HasUnsavedChanges => !string.Equals(Name.Trim(), _loadedName.Trim(), StringComparison.Ordinal);
+    /// <summary>
+    /// True when the typed class name differs from the loaded one (empty for a new class), or an open joined date
+    /// edit holds a date other than the row's current one.
+    /// </summary>
+    private bool HasUnsavedChanges =>
+        !string.Equals(Name.Trim(), _loadedName.Trim(), StringComparison.Ordinal)
+        || (EditingJoinedStudent is { } row && JoinedOnInput != row.JoinedOn);
 
     /// <summary>Goes back without saving, asking first when the name has been changed.</summary>
     [RelayCommand]
@@ -546,6 +679,9 @@ public partial class ClassViewModel(
     /// <summary>Asks before sidebar navigation or the back button leaves the page with a changed name.</summary>
     public override Task<bool> CanLeaveAsync(CancellationToken cancellationToken = default) =>
         _leaveGuard.CanLeaveAsync(HasUnsavedChanges, cancellationToken);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Reloading the class roster failed.")]
+    private partial void LogRosterReloadFailed(Exception exception);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Reloading the class subjects failed.")]
     private partial void LogSubjectsReloadFailed(Exception exception);

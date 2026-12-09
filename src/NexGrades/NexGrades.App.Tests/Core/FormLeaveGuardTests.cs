@@ -24,7 +24,7 @@ public class FormLeaveGuardTests
     private sealed class OpenableClassViewModel(LockTestEnvironment env, INavigationService navigation, IContentDialogService dialogs)
         : ClassViewModel(navigation, env.Snackbar, env.Factory, new ClassService(env.Factory), null!, null!, null!, dialogs,
             new YearLockViewModelFactory(env.Monitor, new FakeUnlockDialog(), env.Snackbar, env.Clock, NullLogger<YearLockViewModel>.Instance),
-            new SubjectAssignmentService(env.Factory, env.Clock), new FakeSelectItemsDialog(null), NullLogger<ClassViewModel>.Instance)
+            new SubjectAssignmentService(env.Factory, env.Clock), new FakeSelectItemsDialog(null), new EnrollmentService(env.Factory), NullLogger<ClassViewModel>.Instance)
     {
         public Task OpenAsync(int? classInstanceId) => OnNavigatedToAsync(classInstanceId);
     }

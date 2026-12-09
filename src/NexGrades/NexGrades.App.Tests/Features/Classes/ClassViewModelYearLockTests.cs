@@ -22,7 +22,7 @@ public class ClassViewModelYearLockTests
         LockTestEnvironment env, IDbContextFactory<AppDbContext> dbFactory, ClassService classService, INavigationService navigation, IContentDialogService? dialogs = null)
         : ClassViewModel(navigation, env.Snackbar, dbFactory, classService, null!, null!, null!, dialogs ?? FakeContentDialogService.Create(Wpf.Ui.Controls.ContentDialogResult.None).Service,
             new YearLockViewModelFactory(env.Monitor, new FakeUnlockDialog(), env.Snackbar, env.Clock, NullLogger<YearLockViewModel>.Instance),
-            new SubjectAssignmentService(dbFactory, env.Clock), null!, NullLogger<ClassViewModel>.Instance)
+            new SubjectAssignmentService(dbFactory, env.Clock), null!, new EnrollmentService(dbFactory), NullLogger<ClassViewModel>.Instance)
     {
         public Task OpenAsync(int? classInstanceId) => OnNavigatedToAsync(classInstanceId);
     }
