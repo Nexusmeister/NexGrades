@@ -60,6 +60,68 @@ of paying for the same mistake again.
   related to PR #272 (archived row showing unreadable weight text), but it is a different defect. The missing SDK on
   PATH is new.
 
+### 2026-12-09: PR #290 (issue #188) Let the user edit a student's joined date
+
+- **Cost and friction:** the first run was blocked, because the dev machine had only the .NET SDK 10 and
+  `global.json` pins the 11.0 band. The lead installed 11.0.101, and the run resumed. Role-agent runs: csharp-coder
+  (sonnet) 3, ui-designer (sonnet) 1, tester (sonnet) 1, docs-writer (haiku) 2 including this entry, and reviewer
+  (sonnet) 2. One review round gave no blockers or majors and two in-scope minors, both fixed in one fix round: a
+  reload catch filter that did not follow the existing reload pattern, and a dirty check that compared a date-only
+  value as a `DateTime`. Both are things the coder should have caught from the existing `ReloadSubjectsAsync`
+  pattern. The tester's mutation checks on App production files were denied by the permission system, and they were
+  not worked around. The docs-writer had no shell, so it left a few lines over 120 characters, which no check
+  enforces. No CI fix round; CI was still pending when this entry was written.
+- **Lessons:**
+  - Check the local SDK against `global.json` before the first run; a mismatch blocks every role.
+  - Brief csharp-coder to copy the catch and the reload pattern of the existing view-model loads, and to compare
+    date-only values as dates.
+  - When a permission denial blocks a mutation check, report it to the lead; do not work around it.
+  - Give docs-writer the 120-character limit, and have the lead or orchestrator check changed line lengths, because
+    docs-writer has no shell.
+- **Repeat check:** the reload-pattern lesson repeats PR #207 (copy the existing catch pattern for view-model loads)
+  and PR #212 (every async load needs a catch-and-log), so it goes to the lead under the Escalation rule. The
+  line-limit lesson repeats PR #229, PR #246 and PR #250 (docs-writer and the wrap width), and the no-shell lesson
+  repeats PR #266 and PR #281 (docs-writer cannot run Bash), so both go to the lead under the Escalation rule. The
+  SDK check and the date-compare lesson are new. The denied-check lesson is related to PR #219 and PR #262
+  (permission denials), but it is a different lesson.
+
+### 2026-12-09: PR #289 (issue #189) Scoped ui:Button template override for PressedForeground binding errors
+
+- **Cost and friction:** the first attempt stopped because the .NET 11 SDK was not on PATH (a per-user install needs
+  `DOTNET_ROOT` and `PATH` set). It resumed after the lead supplied them. The ui-designer's first template copy
+  contained hex colours, which broke the existing `XamlSources_HaveNoHexColours` design-rule test. One extra
+  ui-designer round fixed the colours. The new test had a missing `using` and no `Application` instance, and the tester
+  fixed it. The ui-designer should have run the full test suite after adding the XAML. The reviewer (sonnet) gave
+  "Ready to merge" with no blockers or majors and three minors: the `Anchor` premise was not verified (checked against
+  upstream WPF-UI and confirmed), the test depth, and a duplicated test helper. The last two are recorded as no action.
+  Role-agent runs: 5 (ui-designer twice, tester and reviewer on sonnet, docs-writer on haiku). No CI fix round and one
+  review round. Follow-up #288 removes the template copy once WPF-UI fixes the binding.
+- **Lessons:**
+  - Put the SDK prefix (`DOTNET_ROOT` and `PATH`) in every build brief, so no run stops on a missing SDK.
+  - A ui-designer must use theme resources, not hex colours, and run the full `dotnet test` after adding XAML.
+  - Check a framework premise (here the `Anchor` name) against the upstream source before it goes into code or a brief.
+- **Repeat check:** the premise lesson repeats PR #246 (check external behaviour before writing it) and PR #279 (check
+  the framework behaviour a brief relies on), so it goes to the lead under the Escalation rule. The SDK prefix is
+  related to PR #255 and PR #260 (environment prefixes and shell state), but the cause here is a missing SDK on PATH,
+  so it is a different lesson. The hex-colour and full-test lessons are new.
+
+### 2026-12-09: PR #287 (issue #136) Opt-in Azure Trusted Signing
+
+- **Cost and friction:** no CI fix round. One review round (reviewer, sonnet) found one major and three minors. The
+  major was a wrong JSON key: `CodeSigningAccountName` where the Azure Trusted Signing setting is
+  `TrustedSignAccountName`. The csharp-coder should have verified the key, but no .NET SDK or web access was on the
+  machine to check it. The three minors were in scope and were fixed, and the re-review gave "Ready to merge".
+  Only a PowerShell parse check ran locally, because the .NET SDK is missing there. Role-agent runs: csharp-coder
+  (sonnet) 2, docs-writer (haiku) 2 and reviewer (sonnet) 2. No architect, ui-designer or tester run. No smoke start,
+  because the change touches no App code. Background agents were slow.
+- **Lessons:**
+  - Verify each external configuration key (here the Azure Trusted Signing JSON key) against the tool's documentation
+    or source before the coder writes it. If neither is reachable locally, the brief says the key is unverified and
+    the reviewer checks it.
+  - When the .NET SDK is missing locally, the PR says which checks did not run; CI is then the build check.
+- **Repeat check:** the external-behaviour lesson repeats PR #246 (check the behaviour a brief assumes against the
+  real tool before writing it), so it goes to the lead under the Escalation rule. The local-SDK lesson is new.
+>
 ### 2026-11-29: PR #284 (issue #283) Suppress CA1031 with an attribute instead of a pragma
 
 - **Cost and friction:** none blocking. No CI fix round. One review round (reviewer, sonnet) gave "Ready to merge"

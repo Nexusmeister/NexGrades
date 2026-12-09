@@ -31,6 +31,8 @@ server.
   again** makes it read-only again straight away.
 - Changes made in an unlocked closed year are recorded in an audit trail.
 - Keep classes, students with their class enrolment, and a subject catalogue.
+- On a class page, correct the day a student joined the class. The date must lie within the school year and before
+  the day the student left.
 - When you close a year, choose for each class either **Roll forward**, with the class name for the next year, or
   **Archive**.
 - Keep a grade sheet per subject with assessments. Add, edit, void and restore assessments, and show voided grades.
@@ -57,7 +59,8 @@ NexGrades runs on 64-bit Windows. You do not need to install .NET.
    - `NexGrades-<version>-win-x64-Portable.zip`. Unzip it into a new folder for each version, then run
      `NexGrades.App.exe` from that folder. Your data is not kept in the app folder, so a new folder is safe.
 3. Windows SmartScreen may warn the first time, because NexGrades is not code-signed yet. Choose **More info**, then
-   **Run anyway**.
+   **Run anyway**. Once the owner has set up code signing, releases are signed and carry no such note; see
+   [docs/releasing.md](docs/releasing.md).
 
 Automatic updates are confirmed only for the Setup.exe install. The portable zip has not been confirmed to update
 itself (see [ADR 0004](docs/decisions/0004-application-updates.md)), so use the Setup.exe if you want updates to

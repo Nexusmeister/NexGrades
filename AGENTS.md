@@ -68,7 +68,7 @@ dotnet run --project Aspire/NexGrades.AppHost                        # run the a
   (or `-Channel stable`) publishes the App self-contained for win-x64 and packs it with `vpk` into the installer, the
   portable zip and the update feed of that channel, in `<dir>\release`. The version is the one MinVer gives HEAD: the
   beta channel takes `X.Y.Z-beta.N`, the stable channel `X.Y.Z`. `<dir>` is emptied if it exists. Pull request builds
-  run the beta pack without uploading anything. See `docs/releasing.md`.
+  run the beta pack without uploading anything and never sign. Code signing is opt-in; see `docs/releasing.md`.
 
 ## Domain model
 
@@ -133,6 +133,8 @@ GradeBucket, Assessment, Grade, FinalGrade, SubjectParticipation, Note, Teacher,
 
 - A student has at most one enrollment per school year; this is enforced in the Domain (`EnrollmentInvariants`),
   not the schema.
+- A joined date changes only through `EnrollmentService.UpdateJoinedOnAsync`: within the school year, before the
+  student's `LeftOn` when set, and stored date-only.
 
 **Subjects and buckets** ([page](docs/domain/subjects-buckets-and-participation.md)):
 

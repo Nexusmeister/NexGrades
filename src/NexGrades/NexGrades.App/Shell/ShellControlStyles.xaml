@@ -9,4 +9,276 @@
     <!-- WPF-UI styles are implicit and keyed by the exact type, so the subclass needs its own entry or it gets no template. -->
     <Style TargetType="{x:Type shell:GuardedNavigationView}"
            BasedOn="{StaticResource {x:Type ui:NavigationView}}" />
+
+    <!--
+        WPF-UI 4.3.0 bug (lepoco/wpfui#1694): the ui:Button template sets the button's own Foreground in a pressed trigger
+        with {Binding PressedForeground, RelativeSource={RelativeSource TemplatedParent}}. For a button that is itself
+        inside a template (ContentDialog buttons, buttons in a ContentPresenter) the templated parent is the dialog or
+        presenter, so WPF logs "BindingExpression path error: 'PressedForeground' property not found" (error 40) on every
+        press and the pressed foreground is never applied.
+        This is a copy of the WPF-UI 4.3.0 DefaultUiButtonStyle template with that one binding pointing at the button
+        itself (RelativeSource Self). All brushes stay theme resources, so light and dark keep working. Remove this copy
+        and the two styles below once WPF-UI ships the fix.
+    -->
+    <!--  Upstream writes these four as literal hex values; they are written as A/R/G/B here so the XAML has no hex literal.  -->
+    <Color x:Key="NexGradesUiButton.Dark.MouseOver" A="98" R="0" G="0" B="0" />
+    <Color x:Key="NexGradesUiButton.Dark.Pressed" A="82" R="0" G="0" B="0" />
+    <Color x:Key="NexGradesUiButton.Light.MouseOver" A="211" R="255" G="255" B="255" />
+    <Color x:Key="NexGradesUiButton.Light.Pressed" A="243" R="255" G="255" B="255" />
+
+    <ControlTemplate x:Key="NexGradesUiButtonTemplate" TargetType="{x:Type ui:Button}">
+        <Border
+            x:Name="ContentBorder"
+            Width="{TemplateBinding Width}"
+            Height="{TemplateBinding Height}"
+            MinWidth="{TemplateBinding MinWidth}"
+            MinHeight="{TemplateBinding MinHeight}"
+            HorizontalAlignment="{TemplateBinding HorizontalAlignment}"
+            VerticalAlignment="{TemplateBinding VerticalAlignment}"
+            Background="{TemplateBinding Background}"
+            BorderBrush="{TemplateBinding BorderBrush}"
+            BorderThickness="0"
+            CornerRadius="{TemplateBinding CornerRadius}">
+            <!--  The inset border is only used for appearances other than Secondary  -->
+            <Border
+                x:Name="InsetBorder"
+                Padding="{TemplateBinding Padding}"
+                HorizontalAlignment="Stretch"
+                VerticalAlignment="Stretch"
+                BorderBrush="{Binding ElementName=ContentBorder, Path=BorderBrush}"
+                BorderThickness="{TemplateBinding BorderThickness}"
+                CornerRadius="{TemplateBinding CornerRadius}">
+                <Grid HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="{TemplateBinding VerticalContentAlignment}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <ContentPresenter
+                        x:Name="ControlIcon"
+                        Grid.Column="0"
+                        Margin="{StaticResource ButtonIconMargin}"
+                        VerticalAlignment="Center"
+                        Content="{TemplateBinding Icon}"
+                        Focusable="False"
+                        TextElement.FontSize="{TemplateBinding FontSize}"
+                        TextElement.Foreground="{TemplateBinding Foreground}" />
+
+                    <ContentPresenter
+                        x:Name="ContentPresenter"
+                        Grid.Column="1"
+                        VerticalAlignment="Center"
+                        Content="{TemplateBinding Content}"
+                        ContentTemplate="{TemplateBinding ContentTemplate}"
+                        RecognizesAccessKey="True"
+                        TextElement.Foreground="{TemplateBinding Foreground}" />
+                </Grid>
+            </Border>
+        </Border>
+        <ControlTemplate.Triggers>
+            <!--  TRANSPARENT  -->
+            <Trigger Property="Appearance" Value="Transparent">
+                <Setter Property="Background" Value="Transparent" />
+            </Trigger>
+
+            <!--  PRIMARY  -->
+            <Trigger Property="Appearance" Value="Primary">
+                <Setter Property="Background" Value="{DynamicResource AccentButtonBackground}" />
+                <Setter Property="MouseOverBackground" Value="{DynamicResource AccentButtonBackgroundPointerOver}" />
+                <Setter Property="PressedBackground" Value="{DynamicResource AccentButtonBackgroundPressed}" />
+                <Setter Property="Foreground" Value="{DynamicResource AccentButtonForeground}" />
+                <Setter Property="PressedForeground" Value="{DynamicResource AccentButtonForegroundPointerOver}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource AccentControlElevationBorderBrush}" />
+                <Setter Property="MouseOverBorderBrush" Value="{DynamicResource AccentControlElevationBorderBrush}" />
+                <Setter Property="PressedBorderBrush" Value="{DynamicResource ControlFillColorTransparentBrush}" />
+            </Trigger>
+
+            <!--  SECONDARY  -->
+            <Trigger Property="Appearance" Value="Secondary">
+                <Setter TargetName="InsetBorder" Property="BorderThickness" Value="0" />
+                <Setter TargetName="ContentBorder" Property="BorderThickness" Value="{Binding BorderThickness, RelativeSource={RelativeSource TemplatedParent}}" />
+            </Trigger>
+
+            <!--  DARK  -->
+            <Trigger Property="Appearance" Value="Dark">
+                <Setter Property="Background">
+                    <Setter.Value>
+                        <SolidColorBrush Color="{DynamicResource ControlStrongFillColorDark}" />
+                    </Setter.Value>
+                </Setter>
+                <Setter Property="MouseOverBackground">
+                    <Setter.Value>
+                        <SolidColorBrush Color="{StaticResource NexGradesUiButton.Dark.MouseOver}" />
+                    </Setter.Value>
+                </Setter>
+                <Setter Property="PressedBackground">
+                    <Setter.Value>
+                        <SolidColorBrush Color="{StaticResource NexGradesUiButton.Dark.Pressed}" />
+                    </Setter.Value>
+                </Setter>
+                <Setter Property="PressedBorderBrush" Value="Transparent" />
+                <Setter Property="Foreground" Value="{DynamicResource TextFillColorLightPrimaryBrush}" />
+                <Setter Property="PressedForeground" Value="{DynamicResource TextFillColorLightSecondaryBrush}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource AccentControlElevationBorderBrush}" />
+                <Setter Property="MouseOverBorderBrush" Value="{DynamicResource AccentControlElevationBorderBrush}" />
+            </Trigger>
+
+            <!--  LIGHT  -->
+            <Trigger Property="Appearance" Value="Light">
+                <Setter Property="Background">
+                    <Setter.Value>
+                        <SolidColorBrush Color="{DynamicResource ControlStrongFillColorLight}" />
+                    </Setter.Value>
+                </Setter>
+                <Setter Property="MouseOverBackground">
+                    <Setter.Value>
+                        <SolidColorBrush Color="{StaticResource NexGradesUiButton.Light.MouseOver}" />
+                    </Setter.Value>
+                </Setter>
+                <Setter Property="PressedBackground">
+                    <Setter.Value>
+                        <SolidColorBrush Color="{StaticResource NexGradesUiButton.Light.Pressed}" />
+                    </Setter.Value>
+                </Setter>
+                <Setter Property="Foreground" Value="{DynamicResource TextFillColorDarkPrimaryBrush}" />
+                <Setter Property="PressedForeground" Value="{DynamicResource TextFillColorDarkSecondaryBrush}" />
+            </Trigger>
+
+            <!--  INFO  -->
+            <Trigger Property="Appearance" Value="Info">
+                <Setter Property="Background">
+                    <Setter.Value>
+                        <SolidColorBrush Color="{DynamicResource PaletteLightBlueColor}" />
+                    </Setter.Value>
+                </Setter>
+                <Setter Property="MouseOverBackground">
+                    <Setter.Value>
+                        <SolidColorBrush Opacity="0.9" Color="{DynamicResource PaletteLightBlueColor}" />
+                    </Setter.Value>
+                </Setter>
+                <Setter Property="PressedBackground">
+                    <Setter.Value>
+                        <SolidColorBrush Opacity="0.7" Color="{DynamicResource PaletteLightBlueColor}" />
+                    </Setter.Value>
+                </Setter>
+                <Setter Property="Foreground" Value="{DynamicResource TextFillColorLightPrimaryBrush}" />
+                <Setter Property="PressedBorderBrush" Value="Transparent" />
+                <Setter Property="BorderBrush" Value="{DynamicResource AccentControlElevationBorderBrush}" />
+                <Setter Property="MouseOverBorderBrush" Value="{DynamicResource AccentControlElevationBorderBrush}" />
+            </Trigger>
+
+            <!--  DANGER  -->
+            <Trigger Property="Appearance" Value="Danger">
+                <Setter Property="Background">
+                    <Setter.Value>
+                        <SolidColorBrush Color="{DynamicResource PaletteRedColor}" />
+                    </Setter.Value>
+                </Setter>
+                <Setter Property="MouseOverBackground">
+                    <Setter.Value>
+                        <SolidColorBrush Opacity="0.9" Color="{DynamicResource PaletteRedColor}" />
+                    </Setter.Value>
+                </Setter>
+                <Setter Property="PressedBackground">
+                    <Setter.Value>
+                        <SolidColorBrush Opacity="0.7" Color="{DynamicResource PaletteRedColor}" />
+                    </Setter.Value>
+                </Setter>
+                <Setter Property="PressedBorderBrush" Value="Transparent" />
+                <Setter Property="BorderBrush" Value="{DynamicResource AccentControlElevationBorderBrush}" />
+                <Setter Property="MouseOverBorderBrush" Value="{DynamicResource AccentControlElevationBorderBrush}" />
+            </Trigger>
+
+            <!--  SUCCESS  -->
+            <Trigger Property="Appearance" Value="Success">
+                <Setter Property="Background">
+                    <Setter.Value>
+                        <SolidColorBrush Color="{DynamicResource PaletteGreenColor}" />
+                    </Setter.Value>
+                </Setter>
+                <Setter Property="MouseOverBackground">
+                    <Setter.Value>
+                        <SolidColorBrush Opacity="0.9" Color="{DynamicResource PaletteGreenColor}" />
+                    </Setter.Value>
+                </Setter>
+                <Setter Property="PressedBackground">
+                    <Setter.Value>
+                        <SolidColorBrush Opacity="0.7" Color="{DynamicResource PaletteGreenColor}" />
+                    </Setter.Value>
+                </Setter>
+                <Setter Property="PressedBorderBrush" Value="Transparent" />
+                <Setter Property="BorderBrush" Value="{DynamicResource AccentControlElevationBorderBrush}" />
+                <Setter Property="MouseOverBorderBrush" Value="{DynamicResource AccentControlElevationBorderBrush}" />
+            </Trigger>
+
+            <!--  CAUTION  -->
+            <Trigger Property="Appearance" Value="Caution">
+                <Setter Property="Background">
+                    <Setter.Value>
+                        <SolidColorBrush Color="{DynamicResource PaletteOrangeColor}" />
+                    </Setter.Value>
+                </Setter>
+                <Setter Property="MouseOverBackground">
+                    <Setter.Value>
+                        <SolidColorBrush Opacity="0.9" Color="{DynamicResource PaletteOrangeColor}" />
+                    </Setter.Value>
+                </Setter>
+                <Setter Property="PressedBackground">
+                    <Setter.Value>
+                        <SolidColorBrush Opacity="0.7" Color="{DynamicResource PaletteOrangeColor}" />
+                    </Setter.Value>
+                </Setter>
+                <Setter Property="PressedBorderBrush" Value="Transparent" />
+                <Setter Property="BorderBrush" Value="{DynamicResource AccentControlElevationBorderBrush}" />
+                <Setter Property="MouseOverBorderBrush" Value="{DynamicResource AccentControlElevationBorderBrush}" />
+            </Trigger>
+
+            <!--  SHARED TRIGGERS  -->
+            <MultiTrigger>
+                <MultiTrigger.Conditions>
+                    <Condition Property="IsMouseOver" Value="True" />
+                    <Condition Property="IsPressed" Value="False" />
+                </MultiTrigger.Conditions>
+                <Setter TargetName="ContentBorder" Property="Background" Value="{Binding MouseOverBackground, RelativeSource={RelativeSource TemplatedParent}}" />
+                <Setter TargetName="ContentBorder" Property="BorderBrush" Value="{Binding MouseOverBorderBrush, RelativeSource={RelativeSource TemplatedParent}}" />
+            </MultiTrigger>
+            <MultiTrigger>
+                <MultiTrigger.Conditions>
+                    <Condition Property="IsMouseOver" Value="True" />
+                    <Condition Property="IsPressed" Value="True" />
+                </MultiTrigger.Conditions>
+                <Setter TargetName="ContentBorder" Property="Background" Value="{Binding PressedBackground, RelativeSource={RelativeSource TemplatedParent}}" />
+                <Setter TargetName="ContentBorder" Property="BorderBrush" Value="{Binding PressedBorderBrush, RelativeSource={RelativeSource TemplatedParent}}" />
+                <Setter Property="Foreground" Value="{Binding PressedForeground, RelativeSource={RelativeSource Self}}" />
+            </MultiTrigger>
+
+            <Trigger Property="Content" Value="{x:Null}">
+                <Setter TargetName="ControlIcon" Property="Margin" Value="0" />
+            </Trigger>
+            <Trigger Property="Content" Value="">
+                <Setter TargetName="ControlIcon" Property="Margin" Value="0" />
+            </Trigger>
+            <Trigger Property="Icon" Value="{x:Null}">
+                <Setter TargetName="ControlIcon" Property="Margin" Value="0" />
+                <Setter TargetName="ControlIcon" Property="Visibility" Value="Collapsed" />
+            </Trigger>
+
+            <Trigger Property="IsEnabled" Value="False">
+                <Setter TargetName="ContentBorder" Property="Background" Value="{DynamicResource ButtonBackgroundDisabled}" />
+                <Setter TargetName="ContentBorder" Property="BorderBrush" Value="{DynamicResource ButtonBorderBrushDisabled}" />
+                <Setter Property="Foreground" Value="{DynamicResource ButtonForegroundDisabled}" />
+            </Trigger>
+        </ControlTemplate.Triggers>
+    </ControlTemplate>
+
+    <Style TargetType="{x:Type ui:Button}"
+           BasedOn="{StaticResource {x:Type ui:Button}}">
+        <Setter Property="Template" Value="{StaticResource NexGradesUiButtonTemplate}" />
+    </Style>
+
+    <!-- Anchor derives from the same WPF-UI button style and so inherits the faulty template. -->
+    <Style TargetType="{x:Type ui:Anchor}"
+           BasedOn="{StaticResource {x:Type ui:Anchor}}">
+        <Setter Property="Template" Value="{StaticResource NexGradesUiButtonTemplate}" />
+    </Style>
 </ResourceDictionary>

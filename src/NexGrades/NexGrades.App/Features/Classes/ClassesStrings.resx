@@ -80,4 +80,12 @@
   <data name="Classes_Overview_Year_Closed" xml:space="preserve"><value>(Closed)</value></data>
   <data name="Classes_Status_RolledForward" xml:space="preserve"><value>Rolled forward</value></data>
   <data name="Classes_Status_Archived" xml:space="preserve"><value>Archived</value></data>
+  <data name="Classes_ClassPage_JoinedOn_Edit_Tooltip" xml:space="preserve"><value>Change joined date</value></data>
+  <data name="Classes_ClassPage_JoinedOn_Edit_A11y" xml:space="preserve"><value>Change the joined date of this student</value></data>
+  <data name="Classes_ClassPage_JoinedOn_Save" xml:space="preserve"><value>Save date</value></data>
+  <data name="Classes_ClassPage_JoinedOn_Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Classes_ClassPage_JoinedOn_Hint" xml:space="preserve"><value>The joined date must be within the school year and before the date the student left.</value></data>
+  <data name="Classes_ClassPage_JoinedOn_Success_Format" xml:space="preserve"><value>The joined date of {0} was changed.</value><comment>{0} is the student name.</comment></data>
+  <data name="Classes_ClassPage_JoinedOn_Failed" xml:space="preserve"><value>The joined date could not be changed. It must be within the school year and before the date the student left.</value></data>
+  <data name="Classes_ClassPage_JoinedOn_ClosedYear" xml:space="preserve"><value>The joined date could not be changed because the school year is closed.</value></data>
 </root>

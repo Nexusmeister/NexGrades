@@ -62,7 +62,7 @@ short-lived context per method.
   the classes a subject can be assigned to.
 - `ClassService`: creating and renaming classes.
 - `StudentService`: creating and renaming students, enrolling them on creation.
-- `EnrollmentService`: enrolling a student, with the one-enrollment-per-year rule.
+- `EnrollmentService`: enrolling a student and changing the joined date, with the one-enrollment-per-year rule.
 - `SubjectService`: adding subjects to the catalogue, and editing their name, short code and bucket layout
   (the templates, including archiving and restoring them).
 - `GradeBucketService`: reading and editing the grade buckets of one subject instance (rename, reweight, reorder, add,

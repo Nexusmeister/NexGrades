@@ -82,7 +82,7 @@ public class ClassViewModelSubjectsTests
             FormLeaveGuardTests.CountingNavigation.Create(out _), env.Snackbar, env.Factory, new ClassService(env.Factory), null!, null!, null!,
             FakeContentDialogService.Create(Wpf.Ui.Controls.ContentDialogResult.None).Service,
             new YearLockViewModelFactory(env.Monitor, new FakeUnlockDialog(), env.Snackbar, env.Clock, NullLogger<YearLockViewModel>.Instance),
-            new SubjectAssignmentService(subjectFactory ?? env.Factory, env.Clock), dialog, logger ?? NullLogger<ClassViewModel>.Instance)
+            new SubjectAssignmentService(subjectFactory ?? env.Factory, env.Clock), dialog, new EnrollmentService(subjectFactory ?? env.Factory), logger ?? NullLogger<ClassViewModel>.Instance)
     {
         public Task OpenAsync(int classInstanceId) => OnNavigatedToAsync((object?)classInstanceId);
     }

@@ -80,4 +80,12 @@
   <data name="Classes_Overview_Year_Closed" xml:space="preserve"><value>(abgeschlossen)</value></data>
   <data name="Classes_Status_RolledForward" xml:space="preserve"><value>übernommen</value></data>
   <data name="Classes_Status_Archived" xml:space="preserve"><value>archiviert</value></data>
+  <data name="Classes_ClassPage_JoinedOn_Edit_Tooltip" xml:space="preserve"><value>Eintrittsdatum ändern</value></data>
+  <data name="Classes_ClassPage_JoinedOn_Edit_A11y" xml:space="preserve"><value>Eintrittsdatum dieser Schülerin bzw. dieses Schülers ändern</value></data>
+  <data name="Classes_ClassPage_JoinedOn_Save" xml:space="preserve"><value>Datum speichern</value></data>
+  <data name="Classes_ClassPage_JoinedOn_Cancel" xml:space="preserve"><value>Abbrechen</value></data>
+  <data name="Classes_ClassPage_JoinedOn_Hint" xml:space="preserve"><value>Das Eintrittsdatum muss im Schuljahr und vor dem Austrittsdatum liegen.</value></data>
+  <data name="Classes_ClassPage_JoinedOn_Success_Format" xml:space="preserve"><value>Das Eintrittsdatum von {0} wurde geändert.</value><comment>{0} is the student name.</comment></data>
+  <data name="Classes_ClassPage_JoinedOn_Failed" xml:space="preserve"><value>Das Eintrittsdatum konnte nicht geändert werden. Es muss im Schuljahr und vor dem Austrittsdatum liegen.</value></data>
+  <data name="Classes_ClassPage_JoinedOn_ClosedYear" xml:space="preserve"><value>Das Eintrittsdatum konnte nicht geändert werden, weil das Schuljahr abgeschlossen ist.</value></data>
 </root>
