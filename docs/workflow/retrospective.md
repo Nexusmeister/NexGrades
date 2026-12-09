@@ -37,6 +37,30 @@ of paying for the same mistake again.
 
 ## Entries
 
+### 2026-12-09: PR #297 (issue #185) First-start onboarding
+
+- **Cost and friction:** one review round (reviewer, opus) with no blockers or majors and three minors: a broad
+  catch on a view-model read that did not follow the catch rule in `docs/domain/async-loads-in-view-models.md`,
+  student name order built in code instead of a resource, and closing the window not recording `Dismissed`. Two
+  minors were fixed in scope and the third is recorded as no action. The re-review at the new SHA was clean. No
+  CI fix round. Role-agent runs: architect (opus) 1, csharp-coder (sonnet) 2, ui-designer (sonnet) 1, tester
+  (sonnet) 1, docs-writer (haiku) 3 including this entry, and reviewer (opus) 2. The tester ran mutation checks.
+  The smoke start passed twice. The orchestrator waited with long foreground sleeps; background sleeps returned
+  instantly in this harness, so real waits needed a date-checked loop. The two review findings a role should have
+  caught, the async-load catch rule and the name order from a resource, were both csharp-coder items.
+- **Lessons:**
+  - Name `docs/domain/async-loads-in-view-models.md` in the csharp-coder brief for every view-model load, so the
+    catch follows its rule.
+  - Put user-visible text such as name order in a resource, and name that resource in the brief.
+  - When a window or dialog can close in more than one way, list each close path and check that each one records
+    its outcome.
+  - Wait on a deadline checked against `date`, never a count of sleep rounds.
+- **Repeat check:** the async-load catch lesson repeats PR #207, PR #212, PR #278 and PR #290 (copy the existing
+  catch pattern for view-model loads), so it goes to the lead under the Escalation rule. The name-order lesson is
+  close to PR #272 (localize every visible string), so the lead should weigh it under the same rule. The wait
+  lesson repeats PR #196, #219, #226, #233, #234, #238, #240, #255, #257 and #262; it is already a rule in
+  `.claude/agents/issue-orchestrator.md`, so no new escalation. The close-path lesson is new.
+
 ### 2026-12-09: PR #291 (issue #186) Settings: Reset database
 
 - **Cost and friction:** one review round (reviewer, opus) with a major: a locked database file kept the reset
