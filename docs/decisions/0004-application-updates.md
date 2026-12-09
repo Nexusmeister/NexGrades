@@ -48,7 +48,7 @@ the release notes and `docs/releasing.md`).
   run for the same version replaces. Beta releases keep the ten newest; stable releases are never deleted.
 - The app is unsigned. The release notes and `README.md` describe the SmartScreen prompt. Code signing is opt-in:
   once the owner has set it up (see `docs/releasing.md`), releases are signed and the notes drop the SmartScreen
-  paragraph. This bullet describes the state when the ADR was accepted.
+  paragraph. When the ADR was accepted, the app was unsigned.
 
 ### Update behaviour in the app
 

@@ -133,11 +133,13 @@ try
     if ($signed)
     {
         # vpk reads the AZURE_TENANT_ID, AZURE_CLIENT_ID and AZURE_CLIENT_SECRET environment variables itself.
-        [ordered]@{
+        $json = [ordered]@{
             Endpoint               = $env:NEXGRADES_SIGNING_ENDPOINT
-            TrustedSignAccountName = $env:NEXGRADES_SIGNING_ACCOUNT
+            CodeSigningAccountName = $env:NEXGRADES_SIGNING_ACCOUNT
             CertificateProfileName = $env:NEXGRADES_SIGNING_PROFILE
-        } | ConvertTo-Json | Set-Content -LiteralPath $signingMetadata -Encoding utf8
+        } | ConvertTo-Json
+        # Without a byte order mark, which a JSON parser may reject.
+        [System.IO.File]::WriteAllText($signingMetadata, $json, (New-Object System.Text.UTF8Encoding $false))
         $vpkArgs += @('--azureTrustedSignFile', $signingMetadata)
     }
     dotnet vpk @vpkArgs | Out-Host

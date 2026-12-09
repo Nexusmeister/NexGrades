@@ -215,8 +215,8 @@ After the first push to `dev` or `main` that passes CI with all six names set:
 - The log of the `Publish and pack` step says that the release is signed.
 
 **Not yet confirmed:** the `vpk` option (`--azureTrustedSignFile`) and the JSON keys the script writes (`Endpoint`,
-`TrustedSignAccountName`, `CertificateProfileName`) have not yet run against a real signing account. Confirm them on
-the first signed run. If `vpk` rejects them, the pack step fails and nothing is published.
+`CodeSigningAccountName`, `CertificateProfileName`) follow Microsoft's dlib metadata format but have not yet run
+against a real signing account. Confirm them on the first signed run. If `vpk` rejects them, the pack step fails and nothing is published.
 
 ### Alternative: a classic certificate
 

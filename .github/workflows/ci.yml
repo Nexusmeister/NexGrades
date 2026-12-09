@@ -190,9 +190,9 @@ jobs:
             Write-Host "::notice::$env:RELEASE_SHA is no longer the tip of dev; the newer push publishes its beta instead."
             exit 0
           }
-          $notes = $env:INSTALL_NOTE
-          if ($env:SIGNED -ne 'true') { $notes += "`n" + $env:SMARTSCREEN_NOTE }
-          $notes += "`n" + $env:VERSION_NOTE
+          $notes = $env:INSTALL_NOTE + "`n"
+          if ($env:SIGNED -ne 'true') { $notes += $env:SMARTSCREEN_NOTE }
+          $notes += $env:VERSION_NOTE
           gh release create $tag @files --draft --prerelease --latest=false --target $env:RELEASE_SHA `
             --title "NexGrades $env:VERSION" --generate-notes --notes $notes.Replace('<version>', $env:VERSION)
           if ($LASTEXITCODE -ne 0) { throw 'gh release create failed.' }
@@ -351,9 +351,9 @@ jobs:
 
           $files = @(Get-ChildItem -LiteralPath $env:ASSETS_DIR -File | ForEach-Object FullName)
           if ($files.Count -eq 0) { throw "No release assets in $env:ASSETS_DIR." }
-          $notes = $env:INSTALL_NOTE
-          if ($env:SIGNED -ne 'true') { $notes += "`n" + $env:SMARTSCREEN_NOTE }
-          $notes += "`n" + $env:VERSION_NOTE
+          $notes = $env:INSTALL_NOTE + "`n"
+          if ($env:SIGNED -ne 'true') { $notes += $env:SMARTSCREEN_NOTE }
+          $notes += $env:VERSION_NOTE
           $ghArgs = @($env:TAG) + $files + @('--draft', '--target', $env:RELEASE_SHA,
             '--title', "NexGrades $env:VERSION", '--generate-notes', '--notes', $notes.Replace('<version>', $env:VERSION))
           if ($env:START_TAG) { $ghArgs += @('--notes-start-tag', $env:START_TAG) }
