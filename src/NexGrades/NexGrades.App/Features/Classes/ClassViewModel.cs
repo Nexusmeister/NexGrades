@@ -470,7 +470,7 @@ public partial class ClassViewModel(
             await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken);
             await LoadRosterAsync(db, classInstanceId, version);
         }
-        catch (Exception ex) when (ex is DbException or InvalidOperationException)
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
             LogRosterReloadFailed(ex);
         }
@@ -669,7 +669,7 @@ public partial class ClassViewModel(
     /// </summary>
     private bool HasUnsavedChanges =>
         !string.Equals(Name.Trim(), _loadedName.Trim(), StringComparison.Ordinal)
-        || (EditingJoinedStudent is { } row && JoinedOnInput != row.JoinedOn);
+        || (EditingJoinedStudent is { } row && JoinedOnInput?.Date != row.JoinedOn.Date);
 
     /// <summary>Goes back without saving, asking first when the name has been changed.</summary>
     [RelayCommand]

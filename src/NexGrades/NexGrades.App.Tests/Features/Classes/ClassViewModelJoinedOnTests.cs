@@ -92,6 +92,28 @@ public class ClassViewModelJoinedOnTests
     });
 
     [Fact]
+    public Task CanLeaveAsync_AllowsLeaving_WhenStoredJoinedOnHasATimeOfDay() => StaTestRunner.RunAsync(async () =>
+    {
+        using var env = new LockTestEnvironment(Now);
+        var (_, classId) = await SeedAsync(env);
+        await using (var context = new AppDbContext(env.Options))
+        {
+            var enrollment = await context.Enrollments.SingleAsync();
+            enrollment.JoinedOn = OriginalJoinedOn.AddHours(13).AddMinutes(45);
+            await context.SaveChangesAsync();
+        }
+
+        var (viewModel, dialog) = Create(env);
+        await viewModel.OpenAsync(classId);
+        viewModel.BeginEditJoinedOnCommand.Execute(viewModel.ActiveStudents[0]);
+        // A DatePicker hands back the date only.
+        viewModel.JoinedOnInput = OriginalJoinedOn;
+
+        Assert.True(await viewModel.CanLeaveAsync());
+        Assert.Equal(0, dialog.Shown);
+    });
+
+    [Fact]
     public Task CanLeaveAsync_AsksFirst_WhenJoinedOnInputWasChanged() => StaTestRunner.RunAsync(async () =>
     {
         using var env = new LockTestEnvironment(Now);
