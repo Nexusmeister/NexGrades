@@ -12,6 +12,13 @@ public enum BucketTemplateIssueKind
     /// <summary>A template's name is longer than <see cref="BucketTemplateLayout.MaxNameLength"/> after trimming.</summary>
     NameTooLong,
 
+    /// <summary>
+    /// An active bucket has the same name as an earlier active bucket (trimmed, ignoring case). Reported only by
+    /// <see cref="GradeBucketLayout"/>; template names need not be unique, so
+    /// <see cref="BucketTemplateLayout.Validate"/> never reports it.
+    /// </summary>
+    NameDuplicate,
+
     /// <summary>An active template's weight is outside <see cref="BucketTemplateLayout.MinWeight"/> to <see cref="BucketTemplateLayout.MaxWeight"/>.</summary>
     WeightOutOfRange,
 

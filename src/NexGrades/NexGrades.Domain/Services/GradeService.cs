@@ -30,8 +30,8 @@ public sealed class GradeService(IDbContextFactory<AppDbContext> contextFactory,
     /// and is participating (not exempt) in that subject instance.
     /// </summary>
     /// <exception cref="InvariantViolationException">
-    /// The grade value is not on the legal grading scale, the bucket does not exist or its subject instance is
-    /// unassigned, the student was not enrolled in the owning class instance at the time of
+    /// The grade value is not on the legal grading scale, the bucket does not exist or is archived, its subject
+    /// instance is unassigned, the student was not enrolled in the owning class instance at the time of
     /// <paramref name="recordedOn"/>, the student is
     /// exempt from the owning subject instance, <paramref name="recordedOn"/> is outside the school year, or a
     /// label or comment is too long. Label and comment are trimmed and stored as null when empty.
@@ -58,6 +58,7 @@ public sealed class GradeService(IDbContextFactory<AppDbContext> contextFactory,
                 .FirstOrDefaultAsync(b => b.Id == gradeBucketId, cancellationToken)
                 ?? throw new InvariantViolationException($"Grade bucket {gradeBucketId} does not exist.");
             EnsureAssigned(bucket);
+            EnsureBucketActive(bucket);
 
             await EnsureGradableAsync(context, bucket, studentId, recordedOn, cancellationToken);
             SchoolYearDateRule.EnsureDateInYear(recordedOn, bucket.SubjectInstance.ClassInstance.SchoolYear);
@@ -379,6 +380,15 @@ public sealed class GradeService(IDbContextFactory<AppDbContext> contextFactory,
         {
             throw new InvariantViolationException(
                 $"Grade bucket {bucket.Id} belongs to subject instance {bucket.SubjectInstanceId}, which is unassigned.");
+        }
+    }
+
+    /// <summary>Refuses a new grade in an archived bucket; it is out of use for its class.</summary>
+    private static void EnsureBucketActive(GradeBucket bucket)
+    {
+        if (bucket.ArchivedOn is not null)
+        {
+            throw new InvariantViolationException($"Grade bucket {bucket.Id} is archived.");
         }
     }
 

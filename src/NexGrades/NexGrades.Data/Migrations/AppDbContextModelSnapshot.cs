@@ -15,7 +15,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261128230849_AddSubjectInstanceUnassignedOn";
+    public override string LastMigrationId => "20261209134011_AddGradeBucketArchivedOn";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -273,6 +273,9 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Property<int>("Id")
                     .ValueGeneratedOnAdd()
                     .HasColumnType("INTEGER");
+
+                b.Property<DateTime?>("ArchivedOn")
+                    .HasColumnType("TEXT");
 
                 b.Property<string>("Name")
                     .IsRequired()

@@ -77,7 +77,9 @@ on any machine.
 
 A page that edits one school year uses the shared year lock. See the "Year-scoped editing pages" convention
 in [AGENTS.md](../../AGENTS.md). The class add and edit page (`ClassViewModel`) is one such page: its Save follows
-the lock, and a closed year's class stays open for grades and the subject overview export.
+the lock, and a closed year's class stays open for grades and the subject overview export. The grade categories page
+(`ClassSubjectBucketsViewModel`, opened from a subject row on the class page) is another: it is read-only while the
+year is locked, and an edit in an unlocked closed year is audited.
 
 ## Rules
 

@@ -17,6 +17,8 @@ public class GradeBucketConfiguration : IEntityTypeConfiguration<GradeBucket>
         // Decimal weight maps to TEXT, not REAL, to avoid float drift in weighted averages.
         builder.Property(e => e.Weight).HasColumnType("TEXT");
 
+        builder.Property(e => e.ArchivedOn);
+
         builder.HasOne(e => e.SubjectInstance)
             .WithMany(si => si.GradeBuckets)
             .HasForeignKey(e => e.SubjectInstanceId)

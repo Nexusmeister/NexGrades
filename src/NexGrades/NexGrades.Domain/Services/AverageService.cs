@@ -37,7 +37,7 @@ public sealed class AverageService(IDbContextFactory<AppDbContext> contextFactor
         {
             await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
             var buckets = await context.GradeBuckets
-                .Where(b => b.SubjectInstanceId == subjectInstanceId)
+                .Where(b => b.SubjectInstanceId == subjectInstanceId && b.ArchivedOn == null)
                 .Select(b => new
                 {
                     b.Weight,

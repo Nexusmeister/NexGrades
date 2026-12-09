@@ -58,6 +58,20 @@
   <data name="Classes_ClassPage_Unassign_Success_Format" xml:space="preserve"><value>„{0}“ ist der Klasse nicht mehr zugeordnet.</value><comment>{0} is the name of the unassigned subject.</comment></data>
   <data name="Classes_ClassPage_Unassign_Failed" xml:space="preserve"><value>Die Zuordnung konnte nicht aufgehoben werden. Möglicherweise hat das Fach inzwischen Noten oder Leistungsnachweise.</value></data>
   <data name="Classes_ClassPage_Unassign_ClosedYear" xml:space="preserve"><value>Die Zuordnung konnte nicht aufgehoben werden, weil das Schuljahr abgeschlossen ist.</value></data>
+  <data name="Classes_ClassPage_Buckets" xml:space="preserve"><value>Bewertungsbereiche</value></data>
+  <data name="Classes_ClassPage_Buckets_Tooltip" xml:space="preserve"><value>Bewertungsbereiche und Gewichtung dieser Klasse bearbeiten</value></data>
+  <data name="Classes_BucketsPage_Title" xml:space="preserve"><value>Bewertungsbereiche einer Klasse</value></data>
+  <data name="Classes_BucketsPage_Header_Format" xml:space="preserve"><value>Bewertungsbereiche: {0}, {1}</value><comment>{0} is the name of the subject; {1} is the name of the class.</comment></data>
+  <data name="Classes_BucketsPage_SchoolYear_Format" xml:space="preserve"><value>Schuljahr {0}</value><comment>{0} is the label of the school year.</comment></data>
+  <data name="Classes_BucketsPage_Intro" xml:space="preserve"><value>Die Noten werden je Bewertungsbereich mit diesen Gewichtungen gemittelt. Änderungen gelten nur für diese Klasse in diesem Schuljahr; die Bewertungsbereiche des Fachs bleiben unverändert. Ein Bewertungsbereich mit Noten oder Leistungsnachweisen kann nicht archiviert werden.</value></data>
+  <data name="Classes_BucketsPage_Archive_HasRecords_Tooltip" xml:space="preserve"><value>Dieser Bewertungsbereich hat Noten oder Leistungsnachweise und kann nicht archiviert werden.</value></data>
+  <data name="Classes_BucketsPage_Saved" xml:space="preserve"><value>Die Bewertungsbereiche wurden gespeichert.</value></data>
+  <data name="Classes_BucketsPage_Save_ClosedYear" xml:space="preserve"><value>Das Schuljahr ist abgeschlossen. Entsperren Sie es, um die Bewertungsbereiche zu ändern.</value></data>
+  <data name="Classes_BucketsPage_Save_Rejected" xml:space="preserve"><value>Die Bewertungsbereiche konnten nicht gespeichert werden. Ein Bewertungsbereich mit Noten oder Leistungsnachweisen kann nicht archiviert werden, und jeder Bewertungsbereich braucht eine eigene Bezeichnung.</value></data>
+  <data name="Classes_BucketsPage_Save_Failed_Generic" xml:space="preserve"><value>Die Bewertungsbereiche konnten nicht gespeichert werden. Bitte versuchen Sie es erneut.</value></data>
+  <data name="Classes_BucketsPage_NotFound" xml:space="preserve"><value>Dieses Fach der Klasse wurde nicht gefunden.</value></data>
+  <data name="Classes_BucketsPage_LoadFailed" xml:space="preserve"><value>Die Bewertungsbereiche konnten nicht geladen werden.</value></data>
+  <data name="Classes_BucketsPage_Loading_A11y" xml:space="preserve"><value>Bewertungsbereiche werden geladen</value></data>
   <data name="Classes_Overview_SelectToEdit" xml:space="preserve"><value>Bitte wählen Sie eine Klasse zum Bearbeiten aus.</value></data>
   <data name="Classes_Overview_ShowInactive" xml:space="preserve"><value>Archivierte und übernommene Klassen anzeigen</value></data>
   <data name="Classes_Overview_SchoolYear" xml:space="preserve"><value>Schuljahr</value></data>

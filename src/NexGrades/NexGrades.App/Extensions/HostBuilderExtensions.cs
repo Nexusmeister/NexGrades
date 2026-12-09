@@ -102,6 +102,7 @@ public static class HostBuilderExtensions
         services.AddTransient<StudentService>();
         services.AddTransient<SubjectService>();
         services.AddTransient<SubjectAssignmentService>();
+        services.AddTransient<GradeBucketService>();
         services.AddTransient<SubjectOverviewExportService>();
         services.AddTransient<NoteExportService>();
         return services;
@@ -125,6 +126,8 @@ public static class HostBuilderExtensions
         services.AddSingleton<ClassesOverviewViewModel>();
         services.AddTransient<ClassPage>();
         services.AddTransient<ClassViewModel>();
+        services.AddTransient<ClassSubjectBucketsPage>();
+        services.AddTransient<ClassSubjectBucketsViewModel>();
 
         // Students
         services.AddSingleton<StudentsOverviewPage>();

@@ -461,6 +461,16 @@ public partial class ClassViewModel(
         pageNavigator.NavigateWithHierarchy<GradeSheetPage>(row.SubjectInstanceId);
     }
 
+    /// <summary>Opens the page that edits the grade categories (buckets) of one subject taught to the class.</summary>
+    /// <param name="row">The subject row.</param>
+    [RelayCommand]
+    private void OpenBuckets(SubjectInstanceRow row)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+
+        pageNavigator.NavigateWithHierarchy<ClassSubjectBucketsPage>(row.SubjectInstanceId);
+    }
+
     private bool CanExportSubjectOverview() => !IsExporting;
 
     /// <summary>Asks for a file and exports the class overview of one subject to it as an Excel workbook.</summary>
