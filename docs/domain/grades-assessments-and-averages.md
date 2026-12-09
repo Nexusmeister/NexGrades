@@ -48,6 +48,12 @@ The weights are the snapshotted `GradeBucket.Weight`, never the live `BucketTemp
 [Subjects, buckets and participation](subjects-buckets-and-participation.md). `AverageService` loads the data
 and delegates to `AverageCalculator`. The grade sheet uses `GradeSheetAverages`.
 
+An archived bucket (`GradeBucket.ArchivedOn` is set) does not take part: it is excluded from averages, the grade
+sheet and the student Grades tab. It can only be archived while it has no grade or assessment, so no counted grade
+is hidden by it. `GradeService.RecordGradeAsync` and `AssessmentService.CreateAssessmentAsync` refuse a new record in
+it with `InvariantViolationException`. See
+[Editing a class's grade categories](subjects-buckets-and-participation.md#editing-a-classs-grade-categories).
+
 ## Student Grades tab
 
 The Grades tab on the student page reads a student's grades for one school year through

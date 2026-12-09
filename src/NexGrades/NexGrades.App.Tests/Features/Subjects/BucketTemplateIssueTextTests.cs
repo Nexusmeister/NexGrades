@@ -14,6 +14,7 @@ public class BucketTemplateIssueTextTests
         { new(BucketTemplateIssueKind.NoActiveTemplate), "Keep at least one grade category.", "Mindestens ein Bewertungsbereich muss erhalten bleiben." },
         { new(BucketTemplateIssueKind.NameEmpty, 1), "Enter a name for grade category 2.", "Geben Sie eine Bezeichnung für Bewertungsbereich 2 ein." },
         { new(BucketTemplateIssueKind.NameTooLong, 0), "The name of grade category 1 can be at most 50 characters.", "Die Bezeichnung von Bewertungsbereich 1 darf höchstens 50 Zeichen lang sein." },
+        { new(BucketTemplateIssueKind.NameDuplicate, 2), "Grade category 3 has the same name as another grade category.", "Bewertungsbereich 3 hat denselben Namen wie ein anderer Bewertungsbereich." },
         { new(BucketTemplateIssueKind.WeightOutOfRange, 2, 0m), "Enter the weight of grade category 3 as a whole number from 1 to 100.", "Geben Sie die Gewichtung von Bewertungsbereich 3 als ganze Zahl von 1 bis 100 ein." },
         { new(BucketTemplateIssueKind.WeightNotWhole, 0, 40.5m), "Enter the weight of grade category 1 as a whole number from 1 to 100.", "Geben Sie die Gewichtung von Bewertungsbereich 1 als ganze Zahl von 1 bis 100 ein." },
         { new(BucketTemplateIssueKind.WeightTotalNotHundred, Value: 90m), "The weights add up to 90%. They must add up to exactly 100%.", "Die Gewichtungen ergeben zusammen 90 %. Sie müssen genau 100 % ergeben." },

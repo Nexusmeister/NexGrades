@@ -6,8 +6,9 @@ using NexGrades.Domain.Services;
 namespace NexGrades.App.Features.Subjects;
 
 /// <summary>
-/// One grade category (bucket template) in the subject form. The weight is kept as the typed text, so the form can
-/// show what the user entered and word a parse failure itself; <see cref="TryGetWeight"/> reads it.
+/// One grade category in the subject form (a bucket template) or in a class's category page (a grade bucket). The
+/// weight is kept as the typed text, so the form can show what the user entered and word a parse failure itself;
+/// <see cref="TryGetWeight"/> reads it.
 /// </summary>
 public sealed partial class BucketTemplateRow : ObservableObject
 {
@@ -61,6 +62,30 @@ public sealed partial class BucketTemplateRow : ObservableObject
     /// </summary>
     public decimal? LoadedWeight { get; init; }
 
+    /// <summary>
+    /// True when the category is a grade bucket that already has grades or assessments, so it cannot be archived.
+    /// Always false for a template or a category added in the form.
+    /// </summary>
+    public bool HasGradeRecords { get; init; }
+
+    /// <summary>Creates a row for a loaded grade bucket of a class.</summary>
+    /// <param name="bucket">The bucket as the Domain returned it.</param>
+    /// <param name="culture">The format culture of the weight text.</param>
+    public static BucketTemplateRow FromBucket(GradeBucketDetails bucket, CultureInfo culture)
+    {
+        ArgumentNullException.ThrowIfNull(bucket);
+
+        return new BucketTemplateRow
+        {
+            Id = bucket.Id,
+            Name = bucket.Name,
+            WeightText = FormatWeight(bucket.Weight, culture),
+            IsArchived = bucket.IsArchived,
+            LoadedWeight = bucket.Weight,
+            HasGradeRecords = bucket.HasGradeRecords,
+        };
+    }
+
     /// <summary>Creates a row for a loaded or default template.</summary>
     /// <param name="draft">The template as the Domain returned it.</param>
     /// <param name="culture">The format culture of the weight text.</param>
@@ -106,4 +131,8 @@ public sealed partial class BucketTemplateRow : ObservableObject
     /// <summary>The row as the Domain takes it, with <paramref name="weight"/> as the parsed weight.</summary>
     /// <param name="weight">The weight to send.</param>
     public BucketTemplateDraft ToDraft(decimal weight) => new(Id, Name ?? string.Empty, weight, IsArchived);
+
+    /// <summary>The row as the Domain takes it for a class's grade buckets, with <paramref name="weight"/> as the parsed weight.</summary>
+    /// <param name="weight">The weight to send.</param>
+    public GradeBucketDraft ToBucketDraft(decimal weight) => new(Id, Name ?? string.Empty, weight, IsArchived);
 }

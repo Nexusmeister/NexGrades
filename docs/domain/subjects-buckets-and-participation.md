@@ -195,7 +195,8 @@ result. The class page passes no disabled entries.
 ## GradeBucket snapshots
 
 A `GradeBucket` is a snapshot. It is copied from the subject's active `BucketTemplate`s when the `SubjectInstance`
-is created, and is then independently editable (the model's intent; nothing edits a bucket yet). It
+is created, and is then independently editable (see
+[Editing a class's grade categories](#editing-a-classs-grade-categories)). It
 deliberately has no foreign key back to the template. That independence is the point: editing a template
 later must never reach backwards into a past year and silently change a computed average. Existing buckets never
 change when a template is edited, archived or restored.
@@ -209,6 +210,42 @@ forward, so it gets no template on rollover.
 
 The subject average uses the snapshotted `GradeBucket.Weight`, never the live `BucketTemplate.Weight`. See
 [Grades, assessments and averages](grades-assessments-and-averages.md).
+
+## Editing a class's grade categories
+
+The UI calls a bucket a "grade category". Each assigned subject row on the class page has a "Grade categories" button
+that opens `ClassSubjectBucketsPage` (`ClassSubjectBucketsViewModel`) for that subject instance. The page uses the
+shared year lock, so it is editable in any writable year and read-only in a locked closed year.
+
+`GradeBucketService` serves the page:
+
+- `GetBucketsForEditAsync` reads a `SubjectInstanceBuckets`: the class and year labels and the buckets as
+  `GradeBucketDetails`, active ones in display order, then archived ones. Each has `IsArchived` and `HasGradeRecords`.
+  It is read-only, so it works in a closed year. It returns `null` for an unknown id and throws
+  `InvariantViolationException` for an unassigned instance.
+- `UpdateBucketsAsync` saves the whole list of `GradeBucketDraft` values in display order, in one save. The position
+  becomes the sort order. A stored bucket is renamed, reweighted, reordered, archived or restored in place, and a draft
+  without an id is added. A stored bucket left out of the list makes the save fail, because a bucket leaves the layout
+  only by being archived.
+
+`GradeBucketLayout` holds the rules. They are those of `BucketTemplateLayout` (a trimmed name of at most 50
+characters, whole-percent weights from 1 to 100 on the active buckets, a total of exactly 100, at least one active
+bucket), plus one: the names of the active buckets are unique, trimmed and ignoring case
+(`BucketTemplateIssueKind.NameDuplicate`). Archived buckets are ignored by the rule and keep their weight. The first
+finding becomes an `InvariantViolationException` that names the subject instance and the row position, never a name.
+
+Archiving:
+
+- A bucket with any grade or assessment, voided ones included, cannot be archived. Restoring clears `ArchivedOn`.
+- Nothing is deleted. A new draft cannot start archived.
+- An archived bucket is excluded from averages, the grade sheet, the student Grades tab, the class overview export and
+  close readiness (`BucketWeightsNotHundred` counts active buckets only). It takes no new grade or assessment:
+  `GradeService.RecordGradeAsync` and `AssessmentService.CreateAssessmentAsync` throw `InvariantViolationException`.
+
+Edits stay on the class's own rows. They never touch the subject's `BucketTemplate`, and a rollover still snapshots
+from the templates, so a class's edits are not carried forward. A write to a locked closed year throws
+`ClosedYearException`; in an unlocked closed year it is audited (see
+[Closed-year lock and audit](closed-year-lock-and-audit.md)).
 
 ## SubjectParticipation
 
@@ -243,6 +280,11 @@ See [Rules by area](../../AGENTS.md#rules-by-area) in `AGENTS.md`.
 - `NexGrades.Data/EntityMapConfigs/SubjectInstanceConfiguration.cs`
 - `NexGrades.Domain/Services/SubjectAssignmentService.cs`
 - `NexGrades.Domain/Services/GradeBucketSnapshot.cs`
+- `NexGrades.Domain/Services/GradeBucketService.cs`
+- `NexGrades.Domain/Services/GradeBucketLayout.cs`
+- `NexGrades.Domain/Services/GradeBucketDraft.cs`
+- `NexGrades.Domain/Services/GradeBucketDetails.cs`
+- `NexGrades.Domain/Services/SubjectInstanceBuckets.cs`
 - `NexGrades.Domain/Services/ClassSubject.cs`
 - `NexGrades.Domain/Services/ClassSubjectOverview.cs`
 - `NexGrades.Domain/Services/AssignableSubject.cs`
@@ -251,6 +293,8 @@ See [Rules by area](../../AGENTS.md#rules-by-area) in `AGENTS.md`.
 - `NexGrades.Domain/Services/RolloverService.cs`
 - `NexGrades.App/Features/Classes/ClassViewModel.cs`
 - `NexGrades.App/Features/Classes/SubjectInstanceRow.cs`
+- `NexGrades.App/Features/Classes/ClassSubjectBucketsPage.xaml`
+- `NexGrades.App/Features/Classes/ClassSubjectBucketsViewModel.cs`
 - `NexGrades.App/Core/SelectItems/SelectItemsDialog.xaml`
 - `NexGrades.App/Core/SelectItems/SelectableItemOption.cs`
 - `NexGrades.App/Features/Subjects/SubjectsOverviewViewModel.cs`

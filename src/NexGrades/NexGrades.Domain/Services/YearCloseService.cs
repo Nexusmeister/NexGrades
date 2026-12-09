@@ -106,7 +106,10 @@ public sealed partial class YearCloseService(IDbContextFactory<AppDbContext> con
         {
             var subjectName = subjectInstance.Subject.Name;
 
-            var totalGradeCount = subjectInstance.GradeBuckets.Sum(gb => gb.Grades.Count(IsCounting));
+            // An archived bucket is out of use: its weight and grades count for nothing.
+            var activeBuckets = subjectInstance.GradeBuckets.Where(gb => gb.ArchivedOn is null).ToList();
+
+            var totalGradeCount = activeBuckets.Sum(gb => gb.Grades.Count(IsCounting));
             if (totalGradeCount == 0)
             {
                 warnings.Add(new CloseReadinessIssue(
@@ -114,7 +117,7 @@ public sealed partial class YearCloseService(IDbContextFactory<AppDbContext> con
                     subjectInstance.Id, subjectName));
             }
 
-            var weightSum = subjectInstance.GradeBuckets.Sum(gb => gb.Weight);
+            var weightSum = activeBuckets.Sum(gb => gb.Weight);
             if (weightSum != 100m)
             {
                 warnings.Add(new CloseReadinessIssue(
@@ -136,7 +139,7 @@ public sealed partial class YearCloseService(IDbContextFactory<AppDbContext> con
 
             foreach (var studentId in participatingStudentIds)
             {
-                var hasGrade = subjectInstance.GradeBuckets
+                var hasGrade = activeBuckets
                     .Any(gb => gb.Grades.Any(g => g.StudentId == studentId && IsCounting(g)));
                 if (!hasGrade)
                 {

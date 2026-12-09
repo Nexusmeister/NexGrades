@@ -13,7 +13,7 @@ column.
 | [School year lifecycle](school-year-lifecycle.md) | Planned, Active and Closed; creating the next year; closing a year; close readiness; the year-end reminder | `SchoolYear`, `SchoolYearService`, `YearCloseService`, `CloseReadinessIssue`, `YearEndReminder` |
 | [Classes, cohorts and rollover](classes-cohorts-and-rollover.md) | Cohorts and yearly classes, renaming, the class page's subjects, rolling a class into the next year, the teacher | `ClassGroup`, `ClassInstance`, `ClassService`, `RolloverService`, `SubjectAssignmentService`, `Teacher` |
 | [Students and enrollment](students-and-enrollment.md) | Students and their class membership | `Student`, `Enrollment`, `EnrollmentService`, `EnrollmentInvariants` |
-| [Subjects, buckets and participation](subjects-buckets-and-participation.md) | The subject catalogue, bucket templates and snapshots, assigning and unassigning subjects to a class, who takes part in a subject | `Subject`, `BucketTemplate`, `SubjectInstance`, `GradeBucket`, `SubjectParticipation`, `SubjectAssignmentService` |
+| [Subjects, buckets and participation](subjects-buckets-and-participation.md) | The subject catalogue, bucket templates and snapshots, assigning and unassigning subjects to a class, who takes part in a subject | `Subject`, `BucketTemplate`, `SubjectInstance`, `GradeBucket`, `SubjectParticipation`, `SubjectAssignmentService`, `GradeBucketService` |
 | [Grades, assessments and averages](grades-assessments-and-averages.md) | Grades, assessments, voiding, averages, the student Grades tab | `Grade`, `Assessment`, `GradeService`, `AssessmentService`, `AverageCalculator`, `GradeSheetService` |
 | [Grading scale and final grade](grading-scale-and-final-grade.md) | The 1 to 6 scale, tokens, the proposed final grade and the teacher's override | `GradingScale`, `FinalGrade` |
 | [Closed-year lock and audit](closed-year-lock-and-audit.md) | Read-only closed years, unlocking, how a row's year is found, audit entries, no deletes | `ClosedYearAuditInterceptor`, `SchoolYearResolver`, `UnlockService`, `AuditEntry` |
@@ -40,7 +40,9 @@ column.
   [Subjects, buckets and participation](subjects-buckets-and-participation.md).
 - **SubjectInstance**: a subject taught to one class instance in one year. Unassigning hides it (`UnassignedOn`);
   it is never deleted. See [Subjects, buckets and participation](subjects-buckets-and-participation.md).
-- **GradeBucket**: a weighted group of grades in a subject instance, copied from the templates. See [Subjects, buckets and participation](subjects-buckets-and-participation.md).
+- **GradeBucket**: a weighted group of grades in a subject instance (the UI says "grade category"), copied from the
+  templates and then edited per class. Archiving (`ArchivedOn`) removes it, and only while it has no grade or
+  assessment. See [Subjects, buckets and participation](subjects-buckets-and-participation.md).
 - **Assessment**: one graded occasion in a bucket and one column of the grade sheet. See [Grades, assessments and averages](grades-assessments-and-averages.md).
 - **Grade**: one numeric grade in a bucket for a student. See [Grades, assessments and averages](grades-assessments-and-averages.md).
 - **FinalGrade**: the teacher's override of a student's whole-grade final grade in a subject instance. See [Grading scale and final grade](grading-scale-and-final-grade.md).
@@ -64,6 +66,8 @@ short-lived context per method.
 - `EnrollmentService`: enrolling a student and changing the joined date, with the one-enrollment-per-year rule.
 - `SubjectService`: adding subjects to the catalogue, and editing their name, short code and bucket layout
   (the templates, including archiving and restoring them).
+- `GradeBucketService`: reading and editing the grade buckets of one subject instance (rename, reweight, reorder, add,
+  archive, restore).
 - `GradeService`: recording, changing, voiding and restoring grades; final grade overrides.
 - `AssessmentService`: creating, editing, voiding and restoring assessments.
 - `GradeSheetService`: the grade sheet of a subject instance and the grades of one student in one year.

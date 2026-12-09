@@ -61,6 +61,7 @@
   <data name="Subjects_DetailPage_Templates_NoActive" xml:space="preserve"><value>Mindestens ein Bewertungsbereich muss erhalten bleiben.</value></data>
   <data name="Subjects_DetailPage_Templates_NameEmpty_Format" xml:space="preserve"><value>Geben Sie eine Bezeichnung für Bewertungsbereich {0} ein.</value><comment>{0} is the row number of the grade category.</comment></data>
   <data name="Subjects_DetailPage_Templates_NameTooLong_Format" xml:space="preserve"><value>Die Bezeichnung von Bewertungsbereich {0} darf höchstens {1} Zeichen lang sein.</value><comment>{0} is the row number of the grade category; {1} is the maximum number of characters.</comment></data>
+  <data name="Subjects_DetailPage_Templates_NameDuplicate_Format" xml:space="preserve"><value>Bewertungsbereich {0} hat denselben Namen wie ein anderer Bewertungsbereich.</value><comment>{0} is the row number of the grade category.</comment></data>
   <data name="Subjects_DetailPage_Templates_WeightInvalid_Format" xml:space="preserve"><value>Geben Sie die Gewichtung von Bewertungsbereich {0} als ganze Zahl von {1} bis {2} ein.</value><comment>{0} is the row number of the grade category; {1} is the smallest weight and {2} the largest weight, in percent.</comment></data>
   <data name="Subjects_DetailPage_Templates_TotalNotHundred_Format" xml:space="preserve"><value>Die Gewichtungen ergeben zusammen {0} %. Sie müssen genau {1} % ergeben.</value><comment>{0} is the sum of the weights of the active grade categories; {1} is the required total, in percent.</comment></data>
 </root>

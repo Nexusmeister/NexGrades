@@ -28,6 +28,8 @@ public static class BucketTemplateIssueText
                 string.Format(formatCulture, TextResources.Get("Subjects_DetailPage_Templates_NameEmpty_Format", textCulture), rowNumber),
             BucketTemplateIssueKind.NameTooLong =>
                 string.Format(formatCulture, TextResources.Get("Subjects_DetailPage_Templates_NameTooLong_Format", textCulture), rowNumber, BucketTemplateLayout.MaxNameLength),
+            BucketTemplateIssueKind.NameDuplicate =>
+                string.Format(formatCulture, TextResources.Get("Subjects_DetailPage_Templates_NameDuplicate_Format", textCulture), rowNumber),
             BucketTemplateIssueKind.WeightOutOfRange or BucketTemplateIssueKind.WeightNotWhole =>
                 string.Format(formatCulture, TextResources.Get("Subjects_DetailPage_Templates_WeightInvalid_Format", textCulture), rowNumber, BucketTemplateLayout.MinWeight, BucketTemplateLayout.MaxWeight),
             BucketTemplateIssueKind.WeightTotalNotHundred =>

@@ -142,6 +142,12 @@ GradeBucket, Assessment, Grade, FinalGrade, SubjectParticipation, Note, Teacher,
 
 - A GradeBucket is a snapshot copied from the BucketTemplates when a SubjectInstance is created, with deliberately
   no FK back to the template, so editing a template never changes a past year's averages.
+- A class's buckets are edited only through `GradeBucketService.UpdateBucketsAsync`, which saves the whole list and
+  checks it with `GradeBucketLayout` (the template rules plus unique active names). It never touches `BucketTemplate`,
+  and a rollover still snapshots from the templates.
+- A bucket is removed only by archiving it (`GradeBucket.ArchivedOn`), and only while it has no grade or assessment
+  (voided ones included). An archived bucket is excluded from averages, the grade sheet, the student Grades tab, the
+  class overview export and close readiness, and takes no new grade or assessment.
 - SubjectParticipation rows exist only for deviations from the default "enrolled ⇒ participates" rule.
 
 **Grades and assessments** ([page](docs/domain/grades-assessments-and-averages.md)):
