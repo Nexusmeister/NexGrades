@@ -37,6 +37,29 @@ of paying for the same mistake again.
 
 ## Entries
 
+### 2026-12-09: PR #293 (issue #268) Class grade bucket editing
+
+- **Cost and friction:** about 12 role-agent runs: architect (opus) 1, csharp-coder (sonnet) 3, ui-designer
+  (sonnet and haiku) 2, tester (sonnet) 1, reviewer (opus) 3 and docs-writer (sonnet and haiku) 2. The first
+  csharp-coder run could not build, because the .NET 11 SDK was not on PATH; the lead supplied an environment
+  prefix, and the coder's re-run generated the migration. The rate limit cut off the first review, which was
+  re-run. The smoke start first read no log, because `DOTNET_ROOT` was missing in the PowerShell session; the prefix
+  fixed it. One review round gave two in-scope minors, both fixed, and no CI fix round. The review found two misses
+  that a role should have caught: a tooltip's local value overrode a style trigger setter (ui-designer), and an
+  archived row showed an unsaved weight (csharp-coder).
+- **Lessons:**
+  - Put the .NET 11 environment (`PATH` and `DOTNET_ROOT`) in the same command as each build and smoke-start run.
+  - Brief the ui-designer to check each local value set on a control, such as a tooltip, against the style's
+    triggers.
+  - Brief the csharp-coder that an archived row shows the stored weight, never an unsaved edit.
+- **Repeat check:** the environment lesson repeats PR #260 (shell environment state does not persist between tool
+  calls) and is related to PR #255 (say which command an environment prefix applies to), so it goes to the lead
+  under the Escalation rule. The rate-limit cut-off repeats the usage-limit cut-offs in PR #219, #272, #278 and #281;
+  the lead decides whether that counts under the Escalation rule. The local-value lesson is related to PR #257 (a
+  grid's own row style replaced the keyed WPF-UI style), but it is a different miss. The archived-row finding is
+  related to PR #272 (archived row showing unreadable weight text), but it is a different defect. The missing SDK on
+  PATH is new.
+
 ### 2026-11-29: PR #284 (issue #283) Suppress CA1031 with an attribute instead of a pragma
 
 - **Cost and friction:** none blocking. No CI fix round. One review round (reviewer, sonnet) gave "Ready to merge"
