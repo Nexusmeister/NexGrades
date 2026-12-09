@@ -8,12 +8,15 @@ using NexGrades.Domain.Maintenance;
 namespace NexGrades.App.Infrastructure;
 
 /// <summary>
-/// The startup step that brings the database schema up to date, taking a backup first whenever an existing database is
-/// about to be migrated (typically the first start after an update). If the backup fails, nothing is migrated and the
+/// The startup step that first applies a scheduled database reset, then brings the database schema up to date, taking
+/// a backup first whenever an existing database is about to be migrated (typically the first start after an update).
+/// If a scheduled reset cannot be applied, the start fails with <see cref="DatabaseResetFailedException"/> before
+/// anything is migrated. If the backup fails, nothing is migrated and the
 /// start fails with <see cref="DatabaseBackupFailedException"/>; if the migration fails after a backup, the start fails
 /// with <see cref="DatabaseMigrationFailedException"/>, which names the backup. After a successful start against the
 /// default database, the running version is remembered so the next backup can be named after it.
 /// </summary>
+/// <param name="resetService">Applies a database reset scheduled by the previous run, before anything opens the file.</param>
 /// <param name="migrationService">Applies the pending migrations and calls the backup step before them.</param>
 /// <param name="backupService">Takes the backup.</param>
 /// <param name="backupLocation">Where backups go; no backup is taken when it has no folder.</param>
@@ -21,6 +24,7 @@ namespace NexGrades.App.Infrastructure;
 /// <param name="settingsStore">Holds the version that last ran.</param>
 /// <param name="loggerFactory">Creates the logger, and the local-only logger for lines that name the backup path.</param>
 public sealed partial class StartupDatabaseMigrator(
+    DatabaseResetService resetService,
     DatabaseMigrationService migrationService,
     DatabaseBackupService backupService,
     DatabaseBackupLocation backupLocation,
@@ -31,12 +35,15 @@ public sealed partial class StartupDatabaseMigrator(
     private readonly ILogger _logger = loggerFactory.CreateLogger<StartupDatabaseMigrator>();
     private readonly ILogger _localLogger = loggerFactory.CreateLogger(StartupDiagnostics.LocalOnlyCategory);
 
-    /// <summary>Backs up the database if it is about to be migrated, migrates it and remembers the running version.</summary>
+    /// <summary>Applies a scheduled reset, backs up the database if it is about to be migrated, migrates it and remembers the running version.</summary>
     /// <param name="cancellationToken">Cancels the backup and the migration.</param>
+    /// <exception cref="DatabaseResetFailedException">A scheduled reset could not be applied; nothing was migrated.</exception>
     /// <exception cref="DatabaseBackupFailedException">The backup failed; the database is unchanged.</exception>
     /// <exception cref="DatabaseMigrationFailedException">The migration failed after a backup was taken.</exception>
     public async Task RunAsync(CancellationToken cancellationToken = default)
     {
+        await ApplyPendingResetAsync(cancellationToken);
+
         string? backupPath = null;
         try
         {
@@ -53,6 +60,41 @@ public sealed partial class StartupDatabaseMigrator(
         if (!databaseLocation.IsOverride)
         {
             await RememberRunningVersionAsync(cancellationToken);
+        }
+    }
+
+    /// <summary>
+    /// Applies a reset the previous run scheduled. It runs before the migration opens the database, because the file
+    /// has to be removed while nothing holds it. Any failure stops the start, so no migration runs against a database
+    /// that was meant to be discarded.
+    /// </summary>
+    [SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Whatever stops the reset must stop the start and end in the reset-failed dialog.")]
+    private async Task ApplyPendingResetAsync(CancellationToken cancellationToken)
+    {
+        if (databaseLocation.FilePath is not { } databasePath)
+        {
+            return;
+        }
+
+        try
+        {
+            switch (await resetService.ApplyPendingResetAsync(databasePath, cancellationToken))
+            {
+                case DatabaseResetOutcome.Applied:
+                    LogResetApplied(_logger);
+                    break;
+                case DatabaseResetOutcome.Abandoned:
+                    LogResetAbandoned(_logger);
+                    break;
+                case DatabaseResetOutcome.NotPending:
+                default:
+                    break;
+            }
+        }
+        catch (Exception ex)
+        {
+            // Logged once, with this exception, by the startup failure handler.
+            throw new DatabaseResetFailedException(ex);
         }
     }
 
@@ -129,4 +171,10 @@ public sealed partial class StartupDatabaseMigrator(
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "The running version could not be saved to the settings file: {ExceptionType}")]
     private static partial void LogRememberVersionFailed(ILogger logger, string exceptionType);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Pending database reset applied")]
+    private static partial void LogResetApplied(ILogger logger);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Pending database reset abandoned")]
+    private static partial void LogResetAbandoned(ILogger logger);
 }

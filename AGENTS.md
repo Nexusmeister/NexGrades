@@ -85,7 +85,9 @@ GradeBucket, Assessment, Grade, FinalGrade, SubjectParticipation, Note, Teacher,
 ### Invariants agents must not break
 
 - **Nothing is ever deleted.** Entities change status instead. `ClosedYearAuditInterceptor` rejects every
-  `Deleted` entry. See [Closed-year lock and audit](docs/domain/closed-year-lock-and-audit.md).
+  `Deleted` entry. This is about entities; the user-requested database reset replaces the whole file after a verified
+  backup (see [Reset database](docs/domain/updates-backups-and-settings.md#reset-database)). See
+  [Closed-year lock and audit](docs/domain/closed-year-lock-and-audit.md).
 - **The school year is derived by traversal** (e.g. Grade → GradeBucket → SubjectInstance → ClassInstance →
   SchoolYear, and Assessment → GradeBucket → SubjectInstance → ClassInstance → SchoolYear, and FinalGrade → SubjectInstance → ClassInstance → SchoolYear). Do not add denormalized
   `SchoolYearId` columns; only SchoolYear, ClassInstance and Note carry one. See [Closed-year lock and audit](docs/domain/closed-year-lock-and-audit.md).
@@ -178,15 +180,16 @@ GradeBucket, Assessment, Grade, FinalGrade, SubjectParticipation, Note, Teacher,
 
 **Startup, logging and data paths** ([page](docs/domain/startup-logging-and-data-paths.md)):
 
-- Pending migrations are applied at startup by `DatabaseMigrationService`, which `StartupDatabaseMigrator` calls; the
-  migrator takes the backup described below first when one is needed. Then `SchoolYearService.EnsureActiveYearAsync`
-  bootstraps an Active school year if none exists. `App.xaml.cs` calls the migrator and then `EnsureActiveYearAsync`,
-  in that order.
+- `StartupDatabaseMigrator` first applies a reset scheduled by `DatabaseResetService`, before anything opens the
+  database file. Pending migrations are then applied at startup by `DatabaseMigrationService`, which the migrator
+  calls; the migrator takes the backup described below first when one is needed. Then
+  `SchoolYearService.EnsureActiveYearAsync` bootstraps an Active school year if none exists. `App.xaml.cs` calls the
+  migrator and then `EnsureActiveYearAsync`, in that order.
 - `Program.Main` runs `VelopackApp.Build().Run()` before `App` is created; it handles the installer's hook arguments
   and returns on a normal start.
-- A startup failure at any step (host creation, configuration, database path, pre-migration backup, migration, host
-  start) is logged at Critical, shown once in a message box, and ends the process with exit code 1
-  (`StartupFailureHandler`, called from `App.OnStartup`).
+- A startup failure at any step (host creation, configuration, database path, applying a scheduled reset,
+  pre-migration backup, migration, host start) is logged at Critical, shown once in a message box, and ends the
+  process with exit code 1 (`StartupFailureHandler`, called from `App.OnStartup`).
 - Log files go to `IAppDataPaths.LogDirectory` in every environment, and the database override does not move them.
 
 **Settings, backups and updates** ([page](docs/domain/updates-backups-and-settings.md), decision
@@ -200,6 +203,9 @@ GradeBucket, Assessment, Grade, FinalGrade, SubjectParticipation, Note, Teacher,
 - Before a migration of an existing database, `DatabaseBackupService` makes a backup that must pass
   `PRAGMA quick_check`; a failed backup stops startup before anything is migrated. Nothing restores a backup
   automatically. Backups hold pupil data, like the database (see `docs/decisions/0001-encryption-at-rest.md`).
+- A database reset goes through `DatabaseResetCoordinator` (App) and `DatabaseResetService` (Domain): it always makes
+  a verified backup first, writes a marker that the next start applies, and never touches `settings.json`. Restart
+  with `IAppRestarter.RequestRestart`; `App.OnExit` clears the SQLite connection pools before the relaunch.
 - `UpdateCoordinator` stays inactive, and makes no network request, unless the app runs from a Velopack install, so
   development, the AppHost and the tests never check for updates. `Updates:SourceOverride` is empty in shipped
   builds.

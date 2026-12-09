@@ -124,6 +124,9 @@ NexGrades never restores a backup by itself. To restore one by hand:
    to `app.db`.
 5. Start NexGrades.
 
+The same steps restore the backup that **Reset database** in the settings takes before it removes all data. Its
+location is shown when the reset is done, and it is kept in the same folder.
+
 Backups contain the same data as the database, so the rules in [Data protection](#data-protection) apply to them too.
 
 ## Privacy

@@ -30,23 +30,28 @@ startup fails, and how telemetry and privacy fit in.
    its cultures the process cultures. Neither throws, and both run before anything formats a date or reads a text.
    See [UI text and localization](ui-text-and-localization.md#startup-order).
 4. Relocate a legacy database, when there is no database override.
-5. Apply pending migrations. `StartupDatabaseMigrator` calls `DatabaseMigrationService`, and takes the backup
+5. Apply a pending database reset. `StartupDatabaseMigrator` calls `DatabaseResetService.ApplyPendingResetAsync`
+   first, before any connection opens the file. If a reset is scheduled, the database is removed and the next step
+   creates an empty one. See [Reset database](updates-backups-and-settings.md#reset-database).
+6. Apply pending migrations. `StartupDatabaseMigrator` calls `DatabaseMigrationService`, and takes the backup
    first when one is needed (see [Updates, backups and settings](updates-backups-and-settings.md)).
-6. Call `SchoolYearService.EnsureActiveYearAsync`, which bootstraps an `Active` school year if none exists.
+7. Call `SchoolYearService.EnsureActiveYearAsync`, which bootstraps an `Active` school year if none exists.
    See [School year lifecycle](school-year-lifecycle.md).
-7. Apply the saved theme, then start the host, which shows the window.
+8. Apply the saved theme, then start the host, which shows the window.
 
-Migrations run before the bootstrap, so the year is created in a migrated database. Before `App` is created,
+Migrations run before the bootstrap, so the year is created in a migrated database. On exit, `App.OnExit` stops and
+disposes the host, then calls `SqliteConnection.ClearAllPools()` so the database file is released, and only then starts
+a requested restart (see [Restart now](updates-backups-and-settings.md#restart-now)). Before `App` is created,
 `Program.Main` runs `VelopackApp.Build().Run()`; it handles the installer's hook arguments and returns on a
 normal start.
 
 ## Startup failures
 
-A failure at any step (host creation, configuration, database path, pre-migration backup, migration, host
-start) is logged at Critical, shown once in a message box, and ends the process with exit code 1. The `catch` in `OnStartup`
-calls `App.ReportStartupFailure`, which hands the exception to `StartupFailureHandler`. The box never shows
-the exception text. It names the log folder only when the file logger was created. The handler guards
-everything that can throw, so the box and the exit always happen.
+A failure at any step (host creation, configuration, database path, applying a scheduled database reset,
+pre-migration backup, migration, host start) is logged at Critical, shown once in a message box, and ends the process
+with exit code 1. The `catch` in `OnStartup` calls `App.ReportStartupFailure`, which hands the exception to
+`StartupFailureHandler`. The box never shows the exception text. It names the log folder only when the file logger was
+created. The handler guards everything that can throw, so the box and the exit always happen.
 
 The box text comes from the resources, so it is in the language of the app: the language set in step 3 of the
 startup sequence, or the Windows language for a failure that comes before it. The log entry stays in English. See
@@ -99,6 +104,9 @@ See [Rules by area](../../AGENTS.md#rules-by-area) in `AGENTS.md`.
 - `NexGrades.App/App.xaml.cs`
 - `NexGrades.App/Extensions/HostBuilderExtensions.cs`
 - `NexGrades.App/Infrastructure/StartupFailureHandler.cs`
+- `NexGrades.App/Infrastructure/StartupDatabaseMigrator.cs`
+- `NexGrades.App/Infrastructure/DatabaseResetFailedException.cs`
+- `NexGrades.Domain/Maintenance/DatabaseResetService.cs`
 - `NexGrades.App/Localization/AppLanguageService.cs`
 - `NexGrades.App/Localization/UiCultureApplier.cs`
 - `NexGrades.App/Logging/FileLogging.cs`

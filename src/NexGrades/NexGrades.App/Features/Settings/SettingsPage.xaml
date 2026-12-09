@@ -179,6 +179,43 @@
                                ToolTip="{loc:Text Settings_Reset_Tooltip}"
                                Command="{Binding ViewModel.ResetSettingsCommand}" />
                 </ui:CardControl>
+
+                <ui:CardControl Icon="{ui:SymbolIcon Database24}"
+                                Style="{StaticResource Ng.SettingsCard}">
+                    <ui:CardControl.Header>
+                        <HeaderedContentControl Header="{loc:Text Settings_Database_Header}"
+                                                Content="{loc:Text Settings_Database_Description}"
+                                                Style="{StaticResource Ng.SettingHeader}" />
+                    </ui:CardControl.Header>
+                    <StackPanel>
+                        <StackPanel Visibility="{Binding ViewModel.Database.IsAvailable, Converter={StaticResource BooleanToVisibilityConverter}}">
+                            <ui:Button HorizontalAlignment="Right"
+                                       Appearance="Danger"
+                                       Content="{loc:Text Settings_ResetDatabase_Button}"
+                                       AutomationProperties.Name="{loc:Text Settings_ResetDatabase_Button}"
+                                       Command="{Binding ViewModel.Database.ResetDatabaseCommand}" />
+                            <StackPanel Margin="0,8,0,0"
+                                        HorizontalAlignment="Right"
+                                        Orientation="Horizontal"
+                                        Visibility="{Binding ViewModel.Database.IsResetting, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                <ui:ProgressRing IsIndeterminate="True"
+                                                 Width="20"
+                                                 Height="20"
+                                                 AutomationProperties.Name="{loc:Text Settings_ResetDatabase_Busy}" />
+                                <ui:TextBlock Margin="8,0,0,0"
+                                              VerticalAlignment="Center"
+                                              Text="{loc:Text Settings_ResetDatabase_Busy}" />
+                            </StackPanel>
+                        </StackPanel>
+                        <ui:TextBlock MaxWidth="320"
+                                      HorizontalAlignment="Right"
+                                      FontTypography="Caption"
+                                      Appearance="Secondary"
+                                      TextWrapping="Wrap"
+                                      Text="{loc:Text Settings_ResetDatabase_Unavailable}"
+                                      Visibility="{Binding ViewModel.Database.IsAvailable, Converter={StaticResource InverseBooleanToVisibilityConverter}}" />
+                    </StackPanel>
+                </ui:CardControl>
             </StackPanel>
         </ScrollViewer>
     </Grid>

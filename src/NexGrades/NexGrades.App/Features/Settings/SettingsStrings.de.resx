@@ -54,4 +54,20 @@
   <data name="Settings_Reset_Done" xml:space="preserve"><value>Die Einstellungen wurden zurückgesetzt.</value></data>
   <data name="Settings_Reset_SaveFailed" xml:space="preserve"><value>Die Einstellungen konnten nicht zurückgesetzt werden. Es wurde nichts geändert.</value></data>
   <data name="Settings_Language_RestartNow_Tooltip" xml:space="preserve"><value>Schließt NexGrades und startet es neu, damit die neue Sprache gilt.</value></data>
+  <data name="Settings_Database_Header" xml:space="preserve"><value>Datenbank</value></data>
+  <data name="Settings_Database_Description" xml:space="preserve"><value>Alle Daten entfernen und mit einem leeren Notenbuch neu beginnen. Ihre Einstellungen bleiben erhalten.</value></data>
+  <data name="Settings_ResetDatabase_Button" xml:space="preserve"><value>Datenbank zurücksetzen ...</value></data>
+  <data name="Settings_ResetDatabase_Unavailable" xml:space="preserve"><value>Diese Datenbank kann nicht aus der App zurückgesetzt werden.</value></data>
+  <data name="Settings_ResetDatabase_Dialog_Title" xml:space="preserve"><value>Datenbank zurücksetzen?</value></data>
+  <data name="Settings_ResetDatabase_Dialog_Message" xml:space="preserve"><value>Alle Schuljahre, Klassen, Schülerinnen und Schüler, Fächer, Noten, Notizen und der Änderungsverlauf werden entfernt. Zuvor wird eine Sicherung der aktuellen Datenbank gespeichert, und NexGrades startet anschließend mit einer leeren Datenbank neu. Ihre Einstellungen, die früheren Sicherungen und die Protokolldateien bleiben erhalten.</value></data>
+  <data name="Settings_ResetDatabase_Dialog_Acknowledge" xml:space="preserve"><value>Mir ist bewusst, dass alle Daten in NexGrades entfernt werden.</value></data>
+  <data name="Settings_ResetDatabase_Dialog_Confirm" xml:space="preserve"><value>Zurücksetzen und neu starten</value></data>
+  <data name="Settings_ResetDatabase_Busy" xml:space="preserve"><value>Sicherung wird gespeichert ...</value></data>
+  <data name="Settings_ResetDatabase_Done_Title" xml:space="preserve"><value>Sicherung gespeichert</value></data>
+  <data name="Settings_ResetDatabase_Done_Message_Format" xml:space="preserve"><value>Ihre Daten wurden in dieser Datei gesichert:
+{0}
+
+NexGrades startet jetzt mit einer leeren Datenbank neu.</value><comment>{0} is the full path of the backup file.</comment></data>
+  <data name="Settings_ResetDatabase_Done_Restart" xml:space="preserve"><value>Jetzt neu starten</value></data>
+  <data name="Settings_ResetDatabase_Failed" xml:space="preserve"><value>Die Sicherung konnte nicht gespeichert werden, daher wurde nichts zurückgesetzt. Einzelheiten stehen in den Protokolldateien.</value></data>
 </root>

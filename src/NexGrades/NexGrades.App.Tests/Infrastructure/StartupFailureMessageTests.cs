@@ -117,6 +117,43 @@ public sealed class StartupFailureMessageTests
     }
 
     [Fact]
+    public void BuildMessage_UsesResetFailedText_WithLogFolder()
+    {
+        var message = StartupFailureHandler.BuildMessage(new DatabaseResetFailedException(new IOException(Secret)), LogFolder);
+
+        Assert.Equal(TextResources.Format("Infrastructure_Startup_ResetFailed_WithLogFolder_Format", LogFolder), message);
+        Assert.Contains(LogFolder, message, StringComparison.Ordinal);
+        Assert.DoesNotContain(Secret, message, StringComparison.Ordinal);
+        Assert.DoesNotContain(DatabaseResetFailedException.DefaultMessage, message, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void BuildMessage_UsesResetFailedText_WithoutLogFolder(string? logFolder)
+    {
+        var message = StartupFailureHandler.BuildMessage(new DatabaseResetFailedException(new IOException(Secret)), logFolder);
+
+        Assert.Equal(TextResources.Text("Infrastructure_Startup_ResetFailed"), message);
+        Assert.DoesNotContain(Secret, message, StringComparison.Ordinal);
+        Assert.NotEqual(TextResources.Text("Infrastructure_Startup_Failed"), message);
+    }
+
+    [Fact]
+    public void Handle_ShowsTheResetFailedTextOnceAndExits_ForADatabaseResetFailedException()
+    {
+        var messages = new List<string>();
+        var exitCodes = new List<int>();
+        var handler = new StartupFailureHandler(new RecordingDialog(messages), exitCodes.Add);
+
+        handler.Handle(new DatabaseResetFailedException(new IOException(Secret)), () => null, () => null, () => LogFolder);
+
+        Assert.Equal([TextResources.Format("Infrastructure_Startup_ResetFailed_WithLogFolder_Format", LogFolder)], messages);
+        Assert.Equal([StartupFailureHandler.FailureExitCode], exitCodes);
+    }
+
+    [Fact]
     public void Constructor_KeepsConstantMessages_ThatNameNoPath()
     {
         var backup = new DatabaseBackupFailedException(new IOException(BackupPath));
