@@ -297,8 +297,8 @@ public partial class ClassSubjectBucketsViewModel(
         }
         else
         {
-            // The archived row is read-only and keeps its stored weight, so show that weight rather than unreadable text.
-            if (row.LoadedWeight is not null && !row.TryGetWeight(CultureInfo.CurrentCulture, out _))
+            // The save keeps an archived bucket's stored weight and ignores a typed one, so show the stored weight.
+            if (row.LoadedWeight is not null)
             {
                 row.ResetWeightText(CultureInfo.CurrentCulture);
             }

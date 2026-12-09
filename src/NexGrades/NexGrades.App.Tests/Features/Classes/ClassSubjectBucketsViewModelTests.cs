@@ -147,6 +147,26 @@ public class ClassSubjectBucketsViewModelTests
     });
 
     [Fact]
+    public Task ArchiveBucketCommand_ShowsTheStoredWeight_WhenAnotherWeightWasTyped() => StaTestRunner.RunAsync(async () =>
+    {
+        using var env = new LockTestEnvironment(Now);
+        var seeded = await SeedAsync(env);
+        var viewModel = Create(env, out _);
+        await viewModel.OpenAsync(seeded.SubjectInstanceId);
+        var oral = viewModel.Buckets.Single(b => b.Id == seeded.OralId);
+        var storedWeight = oral.LoadedWeight;
+        oral.WeightText = "30";
+
+        viewModel.ArchiveBucketCommand.Execute(oral);
+
+        var archived = Assert.Single(viewModel.ArchivedBuckets);
+        Assert.NotNull(storedWeight);
+        Assert.True(archived.TryGetWeight(System.Globalization.CultureInfo.CurrentCulture, out var shown));
+        Assert.Equal(storedWeight, shown);
+        Assert.NotEqual(30m, shown);
+    });
+
+    [Fact]
     public Task IssueText_ReportsDuplicateName_WhenTwoActiveRowsShareAName() => StaTestRunner.RunAsync(async () =>
     {
         using var env = new LockTestEnvironment(Now);

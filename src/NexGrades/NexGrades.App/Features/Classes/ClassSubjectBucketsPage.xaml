@@ -127,10 +127,10 @@
                                                Command="{Binding DataContext.ViewModel.ArchiveBucketCommand, RelativeSource={RelativeSource AncestorType=Page}}"
                                                CommandParameter="{Binding}"
                                                Icon="{ui:SymbolIcon Archive24}"
-                                               ToolTip="{loc:Text Subjects_DetailPage_Templates_Archive_Tooltip}"
                                                ToolTipService.ShowOnDisabled="True">
                                         <ui:Button.Style>
                                             <Style BasedOn="{StaticResource {x:Type ui:Button}}" TargetType="ui:Button">
+                                                <Setter Property="ToolTip" Value="{loc:Text Subjects_DetailPage_Templates_Archive_Tooltip}" />
                                                 <Style.Triggers>
                                                     <DataTrigger Binding="{Binding HasGradeRecords}" Value="True">
                                                         <Setter Property="IsEnabled" Value="False" />
