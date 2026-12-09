@@ -57,6 +57,23 @@ of paying for the same mistake again.
   related to PR #255 and PR #260 (environment prefixes and shell state), but the cause here is a missing SDK on PATH,
   so it is a different lesson. The hex-colour and full-test lessons are new.
 
+### 2026-12-09: PR #287 (issue #136) Opt-in Azure Trusted Signing
+
+- **Cost and friction:** no CI fix round. One review round (reviewer, sonnet) found one major and three minors. The
+  major was a wrong JSON key: `CodeSigningAccountName` where the Azure Trusted Signing setting is
+  `TrustedSignAccountName`. The csharp-coder should have verified the key, but no .NET SDK or web access was on the
+  machine to check it. The three minors were in scope and were fixed, and the re-review gave "Ready to merge".
+  Only a PowerShell parse check ran locally, because the .NET SDK is missing there. Role-agent runs: csharp-coder
+  (sonnet) 2, docs-writer (haiku) 2 and reviewer (sonnet) 2. No architect, ui-designer or tester run. No smoke start,
+  because the change touches no App code. Background agents were slow.
+- **Lessons:**
+  - Verify each external configuration key (here the Azure Trusted Signing JSON key) against the tool's documentation
+    or source before the coder writes it. If neither is reachable locally, the brief says the key is unverified and
+    the reviewer checks it.
+  - When the .NET SDK is missing locally, the PR says which checks did not run; CI is then the build check.
+- **Repeat check:** the external-behaviour lesson repeats PR #246 (check the behaviour a brief assumes against the
+  real tool before writing it), so it goes to the lead under the Escalation rule. The local-SDK lesson is new.
+
 ### 2026-11-29: PR #284 (issue #283) Suppress CA1031 with an attribute instead of a pragma
 
 - **Cost and friction:** none blocking. No CI fix round. One review round (reviewer, sonnet) gave "Ready to merge"
