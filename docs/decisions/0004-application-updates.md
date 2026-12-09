@@ -46,7 +46,9 @@ the release notes and `docs/releasing.md`).
   is off, so downgrades are not allowed. Turning beta updates off therefore never installs an older version.
 - Releases are created as drafts with all assets and published afterwards. A failed run leaves a draft, which the next
   run for the same version replaces. Beta releases keep the ten newest; stable releases are never deleted.
-- The app is unsigned. The release notes and `README.md` describe the SmartScreen prompt.
+- The app is unsigned. The release notes and `README.md` describe the SmartScreen prompt. Code signing is opt-in:
+  once the owner has set it up (see `docs/releasing.md`), releases are signed and the notes drop the SmartScreen
+  paragraph. When the ADR was accepted, the app was unsigned.
 
 ### Update behaviour in the app
 
