@@ -81,6 +81,40 @@
                         <ContentControl Content="{loc:Text Classes_ClassPage_Students_Empty}"
                                         Style="{StaticResource Ng.EmptyState}"
                                         Visibility="{Binding ViewModel.HasNoStudents, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                        <!-- Edit panel for one student's joined date; the grids' edit buttons open it. -->
+                        <ui:Card Margin="{StaticResource Ng.Margin.Related}"
+                                 HorizontalAlignment="Left"
+                                 Visibility="{Binding ViewModel.IsEditingJoinedOn, Converter={StaticResource BooleanToVisibilityConverter}}">
+                            <StackPanel>
+                                <ui:TextBlock FontTypography="BodyStrong"
+                                              Margin="{StaticResource Ng.Margin.Tight}"
+                                              Text="{Binding ViewModel.EditingJoinedStudent.FullName}" />
+                                <HeaderedContentControl Header="{loc:Text Classes_ClassPage_Joined_Header}"
+                                                        Margin="{StaticResource Ng.Margin.Related}"
+                                                        Style="{StaticResource Ng.FormField}">
+                                    <DatePicker AutomationProperties.Name="{loc:Text Classes_ClassPage_Joined_Header}"
+                                                DisplayDateStart="{Binding ViewModel.EarliestJoinedOn}"
+                                                DisplayDateEnd="{Binding ViewModel.EditingJoinedStudent.LatestJoinedOn}"
+                                                SelectedDate="{Binding ViewModel.JoinedOnInput, Mode=TwoWay}" />
+                                </HeaderedContentControl>
+                                <ui:TextBlock Margin="{StaticResource Ng.Margin.Related}"
+                                              FontTypography="Caption"
+                                              Appearance="Secondary"
+                                              TextWrapping="Wrap"
+                                              Text="{loc:Text Classes_ClassPage_JoinedOn_Hint}" />
+                                <WrapPanel>
+                                    <ui:Button Margin="{StaticResource Ng.Margin.ActionItem}"
+                                               Appearance="Primary"
+                                               Content="{loc:Text Classes_ClassPage_JoinedOn_Save}"
+                                               Icon="{ui:SymbolIcon Save24}"
+                                               Command="{Binding ViewModel.SaveJoinedOnCommand}" />
+                                    <ui:Button Margin="{StaticResource Ng.Margin.ActionItem}"
+                                               Content="{loc:Text Classes_ClassPage_JoinedOn_Cancel}"
+                                               Icon="{ui:SymbolIcon Dismiss24}"
+                                               Command="{Binding ViewModel.CancelEditJoinedOnCommand}" />
+                                </WrapPanel>
+                            </StackPanel>
+                        </ui:Card>
                         <ui:DataGrid ItemsSource="{Binding ViewModel.ActiveStudents}"
                                      Style="{StaticResource Ng.DataGrid}"
                                      HorizontalAlignment="Left"
@@ -89,6 +123,18 @@
                             <ui:DataGrid.Columns>
                                 <DataGridTextColumn Header="{loc:Text Classes_Grid_Name_Header}" Width="260" Binding="{Binding FullName}" ElementStyle="{StaticResource Ng.DataGridText}" />
                                 <DataGridTextColumn Header="{loc:Text Classes_ClassPage_Joined_Header}" Width="160" Binding="{Binding Period}" ElementStyle="{StaticResource Ng.DataGridText}" />
+                                <DataGridTemplateColumn Width="Auto" IsReadOnly="True">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <ui:Button Appearance="Transparent"
+                                                       Icon="{ui:SymbolIcon Edit24}"
+                                                       ToolTip="{loc:Text Classes_ClassPage_JoinedOn_Edit_Tooltip}"
+                                                       AutomationProperties.Name="{loc:Text Classes_ClassPage_JoinedOn_Edit_A11y}"
+                                                       Command="{Binding DataContext.ViewModel.BeginEditJoinedOnCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                                       CommandParameter="{Binding}" />
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
                             </ui:DataGrid.Columns>
                         </ui:DataGrid>
                         <StackPanel Visibility="{Binding ViewModel.HasLeftStudents, Converter={StaticResource BooleanToVisibilityConverter}}">
@@ -103,6 +149,18 @@
                                 <ui:DataGrid.Columns>
                                     <DataGridTextColumn Header="{loc:Text Classes_Grid_Name_Header}" Width="260" Binding="{Binding FullName}" ElementStyle="{StaticResource Ng.DataGridText}" />
                                     <DataGridTextColumn Header="{loc:Text Classes_ClassPage_Enrolled_Header}" Width="220" Binding="{Binding Period}" ElementStyle="{StaticResource Ng.DataGridText}" />
+                                    <DataGridTemplateColumn Width="Auto" IsReadOnly="True">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <ui:Button Appearance="Transparent"
+                                                           Icon="{ui:SymbolIcon Edit24}"
+                                                           ToolTip="{loc:Text Classes_ClassPage_JoinedOn_Edit_Tooltip}"
+                                                           AutomationProperties.Name="{loc:Text Classes_ClassPage_JoinedOn_Edit_A11y}"
+                                                           Command="{Binding DataContext.ViewModel.BeginEditJoinedOnCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                                           CommandParameter="{Binding}" />
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
                                 </ui:DataGrid.Columns>
                             </ui:DataGrid>
                         </StackPanel>

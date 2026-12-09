@@ -135,6 +135,8 @@ GradeBucket, Assessment, Grade, FinalGrade, SubjectParticipation, Note, Teacher,
 
 - A student has at most one enrollment per school year; this is enforced in the Domain (`EnrollmentInvariants`),
   not the schema.
+- A joined date changes only through `EnrollmentService.UpdateJoinedOnAsync`: within the school year, before the
+  student's `LeftOn` when set, and stored date-only.
 
 **Subjects and buckets** ([page](docs/domain/subjects-buckets-and-participation.md)):
 

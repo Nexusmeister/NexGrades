@@ -20,7 +20,7 @@ public class ClassViewModelValidationTests
     private sealed class OpenableClassViewModel(LockTestEnvironment env) : ClassViewModel(
         null!, env.Snackbar, env.Factory, null!, null!, null!, null!, null!,
         new YearLockViewModelFactory(env.Monitor, new FakeUnlockDialog(), env.Snackbar, env.Clock, NullLogger<YearLockViewModel>.Instance),
-        new SubjectAssignmentService(env.Factory, env.Clock), null!, NullLogger<ClassViewModel>.Instance)
+        new SubjectAssignmentService(env.Factory, env.Clock), null!, new EnrollmentService(env.Factory), NullLogger<ClassViewModel>.Instance)
     {
         public Task OpenAsync(int classInstanceId) => OnNavigatedToAsync((object?)classInstanceId);
 
@@ -32,7 +32,7 @@ public class ClassViewModelValidationTests
     private static ClassViewModel Create(LockTestEnvironment env) => new(
         null!, env.Snackbar, null!, null!, null!, null!, null!, null!,
         new YearLockViewModelFactory(env.Monitor, new FakeUnlockDialog(), env.Snackbar, env.Clock, NullLogger<YearLockViewModel>.Instance),
-        null!, null!, NullLogger<ClassViewModel>.Instance);
+        null!, null!, new EnrollmentService(env.Factory), NullLogger<ClassViewModel>.Instance);
 
     private static async Task<int> SeedClassAsync(LockTestEnvironment env, string name)
     {

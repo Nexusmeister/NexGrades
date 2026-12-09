@@ -65,6 +65,31 @@ of paying for the same mistake again.
   PR #278 (stale doc sentences after a change), so it goes to the lead under the Escalation rule. The
   single-instance review finding and the shared log message are new.
 
+### 2026-12-09: PR #290 (issue #188) Let the user edit a student's joined date
+
+- **Cost and friction:** the first run was blocked, because the dev machine had only the .NET SDK 10 and
+  `global.json` pins the 11.0 band. The lead installed 11.0.101, and the run resumed. Role-agent runs: csharp-coder
+  (sonnet) 3, ui-designer (sonnet) 1, tester (sonnet) 1, docs-writer (haiku) 2 including this entry, and reviewer
+  (sonnet) 2. One review round gave no blockers or majors and two in-scope minors, both fixed in one fix round: a
+  reload catch filter that did not follow the existing reload pattern, and a dirty check that compared a date-only
+  value as a `DateTime`. Both are things the coder should have caught from the existing `ReloadSubjectsAsync`
+  pattern. The tester's mutation checks on App production files were denied by the permission system, and they were
+  not worked around. The docs-writer had no shell, so it left a few lines over 120 characters, which no check
+  enforces. No CI fix round; CI was still pending when this entry was written.
+- **Lessons:**
+  - Check the local SDK against `global.json` before the first run; a mismatch blocks every role.
+  - Brief csharp-coder to copy the catch and the reload pattern of the existing view-model loads, and to compare
+    date-only values as dates.
+  - When a permission denial blocks a mutation check, report it to the lead; do not work around it.
+  - Give docs-writer the 120-character limit, and have the lead or orchestrator check changed line lengths, because
+    docs-writer has no shell.
+- **Repeat check:** the reload-pattern lesson repeats PR #207 (copy the existing catch pattern for view-model loads)
+  and PR #212 (every async load needs a catch-and-log), so it goes to the lead under the Escalation rule. The
+  line-limit lesson repeats PR #229, PR #246 and PR #250 (docs-writer and the wrap width), and the no-shell lesson
+  repeats PR #266 and PR #281 (docs-writer cannot run Bash), so both go to the lead under the Escalation rule. The
+  SDK check and the date-compare lesson are new. The denied-check lesson is related to PR #219 and PR #262
+  (permission denials), but it is a different lesson.
+
 ### 2026-12-09: PR #289 (issue #189) Scoped ui:Button template override for PressedForeground binding errors
 
 - **Cost and friction:** the first attempt stopped because the .NET 11 SDK was not on PATH (a per-user install needs

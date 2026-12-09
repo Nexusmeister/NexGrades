@@ -30,6 +30,25 @@ database cannot express it as a unique constraint without a denormalized `School
 Domain, inside a transaction that resolves the class instance to its school year and checks every enrollment
 of the student in that year. `EnrollmentService`, `StudentService` and the rollover all go through it.
 
+## Changing the joined date
+
+`EnrollmentService.UpdateJoinedOnAsync` sets `JoinedOn` of the enrollment that links a student to a class instance.
+The date is taken without its time of day, so `JoinedOn` is stored date-only. It must lie within the class's school
+year, inclusive. For a student who has left, it must also be before `LeftOn`: the enrollment is no longer active from
+that day on, so an equal date would leave it with no active day. Grades and assessments are not checked against the
+new date.
+
+The write goes through the closed-year lock like any other. A closed year that is not unlocked throws
+`ClosedYearException`. In an unlocked closed year, the interceptor writes an `AuditEntry` that carries the year's
+unlock reason. The student and the class do not change, so the one-enrollment-per-year rule is not affected.
+
+On an existing class, the roster on `ClassPage` has an edit button on each row, for active and left students. The
+button opens a panel with a date picker. The picker is limited to the school year and, for a left student, to the day
+before `LeftOn`, but the Domain check is the authority. Save calls `UpdateJoinedOnAsync`, reports the outcome and
+reads the roster again. A rejected date, or a closed year, keeps the panel open with the typed date. The edit buttons
+are enabled only while the year is writable. Leaving the page, or its Cancel button, asks first when the date differs
+from the stored one, as it does for the class name.
+
 ## Rules
 
 See [Rules by area](../../AGENTS.md#rules-by-area) in `AGENTS.md`.
@@ -43,6 +62,8 @@ See [Rules by area](../../AGENTS.md#rules-by-area) in `AGENTS.md`.
 - `NexGrades.Domain/Services/EnrollmentService.cs`
 - `NexGrades.Domain/Services/EnrollmentInvariants.cs`
 - `NexGrades.Domain/Services/EnrollmentActivity.cs`
+- `NexGrades.Domain/Services/SchoolYearDateRule.cs` (the school-year date check of `UpdateJoinedOnAsync`)
+- `NexGrades.App/Features/Classes/ClassViewModel.cs` and `ClassPage.xaml` (the joined date edit)
 
 ## Related
 
