@@ -17,8 +17,15 @@
   No delta packages are built: every release carries exactly one full package. vpk's assets.<channel>.json is moved
   out of the upload folder, because it lists the original Setup and Portable names and is not part of the feed.
 
-  Writes `version` and `assets_dir` (the upload folder; upload every file in it) to $env:GITHUB_OUTPUT when it runs
-  on GitHub Actions.
+  Code signing is opt-in and uses Azure Trusted Signing through vpk (--azureTrustedSignFile). It is enabled when ALL of
+  these environment variables are non-empty: NEXGRADES_SIGNING_ENDPOINT, NEXGRADES_SIGNING_ACCOUNT,
+  NEXGRADES_SIGNING_PROFILE (the Trusted Signing endpoint, account and certificate profile) and AZURE_TENANT_ID,
+  AZURE_CLIENT_ID, AZURE_CLIENT_SECRET (the service principal vpk authenticates with). If none is set the release is
+  unsigned; if only some are set the script fails and names the missing variables (never their values). The metadata
+  file handed to vpk is written outside the upload folder and deleted afterwards.
+
+  Writes `version`, `assets_dir` (the upload folder; upload every file in it) and `signed` (true or false) to
+  $env:GITHUB_OUTPUT when it runs on GitHub Actions.
 
 .PARAMETER OutputDirectory
   Scratch directory for the publish output and the upload folder. Created, and emptied if it already exists.
@@ -87,6 +94,30 @@ if (-not (Test-Path $toolManifest)) { throw "The dotnet tool manifest $toolManif
 $vpkVersion = (Get-Content $toolManifest -Raw | ConvertFrom-Json).tools.vpk.version
 if ($vpkVersion -ne $velopackVersion[0]) { throw "The vpk tool version '$vpkVersion' differs from the Velopack package version '$($velopackVersion[0])'." }
 
+# Code signing is opt-in: all six variables set means sign, none means an unsigned release, anything in between is a
+# configuration mistake that must not silently ship an unsigned release. Only variable names are ever reported.
+$signingVariables = @('NEXGRADES_SIGNING_ENDPOINT', 'NEXGRADES_SIGNING_ACCOUNT', 'NEXGRADES_SIGNING_PROFILE',
+    'AZURE_TENANT_ID', 'AZURE_CLIENT_ID', 'AZURE_CLIENT_SECRET')
+$missingSigning = @($signingVariables | Where-Object { -not [Environment]::GetEnvironmentVariable($_) })
+if ($missingSigning.Count -ne 0 -and $missingSigning.Count -ne $signingVariables.Count)
+{
+    throw "Code signing is partly configured. Missing or empty: $($missingSigning -join ', ')."
+}
+$signed = $missingSigning.Count -eq 0
+$signingMetadata = $null
+if ($signed)
+{
+    # The metadata file lives outside the upload folder (which is $OutputDirectory\release) and is deleted afterwards.
+    $tempRoot = if ($env:RUNNER_TEMP) { $env:RUNNER_TEMP } else { [System.IO.Path]::GetTempPath() }
+    $signingMetadata = Join-Path $tempRoot "nexgrades-signing-$([guid]::NewGuid().ToString('N')).json"
+    if ($signingMetadata.StartsWith($releaseDir, [System.StringComparison]::OrdinalIgnoreCase)) { throw 'The signing metadata file must not be inside the upload folder.' }
+    Write-Host 'Code signing: Azure Trusted Signing is configured, the release is signed'
+}
+else
+{
+    Write-Host 'Code signing: not configured, release is unsigned'
+}
+
 Push-Location $repoRoot
 try
 {
@@ -96,14 +127,26 @@ try
 
     # A fresh output folder holds no earlier release, so vpk has nothing to build a delta from; --delta None makes
     # that explicit.
-    dotnet vpk --skip-updates --legacyConsole pack --packId $packId --packVersion $version --packDir $publishDir `
-        --mainExe NexGrades.App.exe --packTitle NexGrades --channel $Channel --runtime win-x64 --delta None `
-        --outputDir $releaseDir | Out-Host
+    $vpkArgs = @('--skip-updates', '--legacyConsole', 'pack', '--packId', $packId, '--packVersion', $version, '--packDir', $publishDir,
+        '--mainExe', 'NexGrades.App.exe', '--packTitle', 'NexGrades', '--channel', $Channel, '--runtime', 'win-x64', '--delta', 'None',
+        '--outputDir', $releaseDir)
+    if ($signed)
+    {
+        # vpk reads the AZURE_TENANT_ID, AZURE_CLIENT_ID and AZURE_CLIENT_SECRET environment variables itself.
+        [ordered]@{
+            Endpoint               = $env:NEXGRADES_SIGNING_ENDPOINT
+            TrustedSignAccountName = $env:NEXGRADES_SIGNING_ACCOUNT
+            CertificateProfileName = $env:NEXGRADES_SIGNING_PROFILE
+        } | ConvertTo-Json | Set-Content -LiteralPath $signingMetadata -Encoding utf8
+        $vpkArgs += @('--azureTrustedSignFile', $signingMetadata)
+    }
+    dotnet vpk @vpkArgs | Out-Host
     Assert-Success 'vpk pack'
 }
 finally
 {
     Pop-Location
+    if ($signingMetadata -and (Test-Path -LiteralPath $signingMetadata)) { Remove-Item -LiteralPath $signingMetadata -Force }
 }
 
 # vpk names Setup and Portable after the pack id and channel only; give them the version, like the feed package.
@@ -144,4 +187,5 @@ if ($env:GITHUB_OUTPUT)
 {
     "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
     "assets_dir=$releaseDir" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+    "signed=$($signed.ToString().ToLowerInvariant())" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
 }

@@ -1,7 +1,8 @@
 # Releasing
 
 Versions come from git tags, and the CI pipeline (`.github/workflows/ci.yml`) publishes releases to
-GitHub Releases. Nothing is signed, and the pipeline needs no secrets beyond the built-in
+GitHub Releases. Releases are unsigned until the owner sets up code signing (see
+[Code signing (opt-in)](#code-signing-opt-in)). Until then the pipeline needs no secrets beyond the built-in
 `GITHUB_TOKEN`.
 
 ## How versions are computed
@@ -93,8 +94,9 @@ for win-x64 (no .NET install needed; `appsettings.Development.json` is left out)
 Each release carries exactly one full package. No delta packages are built, so every update downloads the whole app,
 and deleting an old beta removes nothing that a later update needs.
 
-The release notes are generated from the merged pull requests and start with the install note, which is the
-`SMARTSCREEN_NOTE` text in `ci.yml`.
+The release notes are generated from the merged pull requests. They start with the install note (`INSTALL_NOTE` in
+`ci.yml`). An unsigned release adds the SmartScreen paragraph (`SMARTSCREEN_NOTE`) after it; see
+[SmartScreen](#smartscreen).
 
 The Velopack pack id is `NexGrades.App` (`NexGradesPackId` in `NexGrades.App.csproj`). Installs go to
 `%LOCALAPPDATA%\NexGrades.App`, and uninstalling deletes that folder and keeps the data in `%LOCALAPPDATA%\NexGrades`.
@@ -150,8 +152,79 @@ affected.
 
 ## SmartScreen
 
-The app is unsigned, so Windows SmartScreen may warn when the installer or the app starts for the first time. Choose
-**More info**, then **Run anyway**.
+When a release is not code-signed, Windows SmartScreen may warn when the installer or the app starts for the first
+time. Choose **More info**, then **Run anyway**.
+
+The SmartScreen paragraph is in the release notes only while signing is not configured. The create steps in `ci.yml`
+append `SMARTSCREEN_NOTE` when the `signed` output of `New-ReleaseAsset.ps1` is not `true`. Once signing runs (see
+[Code signing (opt-in)](#code-signing-opt-in)), the workflow drops the paragraph automatically; nothing else needs to
+change.
+
+## Code signing (opt-in)
+
+Releases can be signed with Azure Trusted Signing through `vpk`. Signing is off until the owner sets up the account
+below. `New-ReleaseAsset.ps1` decides for each release:
+
+| Configuration | Result |
+|---|---|
+| All six names below are set | The release is signed, and the release notes have no SmartScreen paragraph. |
+| None of them is set | The release is unsigned, and the release notes carry the SmartScreen paragraph. |
+| Some are set | The release job fails before anything is published. The log names the missing names, not their values. |
+
+Pull request dry runs never sign. The `Package (dry run)` step in `ci.yml` passes none of the signing names. Signing
+happens only in the beta job (push to `dev`) and the stable job (push to `main`), and only in those jobs' packing step.
+Locally, the script signs only when all six names are set in the shell, so leave them unset for a local pack.
+
+Secrets are never echoed. The workflow hands them to the packing step as environment variables. The script logs only
+variable names, and the signing metadata file it gives to `vpk` is written outside the upload folder and deleted
+afterwards.
+
+### Owner setup checklist
+
+1. **Azure subscription.** Use one in which you can assign roles.
+2. **Trusted Signing account and identity validation.** Create a Trusted Signing account in the Azure portal (Microsoft
+   has renamed the service in some places, so look for the current name). Then start identity validation for public
+   trust. It takes time, often days to weeks, and it has eligibility rules that your identity has to meet. Check
+   Microsoft's current requirements before you start, because an identity that is not eligible cannot be validated.
+3. **Certificate profile.** After the identity is validated, create a public trust certificate profile on the account.
+   Note its name.
+4. **App registration and service principal.** In Microsoft Entra ID, register an application and create a client
+   secret. Note the secret's expiry date. Assign the role `Trusted Signing Certificate Profile Signer` on the Trusted
+   Signing account to this service principal. Note the directory (tenant) ID and the application (client) ID.
+5. **GitHub repository secrets** (Settings > Secrets and variables > Actions > Secrets):
+   - `AZURE_TENANT_ID`: the directory (tenant) ID.
+   - `AZURE_CLIENT_ID`: the application (client) ID.
+   - `AZURE_CLIENT_SECRET`: the client secret value.
+6. **GitHub repository variables** (the same page, Variables tab):
+   - `NEXGRADES_SIGNING_ENDPOINT`: the regional endpoint of the account, for example
+     `https://weu.codesigning.azure.net`.
+   - `NEXGRADES_SIGNING_ACCOUNT`: the name of the Trusted Signing account.
+   - `NEXGRADES_SIGNING_PROFILE`: the name of the certificate profile.
+7. **Renew the client secret before it expires.** When the secret is expired, sign-in fails and the release job fails.
+   It does not fall back to an unsigned release.
+
+### Verify a signed release
+
+After the first push to `dev` or `main` that passes CI with all six names set:
+
+- In PowerShell, run `Get-AuthenticodeSignature` on the downloaded `NexGrades-<version>-win-x64-Setup.exe`. The status
+  should be `Valid`, and the signer should be your certificate subject. Check the app executable inside the portable
+  zip the same way.
+- Open the release on GitHub and check that its notes do not contain the paragraph that starts with "NexGrades is not
+  code-signed yet".
+- The log of the `Publish and pack` step says that the release is signed.
+
+**Not yet confirmed:** the `vpk` option (`--azureTrustedSignFile`) and the JSON keys the script writes (`Endpoint`,
+`TrustedSignAccountName`, `CertificateProfileName`) have not yet run against a real signing account. Confirm them on
+the first signed run. If `vpk` rejects them, the pack step fails and nothing is published.
+
+### Alternative: a classic certificate
+
+A code-signing certificate file (PFX) could be used instead. `vpk` takes `--signParams` for signtool, and the
+certificate and its password would be stored as secrets. This is not wired up. It would need a change to
+`New-ReleaseAsset.ps1`, and a decision on how the certificate reaches the runner. Public-trust code-signing keys have
+had to be hardware-protected since 2023, so a PFX file is usually not an option for a public certificate. That is why
+Trusted Signing is the path here.
 
 ## Dependency updates
 
