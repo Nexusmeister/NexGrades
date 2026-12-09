@@ -264,7 +264,7 @@ public sealed partial class OnboardingViewModel(
                 ? TextResources.Text("Onboarding_SchoolYear_Missing")
                 : TextResources.Format("Onboarding_SchoolYear_Range_Format", year.Label, year.StartDate, year.EndDate);
         }
-        catch (Exception ex) when (IsExpectedFailure(ex))
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
             LogLoadFailed(ex);
             if (version == _loadVersion)
@@ -443,7 +443,7 @@ public sealed partial class OnboardingViewModel(
         try
         {
             var student = await studentService.CreateStudentAsync(StudentFirstName, StudentLastName, classInstanceId);
-            CreatedStudentName = $"{student.FirstName} {student.LastName}";
+            CreatedStudentName = TextResources.Format("Onboarding_Done_StudentName_Format", student.FirstName, student.LastName);
             StudentFirstName = string.Empty;
             StudentLastName = string.Empty;
             await EnterDoneAsync();

@@ -47,6 +47,7 @@
   <data name="Onboarding_Done_Message" xml:space="preserve"><value>This is what you have set up. You can add more on the classes, subjects and students pages.</value></data>
   <data name="Onboarding_Done_Class_Format" xml:space="preserve"><value>Class: {0}</value><comment>{0} is the name of the class that was created.</comment></data>
   <data name="Onboarding_Done_Subject_Format" xml:space="preserve"><value>Subject: {0}</value><comment>{0} is the name of the subject that was created.</comment></data>
+  <data name="Onboarding_Done_StudentName_Format" xml:space="preserve"><value>{0} {1}</value><comment>{0} is the first name, {1} is the last name of the student that was added.</comment></data>
   <data name="Onboarding_Done_Student_Format" xml:space="preserve"><value>Student: {0}</value><comment>{0} is the full name of the student that was added.</comment></data>
   <data name="Onboarding_Done_OpenClass" xml:space="preserve"><value>Open class</value></data>
   <data name="Onboarding_Done_OpenGradeSheet" xml:space="preserve"><value>Open grade sheet</value></data>

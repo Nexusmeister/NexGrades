@@ -47,6 +47,7 @@
   <data name="Onboarding_Done_Message" xml:space="preserve"><value>Das haben Sie eingerichtet. Weitere Einträge können Sie auf den Seiten „Klassen“, „Fächer“ und „Schülerinnen und Schüler“ hinzufügen.</value></data>
   <data name="Onboarding_Done_Class_Format" xml:space="preserve"><value>Klasse: {0}</value></data>
   <data name="Onboarding_Done_Subject_Format" xml:space="preserve"><value>Fach: {0}</value></data>
+  <data name="Onboarding_Done_StudentName_Format" xml:space="preserve"><value>{0} {1}</value></data>
   <data name="Onboarding_Done_Student_Format" xml:space="preserve"><value>Schülerin / Schüler: {0}</value></data>
   <data name="Onboarding_Done_OpenClass" xml:space="preserve"><value>Klasse öffnen</value></data>
   <data name="Onboarding_Done_OpenGradeSheet" xml:space="preserve"><value>Notenübersicht öffnen</value></data>

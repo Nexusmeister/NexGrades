@@ -5,6 +5,7 @@ using NexGrades.App.Core;
 using NexGrades.App.Features.Classes;
 using NexGrades.App.Features.Grades;
 using NexGrades.App.Features.Onboarding;
+using NexGrades.App.Localization;
 using NexGrades.App.Tests.Core;
 using NexGrades.App.Tests.TestSupport;
 using NexGrades.Data;
@@ -17,11 +18,20 @@ namespace NexGrades.App.Tests.Features.Onboarding;
 [Collection(NavigationParametersState.Name)]
 public sealed class OnboardingViewModelTests
 {
+    /// <summary>Fails with a type the view model does not list as an expected failure.</summary>
+    private sealed class ThrowingContextFactory : IDbContextFactory<AppDbContext>
+    {
+        public AppDbContext CreateDbContext() => throw new NotSupportedException();
+
+        public Task<AppDbContext> CreateDbContextAsync(CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
+    }
+
     private sealed class Harness : IDisposable
     {
         private readonly FlakyContextFactory _assignFactory;
 
-        public Harness(ContentDialogResult dialogAnswer = ContentDialogResult.None)
+        public Harness(ContentDialogResult dialogAnswer = ContentDialogResult.None, IDbContextFactory<AppDbContext>? yearReadFactory = null)
         {
             Env = new LockTestEnvironment(new DateTime(2025, 10, 1));
             Store = new FakeUserSettingsStore();
@@ -34,7 +44,7 @@ public sealed class OnboardingViewModelTests
             var coordinator = new OnboardingCoordinator(
                 Store, new OnboardingService(Env.Factory), Navigator, NullLogger<OnboardingCoordinator>.Instance);
             ViewModel = new OnboardingViewModel(
-                new SchoolYearService(Env.Factory, Env.Clock, NullLogger<SchoolYearService>.Instance),
+                new SchoolYearService(yearReadFactory ?? Env.Factory, Env.Clock, NullLogger<SchoolYearService>.Instance),
                 new ClassService(Env.Factory),
                 new SubjectService(Env.Factory, Env.Clock),
                 new SubjectAssignmentService(_assignFactory, Env.Clock),
@@ -438,6 +448,18 @@ public sealed class OnboardingViewModelTests
 
         Assert.False(h.ViewModel.HasActiveYear);
         Assert.False(h.ViewModel.ContinueCommand.CanExecute(null));
+        Assert.False(h.ViewModel.IsBusy);
+    });
+
+    [Fact]
+    public Task OnNavigatedToAsync_ShowsNoActiveYear_WhenTheReadFailsUnexpectedlyAsync() => StaTestRunner.RunAsync(async () =>
+    {
+        using var h = new Harness(yearReadFactory: new ThrowingContextFactory());
+
+        await h.ViewModel.OnNavigatedToAsync();
+
+        Assert.False(h.ViewModel.HasActiveYear);
+        Assert.Equal(TextResources.Text("Onboarding_SchoolYear_Missing"), h.ViewModel.ActiveYearText);
         Assert.False(h.ViewModel.IsBusy);
     });
 

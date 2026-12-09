@@ -29,6 +29,9 @@ grade sheet. It adds no business rule: every write goes through `ClassService`, 
 - Leaving before Done (close button, sidebar, back) records `Dismissed`, unless the state is already `Completed`.
   Typed, unsaved input asks first, like the form pages ([Navigation and leave guards](navigation-and-leave-guards.md)).
   Reaching Done records `Completed`; a failed save is reported on a snackbar.
+- Closing the main window while the onboarding is open does not record `Dismissed`; the state stays `NotStarted`, so
+  the onboarding is offered again at the next start while the grade book is still empty (once anything is created, it
+  is no longer offered).
 - The subject gets the default bucket template. If it is created but the assignment to the class fails, the step keeps
   its input locked and "Create" retries only the assignment, so no second subject is made.
 - Without a class (step skipped) the subject is created unassigned, and on the student step "Create" stays disabled,
