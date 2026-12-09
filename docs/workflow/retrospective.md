@@ -37,6 +37,21 @@ of paying for the same mistake again.
 
 ## Entries
 
+### 2026-12-09: PR #295 (issue #294) Mention Reset database in README and tidy the retrospective
+
+- **Cost and friction:** merge-ready, with one review round (reviewer, haiku) that gave "Ready to merge" at c66af4f,
+  with no blocker and no major. The CI checks on the reviewed commit were still running when this entry was drafted.
+  The one minor was out of scope: the "Nothing is ever deleted" invariant in `AGENTS.md` does not mention the reset
+  exception, so it is filed as issue #296. The docs-writer had no shell tool, so it could not run `git diff --stat`,
+  and the orchestrator ran it instead. Three role-agent runs: docs-writer (haiku) twice and reviewer (haiku) once.
+  No CI fix round and no denied actions.
+- **Lessons:**
+  - Give docs-writer a shell tool, or have the orchestrator run `git diff` for it before the handback.
+  - When a docs change touches an invariant, check the invariant's exceptions in `AGENTS.md` in the same change.
+- **Repeat check:** the no-shell lesson repeats PR #266 and PR #281 (docs-writer cannot run Bash) and PR #290 (no
+  shell for docs-writer), so it goes to the lead under the Escalation rule. The invariant lesson is close to PR #272
+  and PR #278 (stale doc sentences after a change), so the lead should weigh it under the same rule.
+
 ### 2026-12-09: PR #293 (issue #268) Class grade bucket editing
 
 - **Cost and friction:** about 12 role-agent runs: architect (opus) 1, csharp-coder (sonnet) 3, ui-designer
