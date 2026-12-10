@@ -514,13 +514,13 @@
 
                                 <!-- Notes list -->
                                 <ui:ListView Grid.Row="3"
-                                          AutomationProperties.Name="{loc:Text Students_StudentPage_Notes_Tab}"
-                                          ItemsSource="{Binding ViewModel.Notes}"
-                                          ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                                          VirtualizingPanel.IsVirtualizing="True"
-                                          VirtualizingPanel.VirtualizationMode="Recycling"
-                                          ScrollViewer.CanContentScroll="True"
-                                          HorizontalContentAlignment="Stretch">
+                                             AutomationProperties.Name="{loc:Text Students_StudentPage_Notes_Tab}"
+                                             ItemsSource="{Binding ViewModel.Notes}"
+                                             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                             VirtualizingPanel.IsVirtualizing="True"
+                                             VirtualizingPanel.VirtualizationMode="Recycling"
+                                             ScrollViewer.CanContentScroll="True"
+                                             HorizontalContentAlignment="Stretch">
                                     <ui:ListView.ItemTemplate>
                                         <DataTemplate DataType="{x:Type students:NoteRow}">
                                             <Grid Margin="0,4">
