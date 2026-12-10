@@ -37,6 +37,27 @@ of paying for the same mistake again.
 
 ## Entries
 
+### 2026-12-10: PR #323 (issue #303) Make startup order, Velopack hook and backup integrity check testable
+
+- **Cost and friction:** the work was interrupted twice by the account usage limit. The architect run and then a
+  tester run were cut off and resumed, with no work lost. The tester's first run created all tests before it was
+  cut off, so a second tester run only verified and mutation-checked them. csharp-coder left two `LoggerMessage`
+  methods in `App.xaml.cs` unused after an extraction. docs-writer found them, not the coder, and a follow-up agent
+  run fixed them. Merging `origin/dev` conflicted once in `docs/workflow/test-audit.md` (F1 closed by PR #302, F2
+  and F3 closed here), and the conflict was resolved by hand. Review was opus, one round, with no blockers or majors
+  and four minors left as no action: the column placement of a test-audit table, the real `HostStartupSteps` tested
+  only on a host-creation failure, a culture test without a real yield, and the doc comment of an optional
+  constructor parameter. About 11 role-agent runs: architect (opus), reviewer (opus), csharp-coder and tester
+  (sonnet), and docs-writer and the small coder fixes (haiku).
+- **Lessons:**
+  - Tell csharp-coder to remove members that an extraction leaves unused.
+  - After a rate-limit cut-off, check the worktree before re-running a role.
+  - Keep fixes to `docs/workflow/test-audit.md` rows in the same docs run as the code that closes them.
+- **Repeat check:** the usage-limit cut-off repeats PR #219, #272, #278, #281, #291, #293, #316 and #320, so the lead
+  decides under the Escalation rule. The check-before-re-run lesson is close to PR #281 and PR #291 (commit the
+  worktree before a long wait, so a cut-off loses nothing), so the lead should weigh it under the same rule. The
+  unused-member lesson and the test-audit row lesson are new.
+
 ### 2026-12-10: PR #320 (issue #315) School year page: closed-on date no longer clipped by the lock icon
 
 - **Cost and friction:** the first ui-designer run was cut off by a usage limit after one XAML edit, and it was
