@@ -1,7 +1,8 @@
 # Startup, logging and data paths
 
 This page covers where the database and the log files live, what the App does at startup, what happens when
-startup fails, and how telemetry and privacy fit in.
+startup fails, and how telemetry and privacy fit in. `StartupSequence` runs the startup steps in a fixed order, and
+`HostStartupSteps` does the work of each step on the application host.
 
 ## Database location
 
@@ -19,31 +20,45 @@ startup fails, and how telemetry and privacy fit in.
 
 ## Startup sequence
 
-`App.xaml.cs` (`OnStartup`) runs every step inside one `try`:
+`Program.Main` runs first (see the end of this section). Then `App.OnStartup` in `App.xaml.cs` creates a
+`StartupSequence` with a `HostStartupSteps` and awaits its `RunAsync`. The steps run in this order. One `try` covers
+all of them, including creating the host, so a failure at any point is reported once, through
+`HostStartupSteps.ReportFailure`.
 
-1. Create the host. File logging and the crash handlers come first (`AddAppLogging`), then the OpenTelemetry
-   providers (`AddServiceDefaults`), then the services (`AddShell`, `AddDomain`, `AddFeatures`) and the database
-   registration (`AddDatabase`).
-2. Write the startup lines to the log, then create the telemetry listeners. A failure to set telemetry up is
-   logged and the App runs without it; it is not a startup failure.
-3. Set the language. `AppLanguageService.InitializeAsync` reads the saved language and `UiCultureApplier.Apply` makes
-   its cultures the process cultures. Neither throws, and both run before anything formats a date or reads a text.
-   See [UI text and localization](ui-text-and-localization.md#startup-order).
-4. Relocate a legacy database, when there is no database override.
-5. Apply a pending database reset. `StartupDatabaseMigrator` calls
-   `DatabaseResetService.ApplyPendingResetWithReasonAsync` first, before any connection opens the file. If a reset is
-   scheduled, the database is removed and the next step creates an empty one. A reset is abandoned, and the start goes
-   on with the data kept, when the file is still in use before it is moved, or when a database file already exists next
-   to a leftover renamed file. The outcome is recorded in `StartupResetOutcome`. The user is told about an abandoned
-   reset once the window opens (see below). Only a file that cannot be deleted after the rename fails the start. See
+1. Create the host (`CreateHost`). File logging and the crash handlers come first (`AddAppLogging`), then the
+   OpenTelemetry providers (`AddServiceDefaults`), then the services (`AddShell`, `AddDomain`, `AddFeatures`) and the
+   database registration (`AddDatabase`).
+2. Initialize diagnostics (`InitializeDiagnostics`). Write the startup lines to the log, create the telemetry
+   listeners (`InitializeTelemetry`) and start the `App.Startup` activity. A failure to set telemetry up is logged and
+   the App runs without it; it is not a startup failure. This step is synchronous, so the activity stays the current
+   one for the steps after it.
+3. Initialize the language (`InitializeLanguageAsync`). `AppLanguageService.InitializeAsync` reads the saved language
+   and resolves the cultures. It never throws.
+4. Apply the language (`ApplyLanguage`). `UiCultureApplier.Apply` makes those cultures the process cultures, and the
+   step logs when the WPF language default could not be overridden. Both language steps run before anything formats a
+   date or reads a text. The apply step is synchronous on purpose: `CultureInfo.Current*` is async-local, so a change
+   made inside an async method is reverted when that method returns. See
+   [UI text and localization](ui-text-and-localization.md#startup-order).
+5. Relocate a legacy database (`RelocateLegacyDatabase`), when there is no database override.
+6. Migrate the database (`MigrateDatabaseAsync`) through `StartupDatabaseMigrator`, which first applies a pending
+   database reset, before any connection opens the file. If a reset is scheduled, the database is removed and the
+   migration then creates an empty one. A reset is abandoned, and the start goes on with the data kept, when the file
+   is still in use before it is moved, or when a database file already exists next to a leftover renamed file. The
+   outcome is recorded in `StartupResetOutcome`. The user is told about an abandoned reset once the window opens (see
+   below). Only a file that cannot be deleted after the rename fails the start. See
    [Reset database](updates-backups-and-settings.md#reset-database). After an applied reset,
-   `StartupDatabaseMigrator` sets `OnboardingState` back to `NotStarted`, so the
-   [first-start onboarding](onboarding.md) can be offered again. A failure to write the state does not stop the start.
-6. Apply pending migrations. `StartupDatabaseMigrator` calls `DatabaseMigrationService`, and takes the backup
-   first when one is needed (see [Updates, backups and settings](updates-backups-and-settings.md)).
-7. Call `SchoolYearService.EnsureActiveYearAsync`, which bootstraps an `Active` school year if none exists.
-   See [School year lifecycle](school-year-lifecycle.md).
-8. Apply the saved theme, then start the host, which shows the window.
+   `StartupDatabaseMigrator` sets `OnboardingState` back to `NotStarted`, so the [first-start onboarding](onboarding.md)
+   can be offered again. A failure to write the state does not stop the start.
+   The migrator then applies the pending migrations through `DatabaseMigrationService`, and takes the backup first when
+   one is needed (see [Updates, backups and settings](updates-backups-and-settings.md)).
+7. Ensure the Active year (`EnsureActiveYearAsync`). `SchoolYearService.EnsureActiveYearAsync` bootstraps an `Active`
+   school year if none exists. See [School year lifecycle](school-year-lifecycle.md).
+8. Apply the saved theme (`ApplyThemeAsync`), then start the host (`StartHostAsync`), which shows the window.
+9. Record the success (`RecordSuccess`). It sets the outcome tag on the `App.Startup` activity and records the startup
+   duration.
+
+The database scope that step 6 creates is released in a `finally` after the host has started or failed
+(`ReleaseDatabaseScopeAsync`). `EndStartupActivity` ends the activity in every case.
 
 When the window opens Home, `ApplicationHostService` first calls `AbandonedResetNotice.ShowIfAbandonedAsync`. It shows
 the notice when a reset was abandoned and waits until the user closes it (see
@@ -53,19 +68,20 @@ empty. A failed check means "not due" and never fails the start. See [First-star
 
 Migrations run before the bootstrap, so the year is created in a migrated database. On exit, `App.OnExit` stops and
 disposes the host, then calls `SqliteConnection.ClearAllPools()` so the database file is released, and only then starts
-a requested restart (see [Restart now](updates-backups-and-settings.md#restart-now)). Before `App` is created,
-`Program.Main` runs `VelopackApp.Build().Run()`; it handles the installer's hook arguments and returns on a
-normal start.
+a requested restart (see [Restart now](updates-backups-and-settings.md#restart-now)). `Program.Main` hands its arguments
+to `Program.Start`, which runs `VelopackApp.Build().Run()` before `App` is created. It handles the installer's hook
+arguments and returns on a normal start. `Program.Start` takes the hook handler and the application as parameters, so
+a test can check that the hooks run first.
 
 ## Startup failures
 
 A failure at any step (host creation, configuration, database path, applying a scheduled database reset,
 pre-migration backup, migration, host start) is logged at Critical, shown once in a message box, and ends the process
-with exit code 1. The `catch` in `OnStartup` calls `App.ReportStartupFailure`, which hands the exception to
+with exit code 1. `StartupSequence` catches it and calls `HostStartupSteps.ReportFailure`, which hands the exception to
 `StartupFailureHandler`. The box never shows the exception text. It names the log folder only when the file logger was
 created. The handler guards everything that can throw, so the box and the exit always happen.
 
-The box text comes from the resources, so it is in the language of the app: the language set in step 3 of the
+The box text comes from the resources, so it is in the language of the app: the language applied in step 4 of the
 startup sequence, or the Windows language for a failure that comes before it. The log entry stays in English. See
 [UI text and localization](ui-text-and-localization.md).
 
@@ -113,7 +129,11 @@ See [Rules by area](../../AGENTS.md#rules-by-area) in `AGENTS.md`.
 - `NexGrades.App/Storage/IAppDataPaths.cs`
 - `NexGrades.App/Storage/AppDataPaths.cs`
 - `NexGrades.App/Storage/LegacyDatabaseRelocator.cs`
-- `NexGrades.App/App.xaml.cs`
+- `NexGrades.App/Program.cs` (`Main`, `Start`)
+- `NexGrades.App/App.xaml.cs` (`OnStartup`, `OnExit`)
+- `NexGrades.App/Infrastructure/StartupSequence.cs`
+- `NexGrades.App/Infrastructure/IStartupSteps.cs`
+- `NexGrades.App/Infrastructure/HostStartupSteps.cs`
 - `NexGrades.App/Extensions/HostBuilderExtensions.cs`
 - `NexGrades.App/Infrastructure/StartupFailureHandler.cs`
 - `NexGrades.App/Infrastructure/StartupDatabaseMigrator.cs`

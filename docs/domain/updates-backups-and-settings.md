@@ -25,7 +25,7 @@ database and the log files do not move with it; use `sqlite` for the database.
 
 The Theme card on the Settings page applies a choice at once and saves it here. Three choices exist: **System**
 (the default) follows the Windows light or dark setting while the app runs, and **Light** and **Dark** always use
-that theme. `AppThemeService` applies the saved theme in `App.OnStartup`, before the main window is shown, so the
+that theme. `AppThemeService` applies the saved theme during startup, before the main window is shown, so the
 window does not open in the wrong theme. `WpfThemeApplier` wraps WPF-UI's `ApplicationThemeManager` and
 `SystemThemeWatcher`; Light and Dark stop the watch. If the file cannot be read, the app starts in the System theme
 and in the System language.
@@ -52,7 +52,10 @@ them in one `IUserSettingsStore.UpdateAsync` call that keeps only `LastRunVersio
 
 - Before a migration of an existing database (one with applied migrations), `DatabaseBackupService` copies the
   database with SQLite's online backup into `%LOCALAPPDATA%\NexGrades\backups`.
-- The copy must pass `PRAGMA quick_check` before it gets its final name.
+- The copy must pass the integrity check before it gets its final name. The check is `IDatabaseIntegrityCheck`. Its
+  default, `SqliteQuickCheck`, runs `PRAGMA quick_check` and passes when SQLite answers `ok`. A failed check leaves no
+  final backup, prunes nothing and changes nothing in the database, because the backup only reads it. The rejected
+  copy stays as a `.tmp` file in the backup folder until the next backup attempt deletes it.
 - `Backup:Directory` overrides the folder. With a `sqlite` override the folder is `backups` beside the overridden
   database.
 - Files are named `app-yyyyMMdd-HHmmss-v<version>.db`, with `unknown` in place of the version when it is not
@@ -90,7 +93,7 @@ Flow:
    happens.
 3. `DatabaseResetCoordinator.ScheduleResetAsync` calls `DatabaseResetService.ScheduleResetAsync`. That takes a backup
    with `DatabaseBackupService`, into the same folder and with the same file name as the [backups](#backups) above;
-   the copy must pass `PRAGMA quick_check`. If the backup fails, no marker is written, nothing is reset, and a
+   the copy must pass the same integrity check. If the backup fails, no marker is written, nothing is reset, and a
    snackbar says so.
 4. The service writes the marker file `<database>.reset-pending` next to the database, for example
    `app.db.reset-pending`. It holds the full path of the backup. The marker is written to a temporary file and moved
@@ -206,12 +209,18 @@ See [Rules by area](../../AGENTS.md#rules-by-area) in `AGENTS.md`.
 
 ## Code
 
+- `NexGrades.Domain/Maintenance/DatabaseBackupService.cs`
+- `NexGrades.Domain/Maintenance/IDatabaseIntegrityCheck.cs`
+- `NexGrades.Domain/Maintenance/SqliteQuickCheck.cs`
 - `NexGrades.Domain/Maintenance/DatabaseResetService.cs`
 - `NexGrades.Domain/Maintenance/DatabaseResetOutcome.cs`
 - `NexGrades.Domain/Maintenance/DatabaseResetResult.cs`
 - `NexGrades.Domain/Maintenance/DatabaseResetAbandonReason.cs`
 - `NexGrades.App/Infrastructure/DatabaseResetCoordinator.cs`
 - `NexGrades.App/Infrastructure/DatabaseResetFailedException.cs`
+- `NexGrades.App/Infrastructure/StartupSequence.cs`
+- `NexGrades.App/Infrastructure/IStartupSteps.cs`
+- `NexGrades.App/Infrastructure/HostStartupSteps.cs`
 - `NexGrades.App/Infrastructure/StartupDatabaseMigrator.cs`
 - `NexGrades.App/Infrastructure/StartupResetOutcome.cs`
 - `NexGrades.App/Shell/AbandonedResetNotice.cs`
