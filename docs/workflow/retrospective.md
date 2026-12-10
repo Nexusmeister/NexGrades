@@ -76,7 +76,7 @@ of paying for the same mistake again.
   under the Escalation rule. The narrow-width lesson is new. The trade-off lesson is new. The wait lesson repeats PR
   #196, #219, #226, #233, #234, #238, #240, #255, #257, #262, #266, #269 and #272; it is already a rule in
   `.claude/agents/issue-orchestrator.md`, so no new escalation.
->
+
 ### 2026-12-10: PR #318 (issue #302) Remove unused AverageService
 
 - **Cost and friction:** no CI fix rounds so far, no blocked steps and no denied actions. One review round gave no
