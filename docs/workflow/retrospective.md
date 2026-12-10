@@ -54,6 +54,23 @@ of paying for the same mistake again.
   no new escalation. The build-before-report lesson is related to PR #252 (run the CI-equivalent build before the
   handback), but it is a different miss. The unused-service grep lesson is new.
 
+### 2026-12-10: PR #316 (issue #304) Pin the one-enrollment-per-year rule and move grade tests
+
+- **Cost and friction:** test-only change plus a docs clarification of the one-enrollment-per-year rule, which
+  is now pinned by tests. The `RecordGradeAsync` tests moved into `GradeServiceTests`. The `PageNavigator` test
+  files were left unmerged because each covers a different slice with its own nested fixtures. No follow-up issue
+  was filed for them. Issue #312 is a separate enhancement, "Allow moving a student to another class within
+  the same school year", not a follow-up of this PR. The tester run was cut off once by a usage limit and was
+  re-run with one resume. No CI fix round. One review round (reviewer, sonnet) with no findings. No smoke start,
+  because the change touches no App code. About 5 role-agent runs: tester (sonnet) twice, docs-writer (haiku)
+  twice and reviewer (sonnet) once. No architect.
+- **Lessons:**
+  - When the docs clarify a rule, add the test that pins it in the same PR, so the sentence and the test change
+    together.
+- **Repeat check:** the usage-limit cut-off repeats PR #219, #272, #278, #281, #291 and #293 (a usage or rate limit
+  cut off a run), so the lead decides under the Escalation rule. The docs-and-test lesson is related to PR #212
+  and PR #238 (a test must reach the guard it names), but it is a different lesson.
+
 ### 2026-12-10: PR #305 (issue #274) Test audit
 
 - **Cost and friction:** one review round with four minors, all fixed in scope. No CI fix round so far, no blocked
