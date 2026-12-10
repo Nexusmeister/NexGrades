@@ -77,8 +77,8 @@ namespace. A `*` marks a shortened tail of a test name. "Gap" marks a rule with 
 | Notes need an enrollment; archive and restore | `NoteServiceTests.AddNoteAsync_Succeeds_ForEnrolledStudent`; archive and restore tests | `NoteServiceTests.AddNoteAsync_Throws_WhenStudentHasNoEnrollmentInSchoolYear`; `ClosedYearException` tests |
 | Class overview export | `SubjectOverviewExportServiceTests.BuildAsync_IncludesStudent_WithParticipatingOverride` | `SubjectOverviewExportServiceTests.BuildAsync_ExcludesExemptStudent` |
 | Notes export range and archive filter | `NoteExportServiceTests.BuildAsync_ReturnsNotesInRange_IncludingBoundaryDays`; `NoteExportServiceTests.BuildAsync_FiltersOnCreatedOn_NotLastEditedOn` | `NoteExportServiceTests.BuildAsync_ExcludesNotesOutsideRange`; `NoteExportServiceTests.BuildAsync_ExcludesArchivedNotes_ByDefault` |
-| Startup, logging and data paths | `DatabaseMigrationServiceHookTests`; `StartupDatabaseMigratorTests`; `AppDataStorageTests`; `FileLoggingTests` | `StartupFailureHandlerTests`. Gaps: startup order and `Program.Main` (F3); log and settings paths under a `sqlite` override |
-| Settings, backups and updates | `JsonUserSettingsStoreTests`; `AppThemeServiceTests`; `UpdateCoordinatorTests`; `ShippedSettingsTests`; `PackIdTests` | `DatabaseBackupServiceTests`. Gap: a failing `PRAGMA quick_check` (F2) |
+| Startup, logging and data paths | `DatabaseMigrationServiceHookTests`; `StartupDatabaseMigratorTests`; `AppDataStorageTests`; `FileLoggingTests` | `StartupFailureHandlerTests`. Startup order (`StartupSequenceTests`, `HostStartupStepsTests`), `Program.Start` (`ProgramStartTests`) and the `sqlite` override paths (`DatabaseOverridePathsTests`) are pinned since #303 (F3 and the override gap) |
+| Settings, backups and updates | `JsonUserSettingsStoreTests`; `AppThemeServiceTests`; `UpdateCoordinatorTests`; `ShippedSettingsTests`; `PackIdTests` | `DatabaseBackupServiceTests.CreateBackupAsync_ChecksTheCopy_NotTheSourceDatabase`. Rejected, since #303 (F2): `DatabaseBackupServiceTests.CreateBackupAsync_Throws_AndKeepsExistingBackupsAndDatabase_WhenTheIntegrityCheckFails`; `DatabaseBackupServiceTests.CreateBackupAsync_ReplacesTheLeftoverCopy_OnTheNextAttemptAfterAFailedCheck`; `StartupDatabaseMigratorTests.RunAsync_ThrowsBackupFailedAndMigratesNothing_WhenTheBackupFailsItsIntegrityCheck` |
 
 ## Slow tests
 
@@ -101,15 +101,18 @@ Filed as issues. The issue number is in each item.
 
 - **F1 (#302):** `AverageService` has no production caller, only its DI registration. Either remove it and move
   its tests onto `GradeSheetService`, or wire it in.
-- **F2 (#303):** the failed `PRAGMA quick_check` branch of `DatabaseBackupService` cannot be tested without a seam.
-- **F3 (#303):** the startup order in `App.xaml.cs` (migrator before `EnsureActiveYearAsync`) and `Program.Main`
-  running Velopack first are untested. Testing them needs the startup sequence extracted.
+- **F2 (#303, closed):** the failed `PRAGMA quick_check` branch of `DatabaseBackupService` could not be tested without
+  a seam. `IDatabaseIntegrityCheck` is that seam, and the rejection is pinned by the tests named in the table.
+- **F3 (#303, closed):** the startup order (migrator before `EnsureActiveYearAsync`) and `Program.Main` running
+  Velopack first were untested. The order now lives in `StartupSequence`, the steps in `HostStartupSteps` behind
+  `IStartupSteps`, and `Program.Start` takes the hook handler and the application as parameters. `StartupSequenceTests`
+  and `ProgramStartTests` pin the order; `HostStartupStepsTests` pins the host-creation failure path.
 - **F4 (#304):** organisation. Move the `RecordGradeAsync_*` tests from `GradeServiceAssessmentTests` to
   `GradeServiceTests`. Consider merging the three `PageNavigator*Tests` files.
 - **Gap (#304):** a student who left a class mid-year is not pinned as refused when enrolling in another class of
   the same year. The current code refuses it, because `EnrollmentInvariants` counts left enrollments.
-- **Gap (#303):** no test pins that the `sqlite` override does not move the log directory or `settings.json`.
-  Testing it needs `IAppDataPaths` wired without touching the startup files.
+- **Gap (#303, closed):** no test pinned that the `sqlite` override does not move the log directory or
+  `settings.json`. `DatabaseOverridePathsTests` now pins it.
 
 ## Code and docs disagreements found
 

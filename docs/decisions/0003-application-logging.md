@@ -89,7 +89,7 @@ the telemetry rules (0002), with one exception that is decided below.
   fail: resolving the log folder, reading `Logging:File`, creating the folder and opening the file. If any of it
   fails, it returns `null` and the app runs without a file log. Only the exception type is written to the debugger
   output, because the message can contain paths. Logging never stops startup.
-- **Startup failures.** `App.OnStartup` runs every startup step inside one `try`, including host creation. Any
+- **Startup failures.** `StartupSequence` (run by `App.OnStartup`) runs every startup step inside one `try`, including host creation. Any
   failure (host creation, configuration, the database path, migration or host start) is logged at Critical through
   the host logger, or through the crash logger when the host logger is not available (for example, the host was
   not built). `StartupFailureHandler` then shows

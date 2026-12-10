@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using NexGrades.Data;
 using NexGrades.Data.Entities;
+using NexGrades.Domain.Exceptions;
 using NexGrades.Domain.Maintenance;
 using NexGrades.Tests.TestSupport;
 
@@ -428,5 +429,55 @@ public sealed class DatabaseBackupServiceTests : IDisposable
         }
 
         Assert.Equal(DatabaseBackupService.RetainedBackupCount, Directory.EnumerateFiles(BackupDirectory).Count());
+    }
+
+    [Fact]
+    public async Task CreateBackupAsync_Throws_AndKeepsExistingBackupsAndDatabase_WhenTheIntegrityCheckFails()
+    {
+        await SeedAsync(2);
+        for (var i = 1; i <= 6; i++)
+        {
+            _ = CreateBackupFile(new DateTime(2026, 1, i, 8, 0, 0));
+        }
+
+        string[] originals = [.. Directory.EnumerateFiles(BackupDirectory, "*.db").Order(StringComparer.Ordinal)];
+        var service = new DatabaseBackupService(_db.CreateContextFactory(), _clock, _logger, new FakeIntegrityCheck(false));
+
+        _ = await Assert.ThrowsAsync<InvariantViolationException>(() => service.CreateBackupAsync(BackupDirectory, "0.1.1"));
+
+        // Pruning would have deleted the oldest of six files had it run.
+        string[] after = [.. Directory.EnumerateFiles(BackupDirectory, "*.db").Order(StringComparer.Ordinal)];
+        Assert.Equal(originals, after);
+        Assert.False(File.Exists(Path.Combine(BackupDirectory, "app-20261115-103000-v0.1.1.db")));
+        await using var context = _db.CreateContext();
+        Assert.Equal(2, await context.Subjects.CountAsync());
+    }
+
+    [Fact]
+    public async Task CreateBackupAsync_ChecksTheCopy_NotTheSourceDatabase()
+    {
+        var check = new FakeIntegrityCheck(true);
+        var service = new DatabaseBackupService(_db.CreateContextFactory(), _clock, _logger, check);
+
+        _ = await service.CreateBackupAsync(BackupDirectory, "0.1.1");
+
+        var checkedSource = Assert.Single(check.CheckedDataSources);
+        Assert.Equal(Path.Combine(BackupDirectory, "app-20261115-103000-v0.1.1.db.tmp"), checkedSource);
+        Assert.NotEqual(_db.DbPath, checkedSource);
+    }
+
+    [Fact]
+    public async Task CreateBackupAsync_ReplacesTheLeftoverCopy_OnTheNextAttemptAfterAFailedCheck()
+    {
+        await SeedAsync(1);
+        var failing = new DatabaseBackupService(_db.CreateContextFactory(), _clock, _logger, new FakeIntegrityCheck(false));
+        _ = await Assert.ThrowsAsync<InvariantViolationException>(() => failing.CreateBackupAsync(BackupDirectory, "0.1.1"));
+        _ = Assert.Single(Directory.EnumerateFiles(BackupDirectory, "*.tmp"));
+
+        var path = await CreateService().CreateBackupAsync(BackupDirectory, "0.1.1");
+
+        Assert.Empty(Directory.EnumerateFiles(BackupDirectory, "*.tmp"));
+        Assert.Equal("app-20261115-103000-v0.1.1.db", Path.GetFileName(path));
+        Assert.Equal(1, await CountSubjectsAsync(path));
     }
 }
