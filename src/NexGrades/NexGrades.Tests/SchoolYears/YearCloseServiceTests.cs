@@ -22,7 +22,7 @@ public class YearCloseServiceTests
         context.AddRange(year, group, instance);
         await context.SaveChangesAsync();
 
-        var service = new YearCloseService(db.CreateContextFactory(), new FixedClock(DateTime.Now), NullLogger<YearCloseService>.Instance);
+        var service = new YearCloseService(db.CreateContextFactory(), new FixedClock(Now), NullLogger<YearCloseService>.Instance);
         var readiness = await service.GetCloseReadinessAsync(year.Id);
 
         Assert.False(readiness.CanClose);
@@ -44,7 +44,7 @@ public class YearCloseServiceTests
         context.AddRange(year, group, instance, subject, subjectInstance, bucket);
         await context.SaveChangesAsync();
 
-        var service = new YearCloseService(db.CreateContextFactory(), new FixedClock(DateTime.Now), NullLogger<YearCloseService>.Instance);
+        var service = new YearCloseService(db.CreateContextFactory(), new FixedClock(Now), NullLogger<YearCloseService>.Instance);
         var readiness = await service.GetCloseReadinessAsync(year.Id);
 
         Assert.True(readiness.CanClose);

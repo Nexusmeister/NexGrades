@@ -25,14 +25,29 @@ public class SchoolYearResolverTests
     public async Task SchoolYearResolver_ResolvesTheYear_ForEveryYearScopedEntity(string entityName)
     {
         using var db = new SqliteTestDatabase();
+        await using (var other = db.CreateContext())
+        {
+            // A different year first, so the year under test does not have id 1 and a wrong traversal cannot match by luck.
+            other.SchoolYears.Add(new SchoolYear
+            {
+                Label = "2024/25",
+                StartDate = new DateTime(2024, 8, 1),
+                EndDate = new DateTime(2025, 7, 31),
+                Status = SchoolYearStatus.Closed,
+            });
+            await other.SaveChangesAsync();
+        }
+
         var seed = await GradeSheetSeed.CreateAsync(db);
         var studentId = await seed.AddStudentAsync("Test", "Alpha");
         var entity = BuildEntity(entityName, seed, studentId);
 
-        await using var context = db.CreateContext();
+        await using var syncContext = db.CreateContext();
+        await using var asyncContext = db.CreateContext();
 
-        Assert.Equal(seed.YearId, SchoolYearResolver.Resolve(context, entity));
-        Assert.Equal(seed.YearId, await SchoolYearResolver.ResolveAsync(context, entity, CancellationToken.None));
+        Assert.NotEqual(1, seed.YearId);
+        Assert.Equal(seed.YearId, SchoolYearResolver.Resolve(syncContext, entity));
+        Assert.Equal(seed.YearId, await SchoolYearResolver.ResolveAsync(asyncContext, entity, CancellationToken.None));
     }
 
     [Fact]

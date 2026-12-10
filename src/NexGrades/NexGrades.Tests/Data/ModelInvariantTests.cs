@@ -33,9 +33,9 @@ public class ModelInvariantTests
             .Order(StringComparer.Ordinal)
             .ToList();
 
-        // AGENTS.md names only SchoolYear, ClassInstance and Note as carrying a school year. ClassGroup.FoundedInSchoolYearId
-        // exists today as a known exception: it records when the cohort began, and is not a denormalized column on
-        // grade data, which must still be reached by traversal.
+        // AGENTS.md says only SchoolYear, ClassInstance and Note carry a SchoolYearId column, and that holds (see the
+        // next test). ClassGroup.FoundedInSchoolYearId is the cohort's founding year, not a scoping column, as
+        // docs/domain/closed-year-lock-and-audit.md explains; grade data is still reached by traversal.
         Assert.Equal(
             ["ClassGroup.FoundedInSchoolYearId", "ClassInstance.SchoolYearId", "Note.SchoolYearId"],
             owners);

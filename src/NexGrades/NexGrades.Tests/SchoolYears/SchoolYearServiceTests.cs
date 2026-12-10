@@ -340,6 +340,18 @@ public class SchoolYearServiceTests
     }
 
     [Fact]
+    public async Task CreateNextYearAsync_Succeeds_WhenNoExistingYearOverlaps()
+    {
+        using var db = new SqliteTestDatabase();
+        var id = await SeedActiveYearAsync(db);
+        var draft = new SchoolYearDraft("2026/27", Aug2026, new DateTime(2028, 8, 1));
+
+        var created = await CreateService(db, Aug2025).CreateNextYearAsync(id, draft);
+
+        Assert.Equal(SchoolYearStatus.Planned, created.Status);
+    }
+
+    [Fact]
     public async Task CreateNextYearAsync_Throws_WhenDatesOverlapExistingYear()
     {
         using var db = new SqliteTestDatabase();

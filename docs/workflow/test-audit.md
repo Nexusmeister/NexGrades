@@ -6,7 +6,7 @@ missing, what changed, and what is still open. No production code changed. The c
 
 ## Summary and results
 
-- Tests: `NexGrades.Tests` 1015 to 1045; `NexGrades.App.Tests` 1262 to 1263.
+- Tests: `NexGrades.Tests` 1015 to 1046; `NexGrades.App.Tests` 1262 to 1263.
 - Line coverage (Cobertura, coverlet collector, `dotnet test --collect "XPlat Code Coverage"`):
   `NexGrades.Tests` 97.79% to 98.06%; `NexGrades.App.Tests` 78.5% (no baseline was measured).
 - Wall time of `NexGrades.Tests`: about 1.14 min before, about 16 to 20 s after. The gain comes from
@@ -24,9 +24,10 @@ missing, what changed, and what is still open. No production code changed. The c
 - **Fixed (weak or wrong):**
   - The zero-padding case used 2030 and never padded. It now uses 2008 and 2009.
   - The `CreateNextYearAsync` overlap test hit the wrong branch.
-  - Non-deterministic `DateTime.Now` clocks were replaced with `FixedClock`.
+  - In the touched files, non-deterministic `DateTime.Now` clocks were replaced with a fixed date.
   - Enrollment tests now assert through a fresh context.
 - **Added:**
+  - Control test `CreateNextYearAsync_Succeeds_WhenNoExistingYearOverlaps`, for the overlap test above.
   - Rollover copies participation overrides for carried students only.
   - `ArchiveClassInstance` paths.
   - Delete rejected in open and unlocked-closed years.
@@ -96,25 +97,21 @@ Durations are coarse: the collector reports whole seconds above 1 s, and the cov
 
 ## Follow-ups
 
-Filed as issues; numbers: see PR body.
+Filed as issues. The issue number is in each item.
 
-- **F1:** `AverageService` has no production caller, only its DI registration. Either remove it and move its tests
-  onto `GradeSheetService`, or wire it in.
-- **F2:** the failed `PRAGMA quick_check` branch of `DatabaseBackupService` cannot be tested without a seam.
-- **F3:** the startup order in `App.xaml.cs` (migrator before `EnsureActiveYearAsync`) and `Program.Main` running
-  Velopack first are untested. Testing them needs the startup sequence extracted.
-- **F4:** organisation. Move the `RecordGradeAsync_*` tests from `GradeServiceAssessmentTests` to `GradeServiceTests`.
-  Consider merging the three `PageNavigator*Tests` files.
-- **Docs:** `AGENTS.md` says only SchoolYear, ClassInstance and Note carry a school-year foreign key, but
-  `ClassGroup.FoundedInSchoolYearId` exists. The model test records it as a known exception. The wording should be
-  updated.
-- **Gap:** a student who left a class mid-year is not pinned as refused when enrolling in another class of the same
-  year. The current code refuses it, because `EnrollmentInvariants` counts left enrollments.
-- **Gap:** no test pins that the `sqlite` override does not move the log directory or `settings.json`. Testing it
-  needs `IAppDataPaths` wired without touching the startup files.
+- **F1 (#302):** `AverageService` has no production caller, only its DI registration. Either remove it and move
+  its tests onto `GradeSheetService`, or wire it in.
+- **F2 (#303):** the failed `PRAGMA quick_check` branch of `DatabaseBackupService` cannot be tested without a seam.
+- **F3 (#303):** the startup order in `App.xaml.cs` (migrator before `EnsureActiveYearAsync`) and `Program.Main`
+  running Velopack first are untested. Testing them needs the startup sequence extracted.
+- **F4 (#304):** organisation. Move the `RecordGradeAsync_*` tests from `GradeServiceAssessmentTests` to
+  `GradeServiceTests`. Consider merging the three `PageNavigator*Tests` files.
+- **Gap (#304):** a student who left a class mid-year is not pinned as refused when enrolling in another class of
+  the same year. The current code refuses it, because `EnrollmentInvariants` counts left enrollments.
+- **Gap (#303):** no test pins that the `sqlite` override does not move the log directory or `settings.json`.
+  Testing it needs `IAppDataPaths` wired without touching the startup files.
 
 ## Code and docs disagreements found
 
-- `AGENTS.md` (school-year foreign keys): `ClassGroup` carries `FoundedInSchoolYearId` and
-  `FoundedInSchoolYear` (`NexGrades.Data/Entities/ClassGroup.cs`), so the list of entities with a school-year
-  foreign key is incomplete. Tracked under Docs above.
+None on the school-year foreign key list. `ModelInvariantTests` treats `ClassGroup.FoundedInSchoolYearId` as the
+cohort's founding year, as [closed-year-lock-and-audit.md](../domain/closed-year-lock-and-audit.md) explains.
