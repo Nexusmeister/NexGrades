@@ -77,6 +77,26 @@ of paying for the same mistake again.
   no new escalation. The build-before-report lesson is related to PR #252 (run the CI-equivalent build before the
   handback), but it is a different miss. The unused-service grep lesson is new.
 
+### 2026-12-10: PR #317 (issue #310) Student page notes list readable in dark mode
+
+- **Cost and friction:** one review round (reviewer, sonnet) with one cosmetic minor: the attributes of the renamed
+  `ui:ListView` tag were not re-aligned. The ui-designer (haiku) fixed it, and the reviewer re-confirmed. The first
+  ui-designer run (sonnet) was cut off by a usage limit, and a second run resumed from the edit already in the
+  worktree. It confirmed the fix with a temporary probe test, which was deleted before the handback. No CI fix round.
+  The smoke start passed at both commits. About 7 role-agent runs: ui-designer (sonnet) 2 and (haiku) 1, reviewer
+  (sonnet) 2, docs-writer (haiku) 1. The fix swaps the plain `ListView` on the student page for `ui:ListView`, because
+  WPF-UI gives only its own control an implicit style. A scan found no other plain `ListView`. Issue #309 has a
+  different cause and stays open.
+- **Lessons:**
+  - When a tag is renamed, re-align its attributes in the same edit, and check the changed tag's layout before the
+    handback.
+  - When a fix swaps a control for its WPF-UI version, scan the XAML for other plain uses of that control and say what
+    the scan found.
+- **Repeat check:** the alignment lesson is new; the review minor was cosmetic, not a wrap-width miss like PR #229
+  or PR #246. The scan lesson is related to PR #257 (WPF-UI's keyed style not applied to a grid's own row style),
+  but it is a different control, so the lead should weigh it under the Escalation rule. The usage-limit cut-off
+  repeats PR #219, #272, #278 and #281; the lead decides whether that counts under the Escalation rule.
+
 ### 2026-12-10: PR #316 (issue #304) Pin the one-enrollment-per-year rule and move grade tests
 
 - **Cost and friction:** test-only change plus a docs clarification of the one-enrollment-per-year rule, which
