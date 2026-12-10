@@ -313,4 +313,21 @@ public sealed class DatabaseResetServiceTests : IDisposable
         Assert.False(File.Exists(Marker));
         Assert.True(File.Exists(backupPath));
     }
+
+    [Fact]
+    public async Task ScheduleResetAsync_WritesNoMarker_AndKeepsTheData_WhenTheBackupFailsItsIntegrityCheck()
+    {
+        await SeedAsync();
+        var service = new DatabaseResetService(
+            new DatabaseBackupService(_db.CreateContextFactory(), _clock, NullLogger<DatabaseBackupService>.Instance, new FakeIntegrityCheck(false)),
+            NullLogger<DatabaseResetService>.Instance);
+
+        _ = await Assert.ThrowsAsync<InvariantViolationException>(() => service.ScheduleResetAsync(_db.DbPath, BackupDirectory, "1.0.0"));
+
+        Assert.False(File.Exists(Marker));
+        Assert.False(DatabaseResetService.IsResetPending(_db.DbPath));
+        Assert.Empty(Directory.EnumerateFiles(BackupDirectory, "*.db"));
+        Assert.Equal(1, await CountAsync(_db.DbPath, c => c.Subjects.CountAsync()));
+        Assert.Equal(1, await CountAsync(_db.DbPath, c => c.Students.CountAsync()));
+    }
 }

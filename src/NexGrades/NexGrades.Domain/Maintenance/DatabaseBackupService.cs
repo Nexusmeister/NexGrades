@@ -17,15 +17,19 @@ namespace NexGrades.Domain.Maintenance;
 /// <param name="contextFactory">Creates the context whose connection is the source of the copy.</param>
 /// <param name="clock">Source of "now" for the timestamp in the file name.</param>
 /// <param name="logger">Receives fixed messages and counts; never a path or database content.</param>
+/// <param name="integrityCheck">Checks the new copy; <see langword="null"/> uses SQLite's <c>PRAGMA quick_check</c>. Tests pass a check that rejects.</param>
 public sealed partial class DatabaseBackupService(
     IDbContextFactory<AppDbContext> contextFactory,
     IClock clock,
-    ILogger<DatabaseBackupService> logger)
+    ILogger<DatabaseBackupService> logger,
+    IDatabaseIntegrityCheck? integrityCheck = null)
 {
     /// <summary>How many backups <see cref="PruneBackups"/> keeps.</summary>
     public const int RetainedBackupCount = 5;
 
     private const string TemporaryExtension = ".tmp";
+
+    private readonly IDatabaseIntegrityCheck _integrityCheck = integrityCheck ?? new SqliteQuickCheck();
 
     /// <summary>
     /// Copies the database into <paramref name="backupDirectory"/>, creating the folder if needed, and then prunes the
@@ -190,10 +194,7 @@ public sealed partial class DatabaseBackupService(
             await destination.OpenAsync(cancellationToken);
             source.BackupDatabase(destination);
 
-            await using var check = destination.CreateCommand();
-            check.CommandText = "PRAGMA quick_check;";
-            var result = await check.ExecuteScalarAsync(cancellationToken) as string;
-            if (!string.Equals(result, "ok", StringComparison.Ordinal))
+            if (!await _integrityCheck.IsIntactAsync(destination, cancellationToken))
             {
                 throw new InvariantViolationException("The database backup failed its integrity check.");
             }

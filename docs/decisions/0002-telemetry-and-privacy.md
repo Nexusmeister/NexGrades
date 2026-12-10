@@ -72,7 +72,8 @@ for data to leave the process, so it is designed with the same care as the datab
   user name on a normal category. A new category that must carry such values needs its own filter rule and a note
   here.
 - The startup span (`App.Startup`) and the migration span (`DatabaseMigrationService.Run`) are captured only
-  because `App.xaml.cs` calls `InitializeTelemetry()` before the migration. Moving that call later drops them.
+  because `HostStartupSteps.InitializeDiagnostics` calls `InitializeTelemetry()`, and `StartupSequence` runs that step
+  before the migration step. Moving that call later drops them.
 
 ## Revisit when
 
