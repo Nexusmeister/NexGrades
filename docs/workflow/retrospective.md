@@ -37,6 +37,23 @@ of paying for the same mistake again.
 
 ## Entries
 
+### 2026-12-10: PR #318 (issue #302) Remove unused AverageService
+
+- **Cost and friction:** no CI fix rounds so far, no blocked steps and no denied actions. One review round gave no
+  blockers or majors and no minors that needed action. The first csharp-coder run was cut off by a usage limit after
+  it had formatted the code, and that code did not compile: `using NexGrades.Domain.Grading;` was missing from
+  `VoidedGradeExclusionTests`. The second run fixed it. Orchestrator sleep-based waits returned instantly in this
+  harness and cost many wasted tool calls. Role-agent runs: csharp-coder (sonnet) 2, reviewer (sonnet) 1 and
+  docs-writer (haiku) 1. Tests: NexGrades.Tests 1044 and NexGrades.App.Tests 1275, all passing; the smoke start passed.
+- **Lessons:**
+  - A coder must build before it reports its edits done, and format only after the build passes.
+  - A service with no production caller is found cheaply by grepping its DI registrations against its usages during
+    a test audit.
+  - In this harness, wait for agent notifications instead of counted sleeps.
+- **Repeat check:** PR #305 (sleep-based waits), which is already a rule in `.claude/agents/issue-orchestrator.md`, so
+  no new escalation. The build-before-report lesson is related to PR #252 (run the CI-equivalent build before the
+  handback), but it is a different miss. The unused-service grep lesson is new.
+
 ### 2026-12-10: PR #317 (issue #310) Student page notes list readable in dark mode
 
 - **Cost and friction:** one review round (reviewer, sonnet) with one cosmetic minor: the attributes of the renamed

@@ -306,24 +306,27 @@ public class GradeBucketServiceTests
     }
 
     [Fact]
-    public async Task GetSubjectAverageAsync_UsesTheNewSnapshotWeights_AfterUpdateBucketsAsync()
+    public async Task GetGradeSheetAsync_UsesTheNewSnapshotWeights_AfterUpdateBucketsAsync()
     {
         var s = await SeedAsync();
         using var _ = s.Db;
         var student = await s.Seed.AddStudentAsync("Test", "Alpha");
         await s.Seed.AddGradeAsync(student, 1.0m, Day);
         await s.Seed.AddGradeAsync(student, 4.0m, Day, bucketId: s.OralId);
-        var average = new AverageService(s.Db.CreateContextFactory());
+        var sheets = new GradeSheetService(s.Db.CreateContextFactory(), s.Clock);
         // 1.0 * 0.6 + 4.0 * 0.4 = 2.2
-        Assert.Equal(2.2m, await average.GetSubjectAverageAsync(student, s.Seed.SubjectInstanceId));
+        Assert.Equal(2.2m, await SubjectAverageAsync(sheets, s, student));
 
         await CreateService(s).UpdateBucketsAsync(
             s.Seed.SubjectInstanceId,
             [Draft(s.WrittenId, "Written", 80m), Draft(s.OralId, "Oral", 20m)]);
 
         // 1.0 * 0.8 + 4.0 * 0.2 = 1.6
-        Assert.Equal(1.6m, await average.GetSubjectAverageAsync(student, s.Seed.SubjectInstanceId));
+        Assert.Equal(1.6m, await SubjectAverageAsync(sheets, s, student));
     }
+
+    private static async Task<decimal?> SubjectAverageAsync(GradeSheetService sheets, Seeded s, int studentId) =>
+        (await sheets.GetGradeSheetAsync(s.Seed.SubjectInstanceId)).Students.Single(r => r.StudentId == studentId).SubjectAverage;
 
     [Fact]
     public async Task UpdateBucketsAsync_Succeeds_InPlannedYear()

@@ -98,7 +98,6 @@ public static class HostBuilderExtensions
         services.AddSingleton<ClosedYearAuditInterceptor>();
         services.AddTransient<EnrollmentService>();
         services.AddTransient<GradeService>();
-        services.AddTransient<AverageService>();
         services.AddTransient<AssessmentService>();
         services.AddTransient<GradeSheetService>();
         services.AddTransient<RolloverService>();

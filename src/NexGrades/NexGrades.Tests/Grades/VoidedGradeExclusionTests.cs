@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using NexGrades.Data.Entities;
 using NexGrades.Domain.Export;
 using NexGrades.Domain.Grades;
+using NexGrades.Domain.Grading;
 using NexGrades.Domain.SchoolYears;
 using NexGrades.Tests.TestSupport;
 
@@ -18,10 +19,17 @@ public class VoidedGradeExclusionTests
 
     private static readonly DateTime Now = new(2026, 3, 1, 10, 0, 0);
 
-    // AverageService
+    // GradeSheetService averages
+
+    private static async Task<GradeSheetStudent> GetRowAsync(SqliteTestDatabase db, GradeSheetSeed seed, int studentId)
+    {
+        var sheet = await new GradeSheetService(db.CreateContextFactory(), new FixedClock(Now))
+            .GetGradeSheetAsync(seed.SubjectInstanceId, includeVoided: true);
+        return sheet.Students.Single(s => s.StudentId == studentId);
+    }
 
     [Fact]
-    public async Task GetBucketAverageAsync_IgnoresAVoidedGrade()
+    public async Task GetGradeSheetAsync_IgnoresAVoidedGrade_InBucketAndSubjectAverage()
     {
         using var db = new SqliteTestDatabase();
         var seed = await GradeSheetSeed.CreateAsync(db);
@@ -29,26 +37,28 @@ public class VoidedGradeExclusionTests
         await seed.AddGradeAsync(student, 2.0m, Day);
         await seed.AddGradeAsync(student, 6.0m, Day, voidedOn: Now);
 
-        var average = await new AverageService(db.CreateContextFactory()).GetBucketAverageAsync(student, seed.BucketId);
+        var row = await GetRowAsync(db, seed, student);
 
-        Assert.Equal(2.0m, average);
+        Assert.Equal(2.0m, row.BucketAverages[seed.BucketId]);
+        Assert.Equal(2.0m, row.SubjectAverage);
     }
 
     [Fact]
-    public async Task GetBucketAverageAsync_ReturnsNull_WhenEveryGradeIsVoided()
+    public async Task GetGradeSheetAsync_ReturnsNullAverages_WhenEveryGradeIsVoided()
     {
         using var db = new SqliteTestDatabase();
         var seed = await GradeSheetSeed.CreateAsync(db);
         var student = await seed.AddStudentAsync("Test", "Alpha");
         await seed.AddGradeAsync(student, 6.0m, Day, voidedOn: Now);
 
-        var average = await new AverageService(db.CreateContextFactory()).GetBucketAverageAsync(student, seed.BucketId);
+        var row = await GetRowAsync(db, seed, student);
 
-        Assert.Null(average);
+        Assert.Null(row.BucketAverages[seed.BucketId]);
+        Assert.Null(row.SubjectAverage);
     }
 
     [Fact]
-    public async Task GetBucketAverageAsync_IgnoresGradesOfAVoidedAssessment()
+    public async Task GetGradeSheetAsync_IgnoresGradesOfAVoidedAssessment_InBucketAndSubjectAverage()
     {
         using var db = new SqliteTestDatabase();
         var seed = await GradeSheetSeed.CreateAsync(db);
@@ -58,13 +68,14 @@ public class VoidedGradeExclusionTests
         await seed.AddGradeAsync(student, 2.0m, Day, active);
         await seed.AddGradeAsync(student, 6.0m, Day, voided);
 
-        var average = await new AverageService(db.CreateContextFactory()).GetBucketAverageAsync(student, seed.BucketId);
+        var row = await GetRowAsync(db, seed, student);
 
-        Assert.Equal(2.0m, average);
+        Assert.Equal(2.0m, row.BucketAverages[seed.BucketId]);
+        Assert.Equal(2.0m, row.SubjectAverage);
     }
 
     [Fact]
-    public async Task GetSubjectAverageAsync_IgnoresVoidedGradesAndGradesOfAVoidedAssessment()
+    public async Task GetGradeSheetAsync_DropsABucketWithOnlyVoidedGrades_FromTheSubjectWeighting()
     {
         using var db = new SqliteTestDatabase();
         var seed = await GradeSheetSeed.CreateAsync(db, bucketWeight: 50m);
@@ -75,23 +86,11 @@ public class VoidedGradeExclusionTests
         await seed.AddGradeAsync(student, 6.0m, Day, voidedOn: Now);
         await seed.AddGradeAsync(student, 6.0m, Day, voidedAssessment);
 
-        var average = await new AverageService(db.CreateContextFactory()).GetSubjectAverageAsync(student, seed.SubjectInstanceId);
+        var row = await GetRowAsync(db, seed, student);
 
         // The oral bucket has no counting grade, so it has no average and drops out of the weighting.
-        Assert.Equal(2.0m, average);
-    }
-
-    [Fact]
-    public async Task GetSubjectAverageAsync_ReturnsNull_WhenEveryGradeIsVoided()
-    {
-        using var db = new SqliteTestDatabase();
-        var seed = await GradeSheetSeed.CreateAsync(db);
-        var student = await seed.AddStudentAsync("Test", "Alpha");
-        await seed.AddGradeAsync(student, 2.0m, Day, voidedOn: Now);
-
-        var average = await new AverageService(db.CreateContextFactory()).GetSubjectAverageAsync(student, seed.SubjectInstanceId);
-
-        Assert.Null(average);
+        Assert.Null(row.BucketAverages[oral]);
+        Assert.Equal(2.0m, row.SubjectAverage);
     }
 
     // SubjectOverviewExportService
@@ -242,21 +241,5 @@ public class VoidedGradeExclusionTests
         var readiness = await CreateCloseService(db).GetCloseReadinessAsync(seed.YearId);
 
         Assert.Empty(readiness.Warnings);
-    }
-
-    [Fact]
-    public async Task GetSubjectAverageAsync_IgnoresAnArchivedBucket()
-    {
-        using var db = new SqliteTestDatabase();
-        var seed = await GradeSheetSeed.CreateAsync(db, bucketWeight: 60m);
-        var oral = await seed.AddBucketAsync("Oral", 40m, sortOrder: 2);
-        var student = await seed.AddStudentAsync("Test", "Alpha");
-        await seed.AddGradeAsync(student, 2.0m, Day);
-        await seed.AddGradeAsync(student, 4.0m, Day, bucketId: oral);
-        await seed.SetBucketArchivedAsync(Now, oral);
-
-        var average = await new AverageService(db.CreateContextFactory()).GetSubjectAverageAsync(student, seed.SubjectInstanceId);
-
-        Assert.Equal(2.0m, average);
     }
 }
