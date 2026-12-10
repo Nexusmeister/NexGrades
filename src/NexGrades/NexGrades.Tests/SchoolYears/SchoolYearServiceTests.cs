@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using NexGrades.Data.Entities;
@@ -25,88 +26,25 @@ public class SchoolYearServiceTests
         Assert.Equal(new DateTime(2026, 7, 31), year.EndDate);
     }
 
-    [Fact]
-    public async Task EnsureActiveYearAsync_UsesPreviousAugustAsStart_WhenBeforeAugust()
+    [Theory]
+    [InlineData("2026-03-15", "2025/26", "2025-08-01", "2026-07-31")]
+    [InlineData("2026-08-01", "2026/27", "2026-08-01", "2027-07-31")]
+    [InlineData("2026-07-31T23:59:59", "2025/26", "2025-08-01", "2026-07-31")]
+    [InlineData("2026-01-01", "2025/26", "2025-08-01", "2026-07-31")]
+    [InlineData("2099-09-01", "2099/00", "2099-08-01", "2100-07-31")]
+    [InlineData("2008-09-01", "2008/09", "2008-08-01", "2009-07-31")]
+    public async Task EnsureActiveYearAsync_CreatesYearContainingNow_ForClockDate(string now, string label, string start, string end)
     {
         using var db = new SqliteTestDatabase();
-        var service = CreateService(db, new DateTime(2026, 3, 15));
+        var service = CreateService(db, DateTime.Parse(now, CultureInfo.InvariantCulture));
 
         await service.EnsureActiveYearAsync();
 
         await using var context = db.CreateContext();
         var year = await context.SchoolYears.AsNoTracking().SingleAsync();
-        Assert.Equal("2025/26", year.Label);
-        Assert.Equal(new DateTime(2025, 8, 1), year.StartDate);
-        Assert.Equal(new DateTime(2026, 7, 31), year.EndDate);
-    }
-
-    [Fact]
-    public async Task EnsureActiveYearAsync_StartsNewYear_OnFirstOfAugust()
-    {
-        using var db = new SqliteTestDatabase();
-        var service = CreateService(db, new DateTime(2026, 8, 1));
-
-        await service.EnsureActiveYearAsync();
-
-        await using var context = db.CreateContext();
-        var year = await context.SchoolYears.AsNoTracking().SingleAsync();
-        Assert.Equal("2026/27", year.Label);
-        Assert.Equal(new DateTime(2026, 8, 1), year.StartDate);
-        Assert.Equal(new DateTime(2027, 7, 31), year.EndDate);
-    }
-
-    [Fact]
-    public async Task EnsureActiveYearAsync_StaysInOldYear_OnThirtyFirstOfJuly()
-    {
-        using var db = new SqliteTestDatabase();
-        var service = CreateService(db, new DateTime(2026, 7, 31, 23, 59, 59));
-
-        await service.EnsureActiveYearAsync();
-
-        await using var context = db.CreateContext();
-        var year = await context.SchoolYears.AsNoTracking().SingleAsync();
-        Assert.Equal("2025/26", year.Label);
-        Assert.Equal(new DateTime(2026, 7, 31), year.EndDate);
-    }
-
-    [Fact]
-    public async Task EnsureActiveYearAsync_UsesJanuaryInPreviousStartYear_OnFirstOfJanuary()
-    {
-        using var db = new SqliteTestDatabase();
-        var service = CreateService(db, new DateTime(2026, 1, 1));
-
-        await service.EnsureActiveYearAsync();
-
-        await using var context = db.CreateContext();
-        var year = await context.SchoolYears.AsNoTracking().SingleAsync();
-        Assert.Equal("2025/26", year.Label);
-    }
-
-    [Fact]
-    public async Task EnsureActiveYearAsync_UsesTwoDigitSuffix_AcrossCenturyBoundary()
-    {
-        using var db = new SqliteTestDatabase();
-        var service = CreateService(db, new DateTime(2099, 9, 1));
-
-        await service.EnsureActiveYearAsync();
-
-        await using var context = db.CreateContext();
-        var year = await context.SchoolYears.AsNoTracking().SingleAsync();
-        Assert.Equal("2099/00", year.Label);
-        Assert.Equal(new DateTime(2100, 7, 31), year.EndDate);
-    }
-
-    [Fact]
-    public async Task EnsureActiveYearAsync_PadsSuffixWithZero_ForSingleDigitYearEnd()
-    {
-        using var db = new SqliteTestDatabase();
-        var service = CreateService(db, new DateTime(2030, 9, 1));
-
-        await service.EnsureActiveYearAsync();
-
-        await using var context = db.CreateContext();
-        var year = await context.SchoolYears.AsNoTracking().SingleAsync();
-        Assert.Equal("2030/31", year.Label);
+        Assert.Equal(label, year.Label);
+        Assert.Equal(DateTime.Parse(start, CultureInfo.InvariantCulture), year.StartDate);
+        Assert.Equal(DateTime.Parse(end, CultureInfo.InvariantCulture), year.EndDate);
     }
 
     [Fact]
@@ -384,24 +322,17 @@ public class SchoolYearServiceTests
         await AssertYearCountAsync(db, 2);
     }
 
-    [Fact]
-    public async Task CreateNextYearAsync_Throws_WhenStartIsAfterEnd()
+    [Theory]
+    [InlineData("2027-07-31", "2026-08-01")]
+    [InlineData("2026-08-01", "2026-08-01")]
+    public async Task CreateNextYearAsync_Throws_WhenStartIsNotBeforeEnd(string start, string end)
     {
         using var db = new SqliteTestDatabase();
         var id = await SeedActiveYearAsync(db);
-        var draft = new SchoolYearDraft("2026/27", new DateTime(2027, 7, 31), new DateTime(2026, 8, 1));
-
-        await Assert.ThrowsAsync<InvariantViolationException>(() => CreateService(db, Aug2025).CreateNextYearAsync(id, draft));
-
-        await AssertYearCountAsync(db, 1);
-    }
-
-    [Fact]
-    public async Task CreateNextYearAsync_Throws_WhenStartEqualsEnd()
-    {
-        using var db = new SqliteTestDatabase();
-        var id = await SeedActiveYearAsync(db);
-        var draft = new SchoolYearDraft("2026/27", new DateTime(2026, 8, 1), new DateTime(2026, 8, 1));
+        var draft = new SchoolYearDraft(
+            "2026/27",
+            DateTime.Parse(start, CultureInfo.InvariantCulture),
+            DateTime.Parse(end, CultureInfo.InvariantCulture));
 
         await Assert.ThrowsAsync<InvariantViolationException>(() => CreateService(db, Aug2025).CreateNextYearAsync(id, draft));
 
@@ -413,11 +344,12 @@ public class SchoolYearServiceTests
     {
         using var db = new SqliteTestDatabase();
         var id = await SeedActiveYearAsync(db);
-        var draft = new SchoolYearDraft("2026/27", Jul2026, new DateTime(2027, 7, 31));
+        await SeedYearAsync(db, "2028/29", new DateTime(2028, 8, 1), new DateTime(2029, 7, 31), SchoolYearStatus.Closed);
+        var draft = new SchoolYearDraft("2026/27", Aug2026, new DateTime(2028, 8, 1));
 
         await Assert.ThrowsAsync<InvariantViolationException>(() => CreateService(db, Aug2025).CreateNextYearAsync(id, draft));
 
-        await AssertYearCountAsync(db, 1);
+        await AssertYearCountAsync(db, 2);
     }
 
     [Theory]
@@ -774,26 +706,19 @@ public class SchoolYearServiceTests
         await AssertPlannedUnchangedAsync(db, years.PlannedId);
     }
 
-    [Fact]
-    public async Task UpdatePlannedYearAsync_Throws_WhenStartIsAfterEnd()
+    [Theory]
+    [InlineData("2027-07-31", "2026-08-01")]
+    [InlineData("2026-08-01", "2026-08-01")]
+    public async Task UpdatePlannedYearAsync_Throws_WhenStartIsNotBeforeEnd(string start, string end)
     {
         using var db = new SqliteTestDatabase();
         var years = await SeedActiveAndPlannedAsync(db);
+        var draft = new SchoolYearDraft(
+            "2026/27",
+            DateTime.Parse(start, CultureInfo.InvariantCulture),
+            DateTime.Parse(end, CultureInfo.InvariantCulture));
 
-        await Assert.ThrowsAsync<InvariantViolationException>(
-            () => CreateService(db, Aug2025).UpdatePlannedYearAsync(years.PlannedId, new SchoolYearDraft("2026/27", Jul2027, Aug2026)));
-
-        await AssertPlannedUnchangedAsync(db, years.PlannedId);
-    }
-
-    [Fact]
-    public async Task UpdatePlannedYearAsync_Throws_WhenStartEqualsEnd()
-    {
-        using var db = new SqliteTestDatabase();
-        var years = await SeedActiveAndPlannedAsync(db);
-
-        await Assert.ThrowsAsync<InvariantViolationException>(
-            () => CreateService(db, Aug2025).UpdatePlannedYearAsync(years.PlannedId, new SchoolYearDraft("2026/27", Aug2026, Aug2026)));
+        await Assert.ThrowsAsync<InvariantViolationException>(() => CreateService(db, Aug2025).UpdatePlannedYearAsync(years.PlannedId, draft));
 
         await AssertPlannedUnchangedAsync(db, years.PlannedId);
     }

@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using NexGrades.Data.Entities;
 using NexGrades.Domain.Exceptions;
 using NexGrades.Domain.Students;
@@ -26,6 +27,13 @@ public class EnrollmentServiceTests
         Assert.NotEqual(0, enrollment.Id);
         Assert.Equal(student.Id, enrollment.StudentId);
         Assert.Equal(classInstance.Id, enrollment.ClassInstanceId);
+
+        await using var verify = db.CreateContext();
+        var stored = await verify.Enrollments.AsNoTracking().SingleAsync();
+        Assert.Equal(enrollment.Id, stored.Id);
+        Assert.Equal(student.Id, stored.StudentId);
+        Assert.Equal(classInstance.Id, stored.ClassInstanceId);
+        Assert.Equal(year.StartDate, stored.JoinedOn);
     }
 
     [Fact]
@@ -48,6 +56,10 @@ public class EnrollmentServiceTests
 
         await Assert.ThrowsAsync<InvariantViolationException>(
             () => service.CreateEnrollmentAsync(student.Id, classB.Id, year.StartDate));
+
+        await using var verify = db.CreateContext();
+        var stored = await verify.Enrollments.AsNoTracking().SingleAsync();
+        Assert.Equal(classA.Id, stored.ClassInstanceId);
     }
 
     [Fact]
@@ -63,6 +75,33 @@ public class EnrollmentServiceTests
         var service = new EnrollmentService(db.CreateContextFactory());
 
         await Assert.ThrowsAsync<InvariantViolationException>(
-            () => service.CreateEnrollmentAsync(student.Id, classInstanceId: 999, DateTime.Now));
+            () => service.CreateEnrollmentAsync(student.Id, classInstanceId: 999, new DateTime(2025, 9, 1)));
+    }
+
+    [Fact]
+    public async Task CreateEnrollmentAsync_Succeeds_ForStudentEnrolledInAnotherSchoolYear()
+    {
+        using var db = new SqliteTestDatabase();
+        await using var context = db.CreateContext();
+
+        var yearOld = new SchoolYear { Label = "2024/25", StartDate = new DateTime(2024, 8, 1), EndDate = new DateTime(2025, 7, 31) };
+        var yearNew = new SchoolYear { Label = "2025/26", StartDate = new DateTime(2025, 8, 1), EndDate = new DateTime(2026, 7, 31) };
+        var groupOld = new ClassGroup { CohortLabel = "Kohorte A", FoundedInSchoolYear = yearOld };
+        var groupNew = new ClassGroup { CohortLabel = "Kohorte B", FoundedInSchoolYear = yearNew };
+        var classOld = new ClassInstance { ClassGroup = groupOld, SchoolYear = yearOld, Name = "5A" };
+        var classNew = new ClassInstance { ClassGroup = groupNew, SchoolYear = yearNew, Name = "6A" };
+        var student = new Student { FirstName = "Anna", LastName = "Schmidt" };
+        context.AddRange(yearOld, yearNew, groupOld, groupNew, classOld, classNew, student);
+        await context.SaveChangesAsync();
+
+        var service = new EnrollmentService(db.CreateContextFactory());
+        await service.CreateEnrollmentAsync(student.Id, classOld.Id, yearOld.StartDate);
+        await service.CreateEnrollmentAsync(student.Id, classNew.Id, yearNew.StartDate);
+
+        await using var verify = db.CreateContext();
+        var stored = await verify.Enrollments.AsNoTracking().Where(e => e.StudentId == student.Id).ToListAsync();
+        Assert.Equal(2, stored.Count);
+        Assert.Contains(stored, e => e.ClassInstanceId == classOld.Id);
+        Assert.Contains(stored, e => e.ClassInstanceId == classNew.Id);
     }
 }

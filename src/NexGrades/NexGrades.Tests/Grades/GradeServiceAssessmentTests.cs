@@ -49,17 +49,19 @@ public class GradeServiceAssessmentTests
         Assert.Null(stored.VoidedOn);
     }
 
-    [Fact]
-    public async Task RecordAssessmentGradeAsync_Succeeds_OnTheJoinDate()
+    [Theory]
+    [InlineData("2025-09-15")]
+    [InlineData("2025-09-15T09:15:00")]
+    public async Task RecordAssessmentGradeAsync_Succeeds_OnTheJoinDay(string joinedOn)
     {
         using var db = new SqliteTestDatabase();
         var seed = await GradeSheetSeed.CreateAsync(db);
-        var student = await seed.AddStudentAsync("Test", "Alpha", joinedOn: new DateTime(2025, 9, 15));
+        var student = await seed.AddStudentAsync("Test", "Alpha", joinedOn: DateTime.Parse(joinedOn, CultureInfo.InvariantCulture));
         var assessmentId = await seed.AddAssessmentAsync("Test one", Day);
 
         var grade = await CreateService(db).RecordAssessmentGradeAsync(assessmentId, student, 2.0m);
 
-        Assert.NotEqual(0, grade.Id);
+        Assert.Equal(Day, (await LoadGradeAsync(db, grade.Id)).RecordedOn);
     }
 
     [Fact]
@@ -230,46 +232,6 @@ public class GradeServiceAssessmentTests
             () => CreateService(db).RecordGradeAsync(seed.BucketId, student, 2.0m, Day.AddDays(-1)));
 
         Assert.Equal(0, await CountGradesAsync(db));
-    }
-
-    [Fact]
-    public async Task RecordAssessmentGradeAsync_Succeeds_OnTheJoinDay_WhenJoinedOnHasATimeOfDay()
-    {
-        using var db = new SqliteTestDatabase();
-        var seed = await GradeSheetSeed.CreateAsync(db);
-        var student = await seed.AddStudentAsync("Test", "Alpha", joinedOn: new DateTime(2025, 9, 15, 9, 15, 0));
-        var assessmentId = await seed.AddAssessmentAsync("Test one", Day);
-
-        var grade = await CreateService(db).RecordAssessmentGradeAsync(assessmentId, student, 2.0m);
-
-        Assert.Equal(Day, (await LoadGradeAsync(db, grade.Id)).RecordedOn);
-    }
-
-    [Fact]
-    public async Task UpdateGradeAsync_Succeeds_ForNewDateOnTheJoinDay_WhenJoinedOnHasATimeOfDay()
-    {
-        using var db = new SqliteTestDatabase();
-        var seed = await GradeSheetSeed.CreateAsync(db);
-        var student = await seed.AddStudentAsync("Test", "Alpha", joinedOn: new DateTime(2025, 9, 10, 9, 15, 0));
-        var gradeId = await seed.AddGradeAsync(student, 2.0m, Day);
-
-        await CreateService(db).UpdateGradeAsync(gradeId, 2.0m, new DateOnly(2025, 9, 10));
-
-        Assert.Equal(new DateOnly(2025, 9, 10), (await LoadGradeAsync(db, gradeId)).RecordedOn);
-    }
-
-    [Fact]
-    public async Task UpdateGradeAsync_Throws_ForNewDateOnTheLeaveDay_WhenLeftOnHasATimeOfDay()
-    {
-        using var db = new SqliteTestDatabase();
-        var seed = await GradeSheetSeed.CreateAsync(db);
-        var student = await seed.AddStudentAsync("Test", "Alpha", leftOn: new DateTime(2025, 9, 20, 14, 30, 0));
-        var gradeId = await seed.AddGradeAsync(student, 2.0m, Day);
-
-        await Assert.ThrowsAsync<InvariantViolationException>(
-            () => CreateService(db).UpdateGradeAsync(gradeId, 2.0m, new DateOnly(2025, 9, 20)));
-
-        Assert.Equal(Day, (await LoadGradeAsync(db, gradeId)).RecordedOn);
     }
 
     [Theory]
@@ -461,29 +423,34 @@ public class GradeServiceAssessmentTests
         Assert.Equal(Day, (await LoadGradeAsync(db, gradeId)).RecordedOn);
     }
 
-    [Fact]
-    public async Task UpdateGradeAsync_Succeeds_ForNewDateOnTheJoinDate()
+    [Theory]
+    [InlineData("2025-09-10", "2025-09-10")]
+    [InlineData("2025-09-10T09:15:00", "2025-09-10")]
+    public async Task UpdateGradeAsync_Succeeds_ForNewDateOnTheJoinDay(string joinedOn, string newDate)
     {
         using var db = new SqliteTestDatabase();
         var seed = await GradeSheetSeed.CreateAsync(db);
-        var student = await seed.AddStudentAsync("Test", "Alpha", joinedOn: new DateTime(2025, 9, 10));
+        var student = await seed.AddStudentAsync("Test", "Alpha", joinedOn: DateTime.Parse(joinedOn, CultureInfo.InvariantCulture));
         var gradeId = await seed.AddGradeAsync(student, 2.0m, Day);
+        var expected = DateOnly.Parse(newDate, CultureInfo.InvariantCulture);
 
-        await CreateService(db).UpdateGradeAsync(gradeId, 2.0m, new DateOnly(2025, 9, 10));
+        await CreateService(db).UpdateGradeAsync(gradeId, 2.0m, expected);
 
-        Assert.Equal(new DateOnly(2025, 9, 10), (await LoadGradeAsync(db, gradeId)).RecordedOn);
+        Assert.Equal(expected, (await LoadGradeAsync(db, gradeId)).RecordedOn);
     }
 
-    [Fact]
-    public async Task UpdateGradeAsync_Throws_ForNewDateOnTheLeaveDate()
+    [Theory]
+    [InlineData("2025-10-01", "2025-10-01")]
+    [InlineData("2025-09-20T14:30:00", "2025-09-20")]
+    public async Task UpdateGradeAsync_Throws_ForNewDateOnTheLeaveDay(string leftOn, string newDate)
     {
         using var db = new SqliteTestDatabase();
         var seed = await GradeSheetSeed.CreateAsync(db);
-        var student = await seed.AddStudentAsync("Test", "Alpha", leftOn: new DateTime(2025, 10, 1));
+        var student = await seed.AddStudentAsync("Test", "Alpha", leftOn: DateTime.Parse(leftOn, CultureInfo.InvariantCulture));
         var gradeId = await seed.AddGradeAsync(student, 2.0m, Day);
 
         await Assert.ThrowsAsync<InvariantViolationException>(
-            () => CreateService(db).UpdateGradeAsync(gradeId, 2.0m, new DateOnly(2025, 10, 1)));
+            () => CreateService(db).UpdateGradeAsync(gradeId, 2.0m, DateOnly.Parse(newDate, CultureInfo.InvariantCulture)));
 
         Assert.Equal(Day, (await LoadGradeAsync(db, gradeId)).RecordedOn);
     }

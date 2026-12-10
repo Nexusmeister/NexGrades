@@ -38,8 +38,37 @@ internal sealed class SqliteTestDatabase : IDisposable
 
         Options = builder.Options;
 
-        using var context = new AppDbContext(Options);
-        context.Database.Migrate();
+        File.Copy(MigratedTemplate.Value, DbPath);
+    }
+
+    /// <summary>
+    /// One fully migrated, closed database file per test process. Migrating is the slow part of building a test
+    /// database, so each test copies this file instead. The copy is a plain file: the template connection is unpooled and
+    /// disposed before the file is used, so no journal or WAL file is left beside it.
+    /// </summary>
+    private static readonly Lazy<string> MigratedTemplate = new(CreateTemplate, LazyThreadSafetyMode.ExecutionAndPublication);
+
+    private static string CreateTemplate()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"nexgrades-test-template-{Guid.NewGuid():N}.db");
+        var options = new DbContextOptionsBuilder<AppDbContext>().UseSqlite(ConnectionStringFor(path)).Options;
+        using (var context = new AppDbContext(options))
+        {
+            context.Database.Migrate();
+        }
+
+        AppDomain.CurrentDomain.ProcessExit += (_, _) =>
+        {
+            try
+            {
+                File.Delete(path);
+            }
+            catch (IOException)
+            {
+                // Best-effort cleanup of a temp file.
+            }
+        };
+        return path;
     }
 
     public AppDbContext CreateContext() => new(Options);

@@ -1,0 +1,73 @@
+using NexGrades.Data.Entities;
+using NexGrades.Domain.Auditing;
+using NexGrades.Tests.TestSupport;
+
+namespace NexGrades.Tests.Auditing;
+
+/// <summary>
+/// The resolver is what ties every year-scoped entity to its school year by traversal, for both the synchronous
+/// (<c>SavingChanges</c>) and the asynchronous (<c>SavingChangesAsync</c>) interceptor path.
+/// </summary>
+public class SchoolYearResolverTests
+{
+    private static readonly DateOnly Day = new(2025, 9, 15);
+
+    [Theory]
+    [InlineData(nameof(Grade))]
+    [InlineData(nameof(Assessment))]
+    [InlineData(nameof(GradeBucket))]
+    [InlineData(nameof(SubjectInstance))]
+    [InlineData(nameof(SubjectParticipation))]
+    [InlineData(nameof(FinalGrade))]
+    [InlineData(nameof(Enrollment))]
+    [InlineData(nameof(Note))]
+    [InlineData(nameof(ClassInstance))]
+    public async Task SchoolYearResolver_ResolvesTheYear_ForEveryYearScopedEntity(string entityName)
+    {
+        using var db = new SqliteTestDatabase();
+        var seed = await GradeSheetSeed.CreateAsync(db);
+        var studentId = await seed.AddStudentAsync("Test", "Alpha");
+        var entity = BuildEntity(entityName, seed, studentId);
+
+        await using var context = db.CreateContext();
+
+        Assert.Equal(seed.YearId, SchoolYearResolver.Resolve(context, entity));
+        Assert.Equal(seed.YearId, await SchoolYearResolver.ResolveAsync(context, entity, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task SchoolYearResolver_ResolvesNoYear_ForAnEntityWithoutAYear()
+    {
+        using var db = new SqliteTestDatabase();
+        await using var context = db.CreateContext();
+        var subject = new Subject { Name = "Subject A", ShortCode = "SA" };
+
+        Assert.Null(SchoolYearResolver.Resolve(context, subject));
+        Assert.Null(await SchoolYearResolver.ResolveAsync(context, subject, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task SchoolYearResolver_ResolvesNoYear_ForAGradeWhoseBucketDoesNotExist()
+    {
+        using var db = new SqliteTestDatabase();
+        await using var context = db.CreateContext();
+        var grade = new Grade { GradeBucketId = 9999, StudentId = 1, Value = 2.0m, RecordedOn = Day };
+
+        Assert.Null(SchoolYearResolver.Resolve(context, grade));
+        Assert.Null(await SchoolYearResolver.ResolveAsync(context, grade, CancellationToken.None));
+    }
+
+    private static object BuildEntity(string entityName, GradeSheetSeed seed, int studentId) => entityName switch
+    {
+        nameof(Grade) => new Grade { GradeBucketId = seed.BucketId, StudentId = studentId, Value = 2.0m, RecordedOn = Day },
+        nameof(Assessment) => new Assessment { GradeBucketId = seed.BucketId, Title = "Test one", Date = Day },
+        nameof(GradeBucket) => new GradeBucket { SubjectInstanceId = seed.SubjectInstanceId, Name = "Other", Weight = 10m },
+        nameof(SubjectInstance) => new SubjectInstance { ClassInstanceId = seed.ClassInstanceId, SubjectId = 1 },
+        nameof(SubjectParticipation) => new SubjectParticipation { SubjectInstanceId = seed.SubjectInstanceId, StudentId = studentId, Mode = ParticipationMode.Exempt },
+        nameof(FinalGrade) => new FinalGrade { SubjectInstanceId = seed.SubjectInstanceId, StudentId = studentId },
+        nameof(Enrollment) => new Enrollment { ClassInstanceId = seed.ClassInstanceId, StudentId = studentId, JoinedOn = GradeSheetSeed.YearStart },
+        nameof(Note) => new Note { StudentId = studentId, SchoolYearId = seed.YearId, Text = "Test note" },
+        nameof(ClassInstance) => new ClassInstance { SchoolYearId = seed.YearId, ClassGroupId = 1, Name = "5B" },
+        _ => throw new ArgumentOutOfRangeException(nameof(entityName)),
+    };
+}

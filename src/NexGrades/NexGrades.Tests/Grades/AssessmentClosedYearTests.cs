@@ -67,9 +67,11 @@ public class AssessmentClosedYearTests
 
     // Resolver, sync and async paths
 
-    [Fact]
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
     [SuppressMessage("Usage", "VSTHRD103:Call async methods when in an async method", Justification = "Exercises the synchronous SaveChanges path, which uses the sync SchoolYearResolver of the interceptor.")]
-    public async Task SaveChanges_Throws_ClosedYearException_ForANewAssessmentInALockedYear()
+    public async Task SaveChanges_Throws_ClosedYearException_ForANewAssessmentInALockedYear(bool useAsync)
     {
         var c = await SeedClosedAsync(unlocked: false);
         using var _ = c.Db;
@@ -77,45 +79,24 @@ public class AssessmentClosedYearTests
         await using var context = c.Db.CreateContext();
         context.Assessments.Add(new Assessment { GradeBucketId = c.Seed.BucketId, Title = "Test two", Date = Day });
 
-        Assert.Throws<ClosedYearException>(() => context.SaveChanges());
-
-        await using var verify = c.Db.CreateContext();
-        Assert.Equal(1, await verify.Assessments.CountAsync());
-    }
-
-    [Fact]
-    public async Task SaveChangesAsync_Throws_ClosedYearException_ForANewAssessmentInALockedYear()
-    {
-        var c = await SeedClosedAsync(unlocked: false);
-        using var _ = c.Db;
-
-        await using var context = c.Db.CreateContext();
-        context.Assessments.Add(new Assessment { GradeBucketId = c.Seed.BucketId, Title = "Test two", Date = Day });
-
-        await Assert.ThrowsAsync<ClosedYearException>(() => context.SaveChangesAsync());
-
-        await using var verify = c.Db.CreateContext();
-        Assert.Equal(1, await verify.Assessments.CountAsync());
-    }
-
-    [Fact]
-    [SuppressMessage("Usage", "VSTHRD103:Call async methods when in an async method", Justification = "Exercises the synchronous SaveChanges path, which uses the sync SchoolYearResolver of the interceptor.")]
-    public async Task SaveChanges_WritesAnAssessmentAuditEntry_ForANewAssessmentInAnUnlockedYear()
-    {
-        var c = await SeedClosedAsync(unlocked: true);
-        using var _ = c.Db;
-
-        await using (var context = c.Db.CreateContext())
+        if (useAsync)
         {
-            context.Assessments.Add(new Assessment { GradeBucketId = c.Seed.BucketId, Title = "Test two", Date = Day });
-            context.SaveChanges();
+            await Assert.ThrowsAsync<ClosedYearException>(() => context.SaveChangesAsync());
+        }
+        else
+        {
+            Assert.Throws<ClosedYearException>(() => context.SaveChanges());
         }
 
-        await AssertAuditedAsync(c, nameof(Assessment));
+        await using var verify = c.Db.CreateContext();
+        Assert.Equal(1, await verify.Assessments.CountAsync());
     }
 
-    [Fact]
-    public async Task SaveChangesAsync_WritesAnAssessmentAuditEntry_ForANewAssessmentInAnUnlockedYear()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    [SuppressMessage("Usage", "VSTHRD103:Call async methods when in an async method", Justification = "Exercises the synchronous SaveChanges path, which uses the sync SchoolYearResolver of the interceptor.")]
+    public async Task SaveChanges_WritesAnAssessmentAuditEntry_ForANewAssessmentInAnUnlockedYear(bool useAsync)
     {
         var c = await SeedClosedAsync(unlocked: true);
         using var _ = c.Db;
@@ -123,7 +104,14 @@ public class AssessmentClosedYearTests
         await using (var context = c.Db.CreateContext())
         {
             context.Assessments.Add(new Assessment { GradeBucketId = c.Seed.BucketId, Title = "Test two", Date = Day });
-            await context.SaveChangesAsync();
+            if (useAsync)
+            {
+                await context.SaveChangesAsync();
+            }
+            else
+            {
+                context.SaveChanges();
+            }
         }
 
         await AssertAuditedAsync(c, nameof(Assessment));

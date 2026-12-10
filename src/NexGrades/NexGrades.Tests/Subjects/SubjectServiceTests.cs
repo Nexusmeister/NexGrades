@@ -55,26 +55,18 @@ public class SubjectServiceTests
         Assert.Equal(0, await SubjectCountAsync(db));
     }
 
-    [Fact]
-    public async Task CreateSubjectAsync_Throws_ForTooLongName()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task CreateSubjectAsync_Throws_ForTooLongNameOrShortCode(bool tooLongName)
     {
         using var db = new SqliteTestDatabase();
         var service = new SubjectService(db.CreateContextFactory(), Clock);
+        var name = tooLongName ? new string('a', SubjectService.MaxNameLength + 1) : "Test Subject";
+        var shortCode = tooLongName ? "TS" : new string('a', SubjectService.MaxShortCodeLength + 1);
 
         await Assert.ThrowsAsync<InvariantViolationException>(
-            () => service.CreateSubjectAsync(new string('a', SubjectService.MaxNameLength + 1), "TS", DefaultLayout));
-
-        Assert.Equal(0, await SubjectCountAsync(db));
-    }
-
-    [Fact]
-    public async Task CreateSubjectAsync_Throws_ForTooLongShortCode()
-    {
-        using var db = new SqliteTestDatabase();
-        var service = new SubjectService(db.CreateContextFactory(), Clock);
-
-        await Assert.ThrowsAsync<InvariantViolationException>(
-            () => service.CreateSubjectAsync("Test Subject", new string('a', SubjectService.MaxShortCodeLength + 1), DefaultLayout));
+            () => service.CreateSubjectAsync(name, shortCode, DefaultLayout));
 
         Assert.Equal(0, await SubjectCountAsync(db));
     }
@@ -199,28 +191,19 @@ public class SubjectServiceTests
         await AssertUnchangedAsync(db);
     }
 
-    [Fact]
-    public async Task UpdateSubjectAsync_Throws_ForTooLongName()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task UpdateSubjectAsync_Throws_ForTooLongNameOrShortCode(bool tooLongName)
     {
         using var db = new SqliteTestDatabase();
         var id = await SeedSubjectAsync(db);
         var service = new SubjectService(db.CreateContextFactory(), Clock);
+        var name = tooLongName ? new string('a', SubjectService.MaxNameLength + 1) : "Neues Fach";
+        var shortCode = tooLongName ? "NF" : new string('b', SubjectService.MaxShortCodeLength + 1);
 
         await Assert.ThrowsAsync<InvariantViolationException>(
-            () => service.UpdateSubjectAsync(id, new string('a', SubjectService.MaxNameLength + 1), "NF", DefaultLayout));
-
-        await AssertUnchangedAsync(db);
-    }
-
-    [Fact]
-    public async Task UpdateSubjectAsync_Throws_ForTooLongShortCode()
-    {
-        using var db = new SqliteTestDatabase();
-        var id = await SeedSubjectAsync(db);
-        var service = new SubjectService(db.CreateContextFactory(), Clock);
-
-        await Assert.ThrowsAsync<InvariantViolationException>(
-            () => service.UpdateSubjectAsync(id, "Neues Fach", new string('b', SubjectService.MaxShortCodeLength + 1), DefaultLayout));
+            () => service.UpdateSubjectAsync(id, name, shortCode, DefaultLayout));
 
         await AssertUnchangedAsync(db);
     }
