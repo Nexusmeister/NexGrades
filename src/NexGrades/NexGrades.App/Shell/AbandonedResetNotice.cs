@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using Microsoft.Extensions.Logging;
 using NexGrades.App.Infrastructure;
@@ -28,11 +29,16 @@ public sealed partial class AbandonedResetNotice(
     /// </summary>
     /// <param name="reason">Why the reset was abandoned.</param>
     /// <returns>The message in the current UI language.</returns>
+    /// <remarks>
+    /// Throws <c>UnreachableException</c> for a reason without an arm, so a new reason needs its own message instead of
+    /// silently showing another reason's text.
+    /// </remarks>
     public static string MessageFor(DatabaseResetAbandonReason reason) => reason switch
     {
         DatabaseResetAbandonReason.FileInUse => TextResources.Text("Shell_ResetAbandoned_FileInUse_Message"),
         DatabaseResetAbandonReason.BackupMissing => TextResources.Text("Shell_ResetAbandoned_BackupMissing_Message"),
-        _ => TextResources.Text("Shell_ResetAbandoned_DatabaseExists_Message"),
+        DatabaseResetAbandonReason.DatabaseExists => TextResources.Text("Shell_ResetAbandoned_DatabaseExists_Message"),
+        _ => throw new UnreachableException(),
     };
 
     /// <summary>
