@@ -37,6 +37,26 @@ of paying for the same mistake again.
 
 ## Entries
 
+### 2026-12-10: PR #301 (issue #299) Tests for AbandonedResetNotice and an exhaustive reason mapping
+
+- **Cost and friction:** no CI fix round. One review round (reviewer, sonnet) found no blockers, majors or minors.
+  Role-agent runs: csharp-coder (sonnet) 1 and tester (sonnet) 1 for the code and tests, reviewer (sonnet) 1 and
+  docs-writer (haiku) 1. No architect. The tester left a background full-suite `dotnet test` running after it handed
+  back. Its hung testhost locked the test project's bin folder and blocked the orchestrator's build until the lead
+  stopped it; the permission classifier denied a process kill. After the process was gone the full suite passed with
+  no hang (1015 + 1274 tests), so the hang was never traced to the new tests. Counted sleeps in the harness returned
+  instantly, so the waits used date-checked loops.
+- **Lessons:**
+  - A role agent must not leave a background test run alive after it hands back; it checks the process list before
+    it reports.
+  - Give every long `dotnet test` run `--blame-hang --blame-hang-timeout 5m`, so a hung test host ends the run
+    instead of locking the bin folder.
+- **Repeat check:** the background-process lesson is close to PR #239 (an AppHost and its containers kept running for
+  hours after the agent reported, and locked the build output), so the lead should weigh it under the Escalation rule.
+  The `--blame-hang` lesson is new. The denied kill repeats the denial lessons of PR #262, PR #290 and PR #291 (report
+  a denial, do not work around it). The wait lesson repeats PR #196 and later PRs; it is already a rule in
+  `.claude/agents/issue-orchestrator.md`, so no new escalation.
+
 ### 2026-12-10: PR #300 (issue #176) Organize Domain services and tests by feature folder
 
 - **Cost and friction:** no CI fix round, one review round (reviewer, sonnet): no findings. Pure move PR (81 renames,
