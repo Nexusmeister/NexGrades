@@ -52,10 +52,21 @@ public class ApplicationHostService(IServiceProvider serviceProvider) : IHostedS
             }
 
             _ = _navigationWindow.Navigate(typeof(HomePage));
-            await serviceProvider.GetRequiredService<OnboardingCoordinator>().OfferIfDueAsync();
+            _ = ShowStartupMessagesAsync();
         }
 
         await Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// The notice about an abandoned database reset comes first and is awaited, so the onboarding page is not opened
+    /// behind the modal dialog; the onboarding is offered once the user has closed it. It is not awaited by the host
+    /// start, because a dialog waiting for the user must not hold up the startup. Neither step throws.
+    /// </summary>
+    private async Task ShowStartupMessagesAsync()
+    {
+        await serviceProvider.GetRequiredService<AbandonedResetNotice>().ShowIfAbandonedAsync();
+        await serviceProvider.GetRequiredService<OnboardingCoordinator>().OfferIfDueAsync();
     }
 }
 

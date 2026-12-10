@@ -37,6 +37,23 @@ of paying for the same mistake again.
 
 ## Entries
 
+### 2026-12-09: PR #298 (issue #292) Abandoned database reset notice
+
+- **Cost and friction:** no CI fix round. One review round (reviewer, sonnet) gave no blockers or majors and three
+  minors. One minor is recorded as no action: hardening for an unobserved fire-and-forget call is not a realistic
+  risk. The other two are filed as follow-up issue #299. Role-agent runs: csharp-coder (sonnet) 1, including its own
+  tests, reviewer (sonnet) 1 and docs-writer (haiku) 3. No architect and no separate tester run. The first
+  docs-writer pass missed `docs/domain/onboarding.md`, so a small extra docs run was needed. The orchestrator's wait
+  loops returned instantly in this harness, so the waits made many calls that said nothing about elapsed time.
+- **Lessons:**
+  - Give docs-writer the list of every domain page a change touches, and have it search `docs/domain/` for the
+    changed behaviour.
+  - Wait for a long agent run on its completion notification, not on many short wait calls.
+- **Repeat check:** the docs-miss lesson is close to PR #239 (have the docs step search the whole repository for
+  statements the change makes false), so the lead should weigh it under the Escalation rule. The wait lesson repeats
+  PR #196, #219, #226, #233, #234, #238, #240, #255, #257, #262 and #297; it is already a rule in
+  `.claude/agents/issue-orchestrator.md`, so no new escalation.
+
 ### 2026-12-09: PR #297 (issue #185) First-start onboarding
 
 - **Cost and friction:** one review round (reviewer, opus) with no blockers or majors and three minors: a broad

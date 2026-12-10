@@ -41,7 +41,8 @@ public sealed class StartupDatabaseMigratorOnboardingTests : IDisposable
             new DatabaseBackupLocation(_environment.BackupDirectory),
             new DatabaseLocation($"Data Source={_environment.DatabasePath}", IsOverride: true),
             _settings,
-            NullLoggerFactory.Instance);
+            NullLoggerFactory.Instance,
+            new StartupResetOutcome());
     }
 
     private async Task ScheduleResetAsync()

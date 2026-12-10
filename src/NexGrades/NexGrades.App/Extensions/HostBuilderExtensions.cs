@@ -58,7 +58,8 @@ public static class HostBuilderExtensions
             .AddSingleton<MainWindowViewModel>()
             .AddSingleton<PageNavigator>()
             .AddSingleton<ISnackbarService, SnackbarService>()
-            .AddSingleton<IContentDialogService, ContentDialogService>();
+            .AddSingleton<IContentDialogService, ContentDialogService>()
+            .AddSingleton<AbandonedResetNotice>();
 
         services.AddSingleton<IUserService, UserService>();
         services.AddTransient<IFileSystemDialogService, WindowsFileSystemDialogService>();
@@ -200,6 +201,7 @@ public static class HostBuilderExtensions
         builder.Services.AddTransient<DatabaseBackupService>();
         builder.Services.AddTransient<DatabaseResetService>();
         builder.Services.AddTransient<DatabaseResetCoordinator>();
+        builder.Services.AddSingleton<StartupResetOutcome>();
         builder.Services.AddTransient<StartupDatabaseMigrator>();
 
         return builder;

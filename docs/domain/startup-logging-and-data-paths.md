@@ -30,11 +30,12 @@ startup fails, and how telemetry and privacy fit in.
    its cultures the process cultures. Neither throws, and both run before anything formats a date or reads a text.
    See [UI text and localization](ui-text-and-localization.md#startup-order).
 4. Relocate a legacy database, when there is no database override.
-5. Apply a pending database reset. `StartupDatabaseMigrator` calls `DatabaseResetService.ApplyPendingResetAsync`
-   first, before any connection opens the file. If a reset is scheduled, the database is removed and the next step
-   creates an empty one. A reset is abandoned, and the start goes on with the data kept, when the file is still in
-   use before it is moved, or when a database file already exists next to a leftover renamed file. Only a file that
-   cannot be deleted after the rename fails the start. See
+5. Apply a pending database reset. `StartupDatabaseMigrator` calls
+   `DatabaseResetService.ApplyPendingResetWithReasonAsync` first, before any connection opens the file. If a reset is
+   scheduled, the database is removed and the next step creates an empty one. A reset is abandoned, and the start goes
+   on with the data kept, when the file is still in use before it is moved, or when a database file already exists next
+   to a leftover renamed file. The outcome is recorded in `StartupResetOutcome`. The user is told about an abandoned
+   reset once the window opens (see below). Only a file that cannot be deleted after the rename fails the start. See
    [Reset database](updates-backups-and-settings.md#reset-database). After an applied reset,
    `StartupDatabaseMigrator` sets `OnboardingState` back to `NotStarted`, so the
    [first-start onboarding](onboarding.md) can be offered again. A failure to write the state does not stop the start.
@@ -44,9 +45,11 @@ startup fails, and how telemetry and privacy fit in.
    See [School year lifecycle](school-year-lifecycle.md).
 8. Apply the saved theme, then start the host, which shows the window.
 
-When the window opens Home, `ApplicationHostService` then calls `OnboardingCoordinator.OfferIfDueAsync`. The
-onboarding opens only when its state is `NotStarted` and the grade book is empty. A failed check means "not due" and
-never fails the start. See [First-start onboarding](onboarding.md).
+When the window opens Home, `ApplicationHostService` first calls `AbandonedResetNotice.ShowIfAbandonedAsync`. It shows
+the notice when a reset was abandoned and waits until the user closes it (see
+[Reset database](updates-backups-and-settings.md#reset-database)). Then it calls
+`OnboardingCoordinator.OfferIfDueAsync`. The onboarding opens only when its state is `NotStarted` and the grade book is
+empty. A failed check means "not due" and never fails the start. See [First-start onboarding](onboarding.md).
 
 Migrations run before the bootstrap, so the year is created in a migrated database. On exit, `App.OnExit` stops and
 disposes the host, then calls `SqliteConnection.ClearAllPools()` so the database file is released, and only then starts
@@ -114,7 +117,9 @@ See [Rules by area](../../AGENTS.md#rules-by-area) in `AGENTS.md`.
 - `NexGrades.App/Extensions/HostBuilderExtensions.cs`
 - `NexGrades.App/Infrastructure/StartupFailureHandler.cs`
 - `NexGrades.App/Infrastructure/StartupDatabaseMigrator.cs`
+- `NexGrades.App/Infrastructure/StartupResetOutcome.cs`
 - `NexGrades.App/Infrastructure/DatabaseResetFailedException.cs`
+- `NexGrades.App/Shell/AbandonedResetNotice.cs`
 - `NexGrades.Domain/Maintenance/DatabaseResetService.cs`
 - `NexGrades.App/Localization/AppLanguageService.cs`
 - `NexGrades.App/Localization/UiCultureApplier.cs`

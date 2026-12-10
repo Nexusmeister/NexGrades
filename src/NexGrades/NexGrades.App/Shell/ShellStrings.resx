@@ -14,5 +14,9 @@
   <data name="Shell_UpdateNotice_A11y" xml:space="preserve"><value>Update ready</value></data>
   <data name="Shell_UpdateNotice_Restart" xml:space="preserve"><value>Restart now</value></data>
   <data name="Shell_UpdateNotice_Restart_Tooltip" xml:space="preserve"><value>Close NexGrades, install the update and start it again</value></data>
+  <data name="Shell_ResetAbandoned_Title" xml:space="preserve"><value>Database was not reset</value></data>
+  <data name="Shell_ResetAbandoned_FileInUse_Message" xml:space="preserve"><value>The database reset was not applied because the database was still in use, for example by another NexGrades window. Your data is unchanged. Close any other NexGrades window and try again under Settings, Database.</value></data>
+  <data name="Shell_ResetAbandoned_BackupMissing_Message" xml:space="preserve"><value>The database reset was not applied because the backup made for it could not be found. Your data is unchanged. You can try again under Settings, Database.</value></data>
+  <data name="Shell_ResetAbandoned_DatabaseExists_Message" xml:space="preserve"><value>The database reset was not applied because a database already exists from an earlier interrupted reset. Your data is unchanged. You can try again under Settings, Database.</value></data>
   <data name="Shell_UpdateNotice_Ready_Format" xml:space="preserve"><value>Version {0} will be installed when you close NexGrades.</value><comment>{0} is the version number of the downloaded update.</comment></data>
 </root>

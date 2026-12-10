@@ -20,6 +20,7 @@ public static partial class ResourceFileTests
     // the same in both languages.
     private static readonly HashSet<string> _sameInGerman =
     [
+        "Common_Ok", // "OK" is the same word in German.
         "Settings_Language_System",
         "Settings_Language_English",
         "Settings_Language_German",
