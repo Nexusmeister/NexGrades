@@ -27,7 +27,11 @@ public sealed partial class PageNavigator
     // Mirrors the WPF-UI journal: one entry per page that was left and can be returned to, with the parameter that
     // page was opened with. The journal re-creates a transient page from its type alone, so without this the page
     // would come back without its id.
-    private readonly Stack<PageEntry> _history = new();
+    // The depth is capped so old parameters are not kept alive for the whole session. The journal of WPF-UI is not
+    // capped the same way, so the two may drift apart harmlessly: only the top entries matter for a back navigation.
+    private const int MaxHistoryDepth = 50;
+
+    private readonly LinkedList<PageEntry> _history = new();
     private PageEntry _currentEntry;
     private bool _hasCurrentEntry;
     private PageEntry? _returningTo;
@@ -115,7 +119,11 @@ public sealed partial class PageNavigator
             return goBack();
         }
 
-        var entry = _history.Pop();
+        // Assumes a refused back navigation returns false synchronously, so the popped entry can be pushed back, and
+        // that no navigation starts from a Navigated handler, so the single _returningTo and _pendingParameter
+        // fields are never overwritten while one navigation is still running.
+        var entry = _history.Last!.Value;
+        _history.RemoveLast();
         var version = entry.ViewModelType is { } type ? NavigationParameters.Set(type, entry.Parameter) : 0;
         _returningTo = entry;
         var navigated = false;
@@ -128,7 +136,7 @@ public sealed partial class PageNavigator
             _returningTo = null;
             if (!navigated)
             {
-                _history.Push(entry);
+                PushHistory(entry);
             }
 
             if (entry.ViewModelType is { } viewModelType)
@@ -221,7 +229,7 @@ public sealed partial class PageNavigator
         // that was shown before as the one to return to.
         if (_hasCurrentEntry && _returningTo is null)
         {
-            _history.Push(_currentEntry);
+            PushHistory(_currentEntry);
         }
 
         var parameter = _returningTo is { } returning
@@ -229,6 +237,15 @@ public sealed partial class PageNavigator
             : _pendingParameter;
         _currentEntry = new PageEntry(viewModel?.GetType(), parameter);
         _hasCurrentEntry = true;
+    }
+
+    private void PushHistory(PageEntry entry)
+    {
+        _history.AddLast(entry);
+        if (_history.Count > MaxHistoryDepth)
+        {
+            _history.RemoveFirst();
+        }
     }
 
     private readonly record struct PageEntry(Type? ViewModelType, object? Parameter);

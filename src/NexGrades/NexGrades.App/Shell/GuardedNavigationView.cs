@@ -20,6 +20,10 @@ public sealed class GuardedNavigationView : NavigationView, INavigationView
     /// <c>INavigationService.GoBack</c> (used by view models) takes this path too: the WPF-UI journal re-creates a
     /// transient page from its type alone, and <see cref="PageNavigator"/> restores the parameter of that page.
     /// </summary>
+    /// <remarks>
+    /// Callers must hold the control as <see cref="INavigationView"/> or <see cref="GuardedNavigationView"/>: calling
+    /// the base <see cref="NavigationView"/>'s <c>GoBack</c> bypasses the history and the guard.
+    /// </remarks>
     /// <returns>Whether the navigation went back.</returns>
     public new bool GoBack() => Guard is { } guard ? guard.GoBack(base.GoBack) : base.GoBack();
 

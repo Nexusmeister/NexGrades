@@ -104,6 +104,128 @@ public sealed class PageNavigatorBackNavigationTests
         });
     }
 
+    [Fact]
+    public void GoBack_AllowsForwardNavigation_AfterNothingWasToGoBackTo()
+    {
+        RunOnStaThread(() =>
+        {
+            using var host = new Host();
+
+            Assert.True(host.Navigator.NavigateWithHierarchy<DetailPage>(42));
+            Assert.False(host.Service.GoBack());
+            host.Received.Clear();
+
+            Assert.True(host.Navigator.NavigateWithHierarchy<SubPage>(7));
+            Assert.True(host.Service.GoBack());
+
+            Assert.Equal<object?[]>([7, 42], [.. host.Received]);
+        });
+    }
+
+    [Fact]
+    public void GoBack_RestoresParameterOfLeftPage_AfterPlainNavigateInTheMiddle()
+    {
+        RunOnStaThread(() =>
+        {
+            using var host = new Host();
+
+            Assert.True(host.Navigator.NavigateWithHierarchy<DetailPage>(1));
+            Assert.True(host.Navigator.NavigateWithHierarchy<SubPage>(7));
+            Assert.True(host.Service.Navigate(typeof(DetailPage)));
+            host.Received.Clear();
+
+            Assert.True(host.Service.GoBack());
+
+            Assert.Equal<object?[]>([7], [.. host.Received]);
+        });
+    }
+
+    [Fact]
+    public void TryGuardBack_RestoresParameter_WhenThePageAllowsLeaving()
+    {
+        RunOnStaThread(() =>
+        {
+            using var host = new Host();
+
+            Assert.True(host.Navigator.NavigateWithHierarchy<DetailPage>(42));
+            Assert.True(host.Navigator.NavigateWithHierarchy<SubPage>(7));
+            host.Received.Clear();
+
+            // The back button click handler is protected; this is the call it makes.
+            Assert.True(host.Navigator.TryGuardBack(host.Navigation.GoBack));
+
+            Assert.Equal<object?[]>([42], [.. host.Received]);
+        });
+    }
+
+    [Fact]
+    public void TryGuardBack_DoesNotNavigate_WhenThePageRefusesLeaving()
+    {
+        RunOnStaThread(() =>
+        {
+            using var host = new Host();
+
+            Assert.True(host.Navigator.NavigateWithHierarchy<DetailPage>(42));
+            Assert.True(host.Navigator.NavigateWithHierarchy<SubPage>(7));
+            host.Received.Clear();
+            host.AllowLeave = false;
+
+            Assert.True(host.Navigator.TryGuardBack(host.Navigation.GoBack));
+
+            Assert.Empty(host.Received);
+
+            host.AllowLeave = true;
+            Assert.True(host.Service.GoBack());
+
+            Assert.Equal<object?[]>([42], [.. host.Received]);
+        });
+    }
+
+    [Fact]
+    public void GoBack_KeepsHistory_WhenTheBackNavigationIsRefused()
+    {
+        RunOnStaThread(() =>
+        {
+            using var host = new Host();
+
+            Assert.True(host.Navigator.NavigateWithHierarchy<DetailPage>(42));
+            Assert.True(host.Navigator.NavigateWithHierarchy<SubPage>(7));
+            host.Received.Clear();
+
+            Assert.False(host.Navigator.GoBack(() => false));
+            Assert.Empty(host.Received);
+
+            Assert.True(host.Service.GoBack());
+
+            Assert.Equal<object?[]>([42], [.. host.Received]);
+        });
+    }
+
+    [Fact]
+    public void GoBack_RestoresParametersOfTheMostRecentPages_WhenNavigatedBeyondTheHistoryCap()
+    {
+        RunOnStaThread(() =>
+        {
+            using var host = new Host();
+
+            for (var i = 0; i < 60; i++)
+            {
+                Assert.True(i % 2 == 0
+                    ? host.Navigator.NavigateWithHierarchy<DetailPage>(i)
+                    : host.Navigator.NavigateWithHierarchy<SubPage>(i));
+            }
+
+            host.Received.Clear();
+
+            for (var i = 0; i < 5; i++)
+            {
+                Assert.True(host.Service.GoBack());
+            }
+
+            Assert.Equal<object?[]>([58, 57, 56, 55, 54], [.. host.Received]);
+        });
+    }
+
     private static void RunOnStaThread(Action action)
     {
         ExceptionDispatchInfo? failure = null;
@@ -135,7 +257,7 @@ public sealed class PageNavigatorBackNavigationTests
             _window.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("pack://application:,,,/NexGrades.App;component/Shell/ShellControlStyles.xaml") });
 
             Navigation = new GuardedNavigationView();
-            Navigation.SetPageProviderService(new Provider(Received));
+            Navigation.SetPageProviderService(new Provider(Received, () => AllowLeave));
             _window.Content = Navigation;
             _window.Show();
             _window.Measure(new Size(800, 600));
@@ -143,7 +265,7 @@ public sealed class PageNavigatorBackNavigationTests
             _window.ApplyTemplate();
             _window.UpdateLayout();
 
-            Service = new NavigationService(new Provider(Received));
+            Service = new NavigationService(new Provider(Received, () => AllowLeave));
             Service.SetNavigationControl(Navigation);
 
             // Runs the cleanup at once, like the shell does once the navigation callbacks have finished.
@@ -154,6 +276,8 @@ public sealed class PageNavigatorBackNavigationTests
 
         public List<object?> Received { get; } = [];
 
+        public bool AllowLeave { get; set; } = true;
+
         public GuardedNavigationView Navigation { get; }
 
         public NavigationService Service { get; }
@@ -163,15 +287,17 @@ public sealed class PageNavigatorBackNavigationTests
         public void Dispose() => _window.Close();
     }
 
-    private sealed class Provider(IList<object?> received) : INavigationViewPageProvider
+    private sealed class Provider(IList<object?> received, Func<bool> canLeave) : INavigationViewPageProvider
     {
         public object? GetPage(Type pageType) => pageType == typeof(DetailPage)
-            ? new DetailPage(new RecordingViewModel(received))
-            : new SubPage(new RecordingViewModel2(received));
+            ? new DetailPage(new RecordingViewModel(received, canLeave))
+            : new SubPage(new RecordingViewModel2(received, canLeave));
     }
 
-    public sealed class RecordingViewModel(IList<object?> received) : ViewModel
+    public sealed class RecordingViewModel(IList<object?> received, Func<bool> canLeave) : ViewModel
     {
+        public override Task<bool> CanLeaveAsync(CancellationToken cancellationToken = default) => Task.FromResult(canLeave());
+
         protected override Task OnNavigatedToAsync(object? parameter)
         {
             received.Add(parameter);
@@ -180,8 +306,10 @@ public sealed class PageNavigatorBackNavigationTests
         }
     }
 
-    public sealed class RecordingViewModel2(IList<object?> received) : ViewModel
+    public sealed class RecordingViewModel2(IList<object?> received, Func<bool> canLeave) : ViewModel
     {
+        public override Task<bool> CanLeaveAsync(CancellationToken cancellationToken = default) => Task.FromResult(canLeave());
+
         protected override Task OnNavigatedToAsync(object? parameter)
         {
             received.Add(parameter);

@@ -311,6 +311,10 @@ particular:
   source view model. The target view model reads it by overriding
   `protected override Task OnNavigatedToAsync(object? parameter)`. The parameter is `null` when the page is opened
   without one (an Add flow), so reset to the add state. Do not add per-page singleton "request" or mailbox objects.
+  Back navigation (`INavigationService.GoBack`, the back button, Alt+Left) also goes through `PageNavigator`, via
+  `GuardedNavigationView.GoBack`. `PageNavigator` keeps a history of the view model types and parameters of the pages
+  left, so a transient page that is returned to gets its parameter again in `OnNavigatedToAsync`. View models must call
+  `INavigationService.GoBack`, never the base `NavigationView.GoBack`, which skips that history and the guard.
   `PageLifetimeTests` in `NexGrades.App.Tests` enforces this. It finds pages by implementing
   `INavigableView<TViewModel>`, so a new page must implement it to be checked. It asserts that each page and its view
   model share a lifetime, that the navigation roots in its `_rootPages` set are singletons, and that every other page
