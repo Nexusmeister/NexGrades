@@ -248,22 +248,19 @@ public sealed class PageNavigatorBackNavigationTests
 
     private sealed class Host : IDisposable
     {
-        private readonly Window _window;
-
         public Host()
         {
-            _window = new Window { Width = 800, Height = 600 };
-            _window.Resources.MergedDictionaries.Add(new ThemesDictionary { Theme = ApplicationTheme.Dark });
-            _window.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("pack://application:,,,/NexGrades.App;component/Shell/ShellControlStyles.xaml") });
-
-            Navigation = new GuardedNavigationView();
+            // No top-level Window: measuring a Window asks Win32 for the window's min/max size, and WPF fail-fasts
+            // when that is invalid (seen on a CI runner without a usable desktop). The control is laid out alone at a
+            // fixed size, which is all the template needs.
+            Navigation = new GuardedNavigationView { Width = 800, Height = 600 };
+            Navigation.Resources.MergedDictionaries.Add(new ThemesDictionary { Theme = ApplicationTheme.Dark });
+            Navigation.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("pack://application:,,,/NexGrades.App;component/Shell/ShellControlStyles.xaml") });
             Navigation.SetPageProviderService(new Provider(Received, () => AllowLeave));
-            _window.Content = Navigation;
-            _window.Show();
-            _window.Measure(new Size(800, 600));
-            _window.Arrange(new Rect(0, 0, 800, 600));
-            _window.ApplyTemplate();
-            _window.UpdateLayout();
+            Navigation.Measure(new Size(800, 600));
+            Navigation.Arrange(new Rect(0, 0, 800, 600));
+            Navigation.ApplyTemplate();
+            Navigation.UpdateLayout();
 
             Service = new NavigationService(new Provider(Received, () => AllowLeave));
             Service.SetNavigationControl(Navigation);
@@ -284,7 +281,7 @@ public sealed class PageNavigatorBackNavigationTests
 
         public PageNavigator Navigator { get; }
 
-        public void Dispose() => _window.Close();
+        public void Dispose() => Navigation.Guard = null;
     }
 
     private sealed class Provider(IList<object?> received, Func<bool> canLeave) : INavigationViewPageProvider
