@@ -1,5 +1,4 @@
 using System.Diagnostics.CodeAnalysis;
-using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.EntityFrameworkCore;
@@ -94,7 +93,7 @@ public sealed partial class YearLockViewModel : ObservableObject
     public bool IsUnlocked => IsClosed && IsWritable;
 
     /// <summary>When the year was closed, formatted as a short date; empty when unknown.</summary>
-    public string ClosedOnText => State?.ClosedOn is { } closedOn ? closedOn.ToString("d", CultureInfo.CurrentCulture) : string.Empty;
+    public string ClosedOnText => State?.ClosedOn is { } closedOn ? closedOn.ToString("d", TextResources.FormatCulture) : string.Empty;
 
     /// <summary>Tells the user when the year was closed, as one translatable sentence; empty when unknown.</summary>
     public string ClosedOnMessage =>
@@ -102,7 +101,7 @@ public sealed partial class YearLockViewModel : ObservableObject
 
     /// <summary>When the unlock ends, formatted for the current culture; empty when the year is not unlocked.</summary>
     public string UnlockedUntilText =>
-        IsUnlocked && State?.UnlockedUntil is { } until ? until.ToString("g", CultureInfo.CurrentCulture) : string.Empty;
+        IsUnlocked && State?.UnlockedUntil is { } until ? until.ToString("g", TextResources.FormatCulture) : string.Empty;
 
     /// <summary>Why the year was unlocked; empty when it is not unlocked.</summary>
     public string UnlockReason => IsUnlocked ? State?.UnlockReason ?? string.Empty : string.Empty;
@@ -186,7 +185,7 @@ public sealed partial class YearLockViewModel : ObservableObject
             return;
         }
 
-        ShowSuccess(TextResources.Format("Core_YearLock_Unlock_Success_Format", label, request.Until.ToString("g", CultureInfo.CurrentCulture)));
+        ShowSuccess(TextResources.Format("Core_YearLock_Unlock_Success_Format", label, request.Until.ToString("g", TextResources.FormatCulture)));
     }
 
     /// <summary>Locks the year again at once.</summary>

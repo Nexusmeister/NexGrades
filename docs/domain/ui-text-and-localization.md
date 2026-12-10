@@ -35,10 +35,11 @@ Each area has its own resource pair, next to the code that uses it:
 
 The code that reads the text is in `NexGrades.App/Localization/`:
 
-- `TextResources.cs`: the registry of areas and the lookup (`Get`, `Text`, `Format`).
+- `TextResources.cs`: the registry of areas, the lookup (`Get`, `Text`, `Format`) and the cultures that text and
+  formats use (`UiCulture`, `FormatCulture`).
 - `TextExtension.cs`: the `{loc:Text}` markup extension for XAML.
 - `UiCultureResolver.cs`: chooses the two cultures from the saved setting and the Windows cultures.
-- `UiCultureApplier.cs`: applies the cultures to the process at startup.
+- `UiCultureApplier.cs`: records the cultures for the process and applies them to the thread cultures at startup.
 - `AppLanguageService.cs`: loads and saves the setting, and reports whether a restart is pending.
 - `UiCultures.cs` and `LanguagePreference.cs`: the value types of the two cultures and the setting.
 
@@ -117,6 +118,11 @@ with an English region still gets German text with German formats. `UiCultureRes
 
 Further rules:
 
+- Code reads the text culture from `TextResources.UiCulture` and the format culture from `TextResources.FormatCulture`.
+  It never reads `CultureInfo.CurrentUICulture` or `CultureInfo.CurrentCulture` for UI text, because those are the
+  thread's cultures, and the UI thread loses the cultures that startup set (see [Startup order](#startup-order)).
+  Both properties return the applied cultures and fall back to the thread cultures only while nothing is applied,
+  as in tests. `{loc:Text}` reads `UiCulture` when the XAML loads.
 - Averages use the decimal comma in German (`2,3`). Dates follow the format culture.
 - `TextResources.Format` reads the text in the UI culture and formats the arguments in the format culture.
 - Persisted and audit values use `CultureInfo.InvariantCulture`, as before. They are never shown as text.
@@ -136,7 +142,7 @@ Further rules:
 2. The startup lines are logged and the telemetry listeners are created.
 3. `AppLanguageService.InitializeAsync` reads the saved setting and resolves the cultures. It never throws: an
    unreadable file means the System setting.
-4. `UiCultureApplier.Apply` applies the cultures.
+4. `UiCultureApplier.Apply` records the cultures and applies them to the process (see below).
 5. The legacy database is relocated, the database is backed up and migrated, the Active year is bootstrapped, the
    theme is applied and the host starts.
 
@@ -144,10 +150,16 @@ The language is set after telemetry and before the relocation, the backup and th
 step 4 shows the error box in the Windows language. See
 [Startup, logging and data paths](startup-logging-and-data-paths.md#startup-sequence).
 
-`UiCultureApplier.Apply` sets the `CultureInfo.DefaultThreadCurrent*` values as well as the current cultures. The
-default values give every new thread and the thread pool the same cultures, and they survive the `await` in
-`OnStartup`. It also replaces the WPF default of `FrameworkElement.LanguageProperty` once per process, so XAML
-bindings format in the format culture. That replacement can happen only once, so a later call leaves it unchanged.
+`UiCultureApplier.Apply` first records the cultures in `TextResources`, which is what `UiCulture` and `FormatCulture`
+return from then on. It then sets the `CultureInfo.DefaultThreadCurrent*` values as well as the current cultures. The
+default values give every thread started later, and the thread pool, the same cultures. The current cultures alone
+are not enough. `OnStartup` is an `async void` method, and the thread cultures set in its chain are discarded when
+the chain returns to the dispatcher. The UI thread then falls back to the Windows language for every later callback,
+so pages, dialogs, snackbars and readiness texts would show the Windows language. `Apply` therefore also queues the
+same two assignments on the dispatcher at `DispatcherPriority.Send`, so the UI thread sets them again. Nothing is
+queued when no WPF `Application` runs, as in tests. `Apply` also replaces the WPF default of
+`FrameworkElement.LanguageProperty` once per process, so XAML bindings format in the format culture. That replacement
+can happen only once, so a later call leaves it unchanged.
 
 ## Language setting
 
@@ -164,13 +176,13 @@ bindings format in the format culture. That replacement can happen only once, so
 The exports take their cultures when they are written. Text comes from the UI culture. Numbers and dates come from the
 format culture, with the exceptions noted below.
 
-- The class overview. `SubjectOverviewExporter.ExportAsync` passes `CultureInfo.CurrentUICulture` and
-  `CultureInfo.CurrentCulture` to `SubjectOverviewExcelWriter.Write(table, output, uiCulture, formatCulture = null)`.
+- The class overview. `SubjectOverviewExporter.ExportAsync` passes `TextResources.UiCulture` and
+  `TextResources.FormatCulture` to `SubjectOverviewExcelWriter.Write(table, output, uiCulture, formatCulture = null)`.
   The writer takes from the UI culture the column headers and the `Yes` marker in the "Final grade set by teacher"
   column. It formats the date in the "left on" marker, which is appended to a student's name, in the format culture;
-  `null` means `CultureInfo.CurrentCulture`. The sheet name is built from the subject, class and school year and is
+  `null` means `TextResources.FormatCulture`. The sheet name is built from the subject, class and school year and is
   not translated.
-- The notes export. `NoteExporter.WriteAsync` passes `CultureInfo.CurrentUICulture` to
+- The notes export. `NoteExporter.WriteAsync` passes `TextResources.UiCulture` to
   `NoteExcelWriter.Write(table, output, uiCulture)`. The writer takes the sheet name, the labels above the table and
   the headers from the UI culture. It has no format culture: its dates are Excel dates, see below.
 - The suggested file names. `NoteExporter.SuggestFileName(table, uiCulture)` localizes only its leading word; its dates
@@ -195,8 +207,17 @@ separator in its own locale too. See [Exports](exports.md).
   - the German satellite assembly contains the neutral keys for every registered area.
 - `TextResourcesTests`, `UiCultureResolverTests`, `AppLanguageServiceTests` and `LanguageSettingsStoreTests` cover the
   lookup, the culture rules, the saving and loading of the setting.
+- `AppliedCultureTests` checks that text and formats read the applied cultures and not the thread's. Each case sets the
+  thread cultures to German, applies English (or another pair) and then reads a key, a `_Format` key, a formatter, a
+  `{loc:Text}` in a loaded view or a parsed XAML string. It covers the UI thread, a pool thread, a new thread and a
+  later dispatcher callback after an `async void` startup, which is the case that showed the Windows language. The
+  tests run in the `AppliedCulture` collection (`AppliedCultureState` in `TestSupport/`), which disables
+  parallelization, because `TextResources.SetApplied` and the `CultureInfo.DefaultThreadCurrent*` values are
+  process-wide. A test that applies cultures joins that collection and restores them afterwards, with
+  `TextResources.SetApplied(null)` and the default thread cultures, so the next test falls back to the thread cultures.
 - The `*GermanTextTests` files (for example `StudentsGermanTextTests`) check the German text of a feature. Each test
-  sets `CurrentUICulture` and `CurrentCulture` itself and restores them afterwards.
+  sets `CurrentUICulture` and `CurrentCulture` itself and restores them afterwards. Nothing is applied while they run,
+  because the `AppliedCulture` collection runs after the parallel tests.
 - `TestCultureInitializer` pins the test process to en-US with a module initializer, so the tests give the same
   formats and text on a German machine.
 - `ResourceKeyUsageTests` scans every `.xaml` and `.cs` file of `NexGrades.App` (not `obj` or `bin`) and checks that:

@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Windows.Markup;
 
 namespace NexGrades.App.Localization;
@@ -14,5 +13,5 @@ public sealed class TextExtension(string key) : MarkupExtension
     public string Key { get; } = key;
 
     /// <inheritdoc />
-    public override object ProvideValue(IServiceProvider serviceProvider) => TextResources.Get(Key, CultureInfo.CurrentUICulture);
+    public override object ProvideValue(IServiceProvider serviceProvider) => TextResources.Get(Key, TextResources.UiCulture);
 }

@@ -1,4 +1,3 @@
-using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using NexGrades.App.Localization;
 using NexGrades.Domain.Grading;
@@ -27,7 +26,7 @@ public sealed class StudentGradeRow : ObservableObject
         AssessmentTitle = grade.AssessmentTitle;
         Token = grade.Token;
         RecordedOn = grade.RecordedOn;
-        DateText = grade.RecordedOn.ToString("d", CultureInfo.CurrentCulture);
+        DateText = grade.RecordedOn.ToString("d", TextResources.FormatCulture);
         Label = grade.Label;
         Comment = grade.Comment;
         IsExempt = isExempt;
