@@ -37,6 +37,27 @@ of paying for the same mistake again.
 
 ## Entries
 
+### 2026-12-10: PR #305 (issue #274) Test audit
+
+- **Cost and friction:** one review round with four minors, all fixed in scope. No CI fix round so far, no blocked
+  steps and no denied actions. The tester's first audit doc claimed a docs/code disagreement about
+  `ClassGroup.FoundedInSchoolYearId` that the code does not have. The resolver test seeded only one school year, and an
+  overlap test had no control case. Test-only change: NexGrades.Tests 1015 -> 1046 tests, NexGrades.App.Tests 1262 ->
+  1263; NexGrades.Tests coverage 97.79% -> 98.06%. NexGrades.Tests wall time fell from about 1.1 min to about 16-20 s
+  by copying one migrated template database per process. About 11 role-agent runs: architect (opus) 1, reviewer (opus)
+  and (sonnet) 1 each, tester (sonnet) 3, docs-writer (haiku) 3, and this entry. The orchestrator's sleep-based waits
+  were unreliable in this harness.
+- **Lessons:**
+  - Before a doc or report says that code and docs disagree, read the code it names; the claim here was wrong.
+  - Brief testers to add a control case to every overlap test, and a second seeded id to every resolver test.
+  - Wait on long agent runs with a for-loop that sleeps for real and checks a deadline, not counted background sleeps.
+- **Repeat check:** the control-case lesson is close to PR #280 (assert an expected row exists first, so the test
+  proves the path runs) and PR #238 (a test must reach the guard it names); the lead should weigh it under the same
+  rule. The seeding lesson is new. The disagreement lesson is close to PR #230 and PR #246 (check each docs claim
+  against the code or behaviour it cites); the lead should weigh it under the Escalation rule. The wait lesson repeats
+  PR #196, #219, #226, #233, #234, #238, #240, #255, #257 and #262; it is already a rule in
+  `.claude/agents/issue-orchestrator.md`, so no new escalation.
+
 ### 2026-12-10: PR #300 (issue #176) Organize Domain services and tests by feature folder
 
 - **Cost and friction:** no CI fix round, one review round (reviewer, sonnet): no findings. Pure move PR (81 renames,
