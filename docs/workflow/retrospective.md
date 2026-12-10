@@ -37,6 +37,26 @@ of paying for the same mistake again.
 
 ## Entries
 
+### 2026-12-10: PR #322 (issue #309) Light theme secondary text legibility
+
+- **Cost and friction:** no CI fix rounds and no denied actions. The issue's stated cause, a wrong resource, was
+  wrong: WPF-UI's Secondary text brush already passes WCAG AA contrast on paper. The real problem was thin 12px
+  text. The fix is a darker `Ng.Brush.TextSecondary` at 0.8 opacity, found by measuring the contrast ratio and the
+  rendered pixels. One review round (reviewer, sonnet) gave no blockers or majors and two minors, both no action:
+  icons still use `TextFillColorSecondaryBrush`, and `ui:Badge` Secondary is not text. `SchoolYearPage` was left
+  out, because the parallel PR #315 edits it; it moves to follow-up #321. Sleep-based waits returned instantly in
+  this harness and cost many wasted calls. About 4 role-agent runs: ui-designer (sonnet) 1, reviewer (sonnet) 1,
+  docs-writer (haiku) 1, plus the orchestrator.
+- **Lessons:**
+  - Measure a contrast report on the rendered pixels as well as the resource value before choosing a fix; a value
+    that passes on paper can still fail on thin text.
+  - When a parallel open PR edits a page, move that page to a follow-up issue that names the PR it waits on.
+  - In this harness, wait for agent notifications instead of counted sleeps.
+- **Repeat check:** the measure-first lesson is close to PR #257 (check a UI hypothesis against the reported
+  screenshots before fixing), so the lead should weigh it under the Escalation rule. The parallel-PR lesson is new.
+  The wait lesson repeats PR #196, #219, #226, #233, #234, #238, #240, #255, #257, #262, #266, #269, #272 and #318;
+  it is already a rule in `.claude/agents/issue-orchestrator.md`, so no new escalation.
+
 ### 2026-12-10: PR #318 (issue #302) Remove unused AverageService
 
 - **Cost and friction:** no CI fix rounds so far, no blocked steps and no denied actions. One review round gave no
