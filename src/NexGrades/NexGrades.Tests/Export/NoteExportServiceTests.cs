@@ -38,7 +38,8 @@ public class NoteExportServiceTests
         int? classId = null,
         int? yearId = null,
         int? studentId = null,
-        string? category = null)
+        string? category = null,
+        DateTime? lastEditedOn = null)
     {
         await using var context = db.CreateContext();
         context.Add(new Note
@@ -49,6 +50,7 @@ public class NoteExportServiceTests
             Text = text,
             Category = category,
             CreatedOn = createdOn,
+            LastEditedOn = lastEditedOn,
             ArchivedOn = archivedOn,
         });
         await context.SaveChangesAsync();
@@ -372,5 +374,21 @@ public class NoteExportServiceTests
         Assert.Equal(edited, row.LastEditedOn);
         Assert.Equal("2025/26", row.SchoolYearLabel);
         Assert.Null(row.ArchivedOn);
+    }
+
+    [Fact]
+    public async Task BuildAsync_FiltersOnCreatedOn_NotLastEditedOn()
+    {
+        using var db = new SqliteTestDatabase();
+        var fixture = await SeedAsync(db);
+        await AddNoteAsync(
+            db, fixture, "created before, edited inside", new DateTime(2025, 9, 20, 8, 0, 0), lastEditedOn: new DateTime(2025, 10, 5, 8, 0, 0));
+        await AddNoteAsync(
+            db, fixture, "created inside, edited after", new DateTime(2025, 10, 6, 8, 0, 0), lastEditedOn: new DateTime(2025, 12, 1, 8, 0, 0));
+
+        var table = await CreateService(db).BuildAsync(
+            fixture.StudentId, new DateOnly(2025, 10, 1), new DateOnly(2025, 10, 31), false);
+
+        Assert.Equal(["created inside, edited after"], Texts(table));
     }
 }

@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using NexGrades.Data.Entities;
 using NexGrades.Domain.Exceptions;
 using NexGrades.Domain.Grades;
@@ -88,7 +89,7 @@ public class GradeSheetStudentGradesTests
         await seed.AddGradeAsync(student, 4.0m, Day, bucketId: oral);
         await using (var context = db.CreateContext())
         {
-            var subjectId = context.SubjectInstances.Single(si => si.Id == seed.SubjectInstanceId).SubjectId;
+            var subjectId = (await context.SubjectInstances.SingleAsync(si => si.Id == seed.SubjectInstanceId)).SubjectId;
             context.BucketTemplates.AddRange(
                 new BucketTemplate { SubjectId = subjectId, Name = "Written", Weight = 10m, SortOrder = 1 },
                 new BucketTemplate { SubjectId = subjectId, Name = "Oral", Weight = 90m, SortOrder = 2 });
@@ -590,5 +591,20 @@ public class GradeSheetStudentGradesTests
         var subject = Single(overview);
         Assert.Equal([seed.BucketId], [.. subject.Buckets.Select(b => b.BucketId)]);
         Assert.Equal(2.0m, subject.SubjectAverage);
+    }
+
+    [Fact]
+    public async Task GetStudentGradesAsync_StoresNoFinalGradeRow_WhenReturningAProposal()
+    {
+        using var db = new SqliteTestDatabase();
+        var seed = await GradeSheetSeed.CreateAsync(db);
+        var student = await seed.AddStudentAsync("Test", "Alpha");
+        await seed.AddGradeAsync(student, 3.0m, Day);
+
+        var subject = Single(await CreateService(db).GetStudentGradesAsync(student, seed.YearId));
+
+        Assert.Equal(3m, subject.ProposedFinalGrade);
+        await using var verify = db.CreateContext();
+        Assert.Empty(await verify.FinalGrades.ToListAsync());
     }
 }

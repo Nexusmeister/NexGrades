@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.Extensions.Logging.Abstractions;
 using NexGrades.Data.Entities;
 using NexGrades.Domain.SchoolYears;
@@ -28,21 +29,17 @@ public class SchoolYearServiceYearEndReminderTests
         return year.Id;
     }
 
-    [Fact]
-    public void IsYearEndReminderDue_ReturnsFalse_TwentyNineDaysBeforeTheEnd() =>
-        Assert.False(SchoolYearService.IsYearEndReminderDue(EndDate, EndDate.AddDays(-29).AddHours(23).AddMinutes(59)));
-
-    [Fact]
-    public void IsYearEndReminderDue_ReturnsTrue_OnTheFirstDayOfTheWindow() =>
-        Assert.True(SchoolYearService.IsYearEndReminderDue(EndDate, EndDate.AddDays(-28)));
-
-    [Fact]
-    public void IsYearEndReminderDue_IgnoresTheTimeOfDay_OnTheFirstDayOfTheWindow() =>
-        Assert.True(SchoolYearService.IsYearEndReminderDue(EndDate.AddHours(18), EndDate.AddDays(-28).AddMinutes(1)));
-
-    [Fact]
-    public void IsYearEndReminderDue_ReturnsTrue_LongAfterTheEnd() =>
-        Assert.True(SchoolYearService.IsYearEndReminderDue(EndDate, EndDate.AddDays(400)));
+    [Theory]
+    [InlineData("2026-07-31", "2026-07-02T23:59:00", false)]
+    [InlineData("2026-07-31", "2026-07-03T00:00:00", true)]
+    [InlineData("2026-07-31T18:00:00", "2026-07-03T00:01:00", true)]
+    [InlineData("2026-07-31", "2027-09-04T00:00:00", true)]
+    public void IsYearEndReminderDue_ReturnsExpected_ForNow(string endDate, string now, bool expected) =>
+        Assert.Equal(
+            expected,
+            SchoolYearService.IsYearEndReminderDue(
+                DateTime.Parse(endDate, CultureInfo.InvariantCulture),
+                DateTime.Parse(now, CultureInfo.InvariantCulture)));
 
     [Fact]
     public async Task GetYearEndReminderAsync_ReturnsNull_TwentyNineDaysBeforeTheEnd()
@@ -70,52 +67,20 @@ public class SchoolYearServiceYearEndReminderTests
         Assert.False(reminder.HasEnded);
     }
 
-    [Fact]
-    public async Task GetYearEndReminderAsync_ReturnsReminderNotEnded_InsideTheWindow()
+    [Theory]
+    [InlineData("2026-07-21T14:00:00", false)]
+    [InlineData("2026-07-31T23:59:00", false)]
+    [InlineData("2026-08-01T00:01:00", true)]
+    [InlineData("2026-12-28T00:00:00", true)]
+    public async Task GetYearEndReminderAsync_ReportsHasEnded_ForNow(string now, bool hasEnded)
     {
         using var db = new SqliteTestDatabase();
         await SeedYearAsync(db, SchoolYearStatus.Active);
 
-        var reminder = await CreateService(db, EndDate.AddDays(-10).AddHours(14)).GetYearEndReminderAsync();
+        var reminder = await CreateService(db, DateTime.Parse(now, CultureInfo.InvariantCulture)).GetYearEndReminderAsync();
 
         Assert.NotNull(reminder);
-        Assert.False(reminder.HasEnded);
-    }
-
-    [Fact]
-    public async Task GetYearEndReminderAsync_ReturnsReminderNotEnded_OnTheEndDateLateInTheDay()
-    {
-        using var db = new SqliteTestDatabase();
-        await SeedYearAsync(db, SchoolYearStatus.Active);
-
-        var reminder = await CreateService(db, EndDate.AddHours(23).AddMinutes(59)).GetYearEndReminderAsync();
-
-        Assert.NotNull(reminder);
-        Assert.False(reminder.HasEnded);
-    }
-
-    [Fact]
-    public async Task GetYearEndReminderAsync_ReturnsReminderEnded_TheDayAfterTheEnd()
-    {
-        using var db = new SqliteTestDatabase();
-        await SeedYearAsync(db, SchoolYearStatus.Active);
-
-        var reminder = await CreateService(db, EndDate.AddDays(1).AddMinutes(1)).GetYearEndReminderAsync();
-
-        Assert.NotNull(reminder);
-        Assert.True(reminder.HasEnded);
-    }
-
-    [Fact]
-    public async Task GetYearEndReminderAsync_ReturnsReminderEnded_MonthsAfterTheEndWhileStillActive()
-    {
-        using var db = new SqliteTestDatabase();
-        await SeedYearAsync(db, SchoolYearStatus.Active);
-
-        var reminder = await CreateService(db, EndDate.AddDays(150)).GetYearEndReminderAsync();
-
-        Assert.NotNull(reminder);
-        Assert.True(reminder.HasEnded);
+        Assert.Equal(hasEnded, reminder.HasEnded);
     }
 
     [Fact]

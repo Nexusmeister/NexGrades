@@ -85,36 +85,18 @@ public class DatabaseBackupFileNameTests
         Assert.True(DatabaseBackupFileName.HasVersion(fileName, version));
     }
 
-    [Fact]
-    public void HasVersion_ReturnsFalse_ForPrereleaseNameWhenAskedForReleaseVersion()
+    [Theory]
+    [InlineData("1.2.0-beta.1", "1.2.0")]
+    [InlineData("1.2", "1.2.0")]
+    [InlineData("1.2.0", "1.2")]
+    [InlineData("1.2.01", "1.2.0")]
+    [InlineData(null, "1.2.0")]
+    [InlineData("1.2.0", null)]
+    public void HasVersion_ReturnsFalse_ForCreatedNameOfAnotherVersion(string? createdWith, string? askedFor)
     {
-        var name = DatabaseBackupFileName.Create(_stamp, "1.2.0-beta.1");
+        var name = DatabaseBackupFileName.Create(_stamp, createdWith);
 
-        Assert.False(DatabaseBackupFileName.HasVersion(name, "1.2.0"));
-    }
-
-    [Fact]
-    public void HasVersion_ReturnsFalse_ForShorterVersionNameWhenAskedForLongerVersion()
-    {
-        var name = DatabaseBackupFileName.Create(_stamp, "1.2");
-
-        Assert.False(DatabaseBackupFileName.HasVersion(name, "1.2.0"));
-    }
-
-    [Fact]
-    public void HasVersion_ReturnsFalse_ForLongerVersionNameWhenAskedForShorterVersion()
-    {
-        var name = DatabaseBackupFileName.Create(_stamp, "1.2.0");
-
-        Assert.False(DatabaseBackupFileName.HasVersion(name, "1.2"));
-    }
-
-    [Fact]
-    public void HasVersion_ReturnsFalse_ForVersionThatOnlyDiffersByTrailingDigit()
-    {
-        var name = DatabaseBackupFileName.Create(_stamp, "1.2.01");
-
-        Assert.False(DatabaseBackupFileName.HasVersion(name, "1.2.0"));
+        Assert.False(DatabaseBackupFileName.HasVersion(name, askedFor));
     }
 
     [Theory]
@@ -136,22 +118,6 @@ public class DatabaseBackupFileNameTests
         var name = DatabaseBackupFileName.Create(_stamp, null);
 
         Assert.True(DatabaseBackupFileName.HasVersion(name, version));
-    }
-
-    [Fact]
-    public void HasVersion_ReturnsFalse_ForUnknownNameWhenAskedForARealVersion()
-    {
-        var name = DatabaseBackupFileName.Create(_stamp, null);
-
-        Assert.False(DatabaseBackupFileName.HasVersion(name, "1.2.0"));
-    }
-
-    [Fact]
-    public void HasVersion_ReturnsFalse_ForVersionedNameWhenVersionIsMissing()
-    {
-        var name = DatabaseBackupFileName.Create(_stamp, "1.2.0");
-
-        Assert.False(DatabaseBackupFileName.HasVersion(name, null));
     }
 
     [Theory]

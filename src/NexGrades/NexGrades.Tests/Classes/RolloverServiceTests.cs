@@ -95,7 +95,7 @@ public class RolloverServiceTests
         context.AddRange(year, group, instance);
         await context.SaveChangesAsync();
 
-        var service = new RolloverService(db.CreateContextFactory(), new FixedClock(DateTime.Now));
+        var service = new RolloverService(db.CreateContextFactory(), new FixedClock(new DateTime(2025, 9, 1)));
 
         await Assert.ThrowsAsync<InvariantViolationException>(
             () => service.RollClassInstanceForwardAsync(instance.Id, year.Id, "6A", DefaultName));
@@ -114,7 +114,7 @@ public class RolloverServiceTests
         context.AddRange(year, teacher, group, instance);
         await context.SaveChangesAsync();
 
-        var service = new RolloverService(db.CreateContextFactory(), new FixedClock(DateTime.Now));
+        var service = new RolloverService(db.CreateContextFactory(), new FixedClock(new DateTime(2025, 9, 1)));
         await service.ArchiveClassInstanceAsync(instance.Id, endClassGroup: true);
 
         await using var verify = db.CreateContext();
@@ -825,5 +825,91 @@ public class RolloverServiceTests
         await AssertNothingCreatedInTargetAsync(db, years.TargetId);
         await using var verify = db.CreateContext();
         Assert.Equal(ClassInstanceStatus.Active, (await verify.ClassInstances.SingleAsync(ci => ci.Id == classId)).Status);
+    }
+
+    [Fact]
+    public async Task RollClassInstanceForwardAsync_CopiesParticipationOverrides_ForCarriedStudentsOnly()
+    {
+        using var db = new SqliteTestDatabase();
+        var years = await SeedYearsAsync(db);
+        var (classId, _) = await AddClassAsync(db, years.OldId, "5A");
+        var carriedId = await AddStudentAsync(db, classId, "Carried", new DateTime(2025, 8, 1));
+        var leftId = await AddStudentAsync(db, classId, "Left", new DateTime(2025, 8, 1), leftOn: new DateTime(2026, 2, 1));
+        var noRowId = await AddStudentAsync(db, classId, "NoRow", new DateTime(2025, 8, 1));
+        var (_, subjectInstanceId) = await AddSubjectAsync(db, classId, "Subject A", new BucketTemplate { Name = "Written", Weight = 100m });
+
+        var from = new DateTime(2025, 9, 1);
+        var to = new DateTime(2026, 1, 31);
+        int oldCarriedRowId;
+        await using (var seed = db.CreateContext())
+        {
+            var carriedRow = new SubjectParticipation { SubjectInstanceId = subjectInstanceId, StudentId = carriedId, Mode = ParticipationMode.Exempt, From = from, To = to };
+            seed.SubjectParticipations.AddRange(
+                carriedRow,
+                new SubjectParticipation { SubjectInstanceId = subjectInstanceId, StudentId = leftId, Mode = ParticipationMode.Exempt });
+            await seed.SaveChangesAsync();
+            oldCarriedRowId = carriedRow.Id;
+        }
+
+        var newInstance = await CreateService(db).RollClassInstanceForwardAsync(classId, years.TargetId, "6A", DefaultName);
+
+        await using var verify = db.CreateContext();
+        var newSubjectInstanceId = (await verify.SubjectInstances.SingleAsync(si => si.ClassInstanceId == newInstance.Id)).Id;
+        var copied = await verify.SubjectParticipations.Where(p => p.SubjectInstanceId == newSubjectInstanceId).ToListAsync();
+        var copy = Assert.Single(copied);
+        Assert.Equal(carriedId, copy.StudentId);
+        Assert.NotEqual(oldCarriedRowId, copy.Id);
+        Assert.Equal(ParticipationMode.Exempt, copy.Mode);
+        Assert.Equal(from, copy.From);
+        Assert.Equal(to, copy.To);
+        Assert.DoesNotContain(copied, p => p.StudentId == leftId || p.StudentId == noRowId);
+
+        var oldRows = await verify.SubjectParticipations.Where(p => p.SubjectInstanceId == subjectInstanceId).ToListAsync();
+        Assert.Equal(2, oldRows.Count);
+        var oldCarried = oldRows.Single(p => p.Id == oldCarriedRowId);
+        Assert.Equal(carriedId, oldCarried.StudentId);
+        Assert.Equal(from, oldCarried.From);
+        Assert.Equal(to, oldCarried.To);
+    }
+
+    [Fact]
+    public async Task ArchiveClassInstanceAsync_KeepsClassGroupActive_WhenNotEndingTheGroup()
+    {
+        using var db = new SqliteTestDatabase();
+        var years = await SeedYearsAsync(db);
+        var (classId, groupId) = await AddClassAsync(db, years.OldId, "9A");
+
+        await CreateService(db).ArchiveClassInstanceAsync(classId, endClassGroup: false);
+
+        await using var verify = db.CreateContext();
+        Assert.Equal(ClassInstanceStatus.Archived, (await verify.ClassInstances.SingleAsync(ci => ci.Id == classId)).Status);
+        Assert.Equal(ClassGroupStatus.Active, (await verify.ClassGroups.SingleAsync(g => g.Id == groupId)).Status);
+    }
+
+    [Theory]
+    [InlineData(ClassInstanceStatus.RolledForward)]
+    [InlineData(ClassInstanceStatus.Archived)]
+    public async Task ArchiveClassInstanceAsync_Throws_AndChangesNothing_ForNonActiveInstance(ClassInstanceStatus status)
+    {
+        using var db = new SqliteTestDatabase();
+        var years = await SeedYearsAsync(db);
+        var (classId, groupId) = await AddClassAsync(db, years.OldId, "9A", status);
+
+        await Assert.ThrowsAsync<InvariantViolationException>(
+            () => CreateService(db).ArchiveClassInstanceAsync(classId, endClassGroup: true));
+
+        await using var verify = db.CreateContext();
+        Assert.Equal(status, (await verify.ClassInstances.SingleAsync(ci => ci.Id == classId)).Status);
+        Assert.Equal(ClassGroupStatus.Active, (await verify.ClassGroups.SingleAsync(g => g.Id == groupId)).Status);
+    }
+
+    [Fact]
+    public async Task ArchiveClassInstanceAsync_Throws_ForUnknownInstance()
+    {
+        using var db = new SqliteTestDatabase();
+        await SeedYearsAsync(db);
+
+        await Assert.ThrowsAsync<InvariantViolationException>(
+            () => CreateService(db).ArchiveClassInstanceAsync(9999, endClassGroup: true));
     }
 }

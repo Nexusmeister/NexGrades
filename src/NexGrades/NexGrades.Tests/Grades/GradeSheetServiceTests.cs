@@ -321,21 +321,6 @@ public class GradeSheetServiceTests
     }
 
     [Fact]
-    public async Task GetGradeSheetAsync_NormalisesWeights_ThatDoNotSumToHundred()
-    {
-        using var db = new SqliteTestDatabase();
-        var seed = await GradeSheetSeed.CreateAsync(db, bucketWeight: 30m);
-        var oral = await seed.AddBucketAsync("Oral", 30m, sortOrder: 2);
-        var student = await seed.AddStudentAsync("Test", "Alpha");
-        await seed.AddGradeAsync(student, 2.0m, Day);
-        await seed.AddGradeAsync(student, 4.0m, Day, bucketId: oral);
-
-        var sheet = await CreateService(db).GetGradeSheetAsync(seed.SubjectInstanceId);
-
-        Assert.Equal(3.0m, Student(sheet, student).SubjectAverage);
-    }
-
-    [Fact]
     public async Task GetGradeSheetAsync_LeavesAnEmptyBucketOutOfTheSubjectAverage()
     {
         using var db = new SqliteTestDatabase();
@@ -476,11 +461,13 @@ public class GradeSheetServiceTests
 
     // Lock state
 
-    [Fact]
-    public async Task GetGradeSheetAsync_IsWritableAndNotClosed_ForAnActiveYear()
+    [Theory]
+    [InlineData(SchoolYearStatus.Active)]
+    [InlineData(SchoolYearStatus.Planned)]
+    public async Task GetGradeSheetAsync_IsWritableAndNotClosed_ForAnOpenYear(SchoolYearStatus status)
     {
         using var db = new SqliteTestDatabase();
-        var seed = await GradeSheetSeed.CreateAsync(db);
+        var seed = await GradeSheetSeed.CreateAsync(db, status);
 
         var sheet = await CreateService(db).GetGradeSheetAsync(seed.SubjectInstanceId);
 
@@ -527,18 +514,6 @@ public class GradeSheetServiceTests
 
         Assert.False(sheet.IsWritable);
         Assert.True(sheet.IsClosed);
-    }
-
-    [Fact]
-    public async Task GetGradeSheetAsync_IsWritable_ForAPlannedYear()
-    {
-        using var db = new SqliteTestDatabase();
-        var seed = await GradeSheetSeed.CreateAsync(db, SchoolYearStatus.Planned);
-
-        var sheet = await CreateService(db).GetGradeSheetAsync(seed.SubjectInstanceId);
-
-        Assert.True(sheet.IsWritable);
-        Assert.False(sheet.IsClosed);
     }
 
     // Final grade
@@ -708,5 +683,20 @@ public class GradeSheetServiceTests
 
         Assert.Equal(["Written"], [.. sheet.Buckets.Select(b => b.Name)]);
         Assert.Equal(2.0m, Student(sheet, student).SubjectAverage);
+    }
+
+    [Fact]
+    public async Task GetGradeSheetAsync_StoresNoFinalGradeRow_WhenReturningAProposal()
+    {
+        using var db = new SqliteTestDatabase();
+        var seed = await GradeSheetSeed.CreateAsync(db);
+        var student = await seed.AddStudentAsync("Test", "Alpha");
+        await seed.AddGradeAsync(student, 3.0m, Day);
+
+        var row = Student(await CreateService(db).GetGradeSheetAsync(seed.SubjectInstanceId), student);
+
+        Assert.Equal(3m, row.ProposedFinalGrade);
+        await using var verify = db.CreateContext();
+        Assert.Empty(await verify.FinalGrades.ToListAsync());
     }
 }

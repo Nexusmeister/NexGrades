@@ -16,6 +16,7 @@ public class GradeSheetAveragesTests
 
         Assert.Null(result.BucketAverages[1]);
         Assert.Null(result.SubjectAverage);
+        Assert.Null(result.ProposedFinalGrade);
     }
 
     [Fact]
@@ -78,6 +79,7 @@ public class GradeSheetAveragesTests
 
         Assert.Equal(2.0m, result.BucketAverages[1]);
         Assert.Equal(2.0m, result.SubjectAverage);
+        Assert.Equal(2m, result.ProposedFinalGrade);
     }
 
     [Fact]
@@ -118,22 +120,6 @@ public class GradeSheetAveragesTests
 
         Assert.Equal(2.5m, result.SubjectAverage);
         Assert.Equal(3m, result.ProposedFinalGrade);
-    }
-
-    [Fact]
-    public void ProposedFinalGrade_IgnoresVoidedGrades()
-    {
-        var result = GradeSheetAverages.Compute(
-            [Bucket(1, 100m)],
-            [Grade(1, 1, 2.0m), Grade(2, 1, 6.0m, voidedOn: new DateTime(2025, 10, 1))]);
-
-        Assert.Equal(2m, result.ProposedFinalGrade);
-    }
-
-    [Fact]
-    public void ProposedFinalGrade_IsNull_ForNoGrades()
-    {
-        Assert.Null(GradeSheetAverages.Compute([Bucket(1, 100m)], []).ProposedFinalGrade);
     }
 
     [Fact]

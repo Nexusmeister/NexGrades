@@ -5,67 +5,25 @@ namespace NexGrades.App.Tests.Features.Grades;
 
 public class GradeAverageFormatterTests
 {
-    [Fact]
-    public void Format_UsesDecimalPoint_ForEnUsCulture()
+    [Theory]
+    [InlineData("en-US", "2.35", "2.35")]
+    [InlineData("de-DE", "2.35", "2,35")]
+    [InlineData("en-US", null, "–")]
+    [InlineData("de-DE", null, "–")]
+    [InlineData("en-US", "0", "0.00")]
+    [InlineData("en-US", "3", "3.00")]
+    [InlineData("en-US", "0.7", "0.70")]
+    [InlineData("en-US", "2.3333333333333333333333333333", "2.33")]
+    [InlineData("en-US", "2.345", "2.35")]
+    [InlineData("en-US", "2.495", "2.50")]
+    public void Format_ReturnsText_ForCultureAndAverage(string culture, string? average, string expected)
     {
-        Assert.Equal("2.35", FormatIn("en-US", 2.35m));
-    }
+        var value = average is null ? (decimal?)null : decimal.Parse(average, CultureInfo.InvariantCulture);
 
-    [Fact]
-    public void Format_UsesDecimalComma_ForDeDeCulture()
-    {
-        Assert.Equal("2,35", FormatIn("de-DE", 2.35m));
-    }
+        var text = FormatIn(culture, value);
 
-    [Fact]
-    public void Format_ReturnsEnDash_ForMissingAverage()
-    {
-        Assert.Equal("–", FormatIn("en-US", null));
-    }
-
-    [Fact]
-    public void Format_ReturnsEnDash_ForMissingAverageInDeDeCulture()
-    {
-        Assert.Equal("–", FormatIn("de-DE", null));
-    }
-
-    [Fact]
-    public void Format_ReturnsZeroAsNumber_NotAsMissing()
-    {
-        var text = FormatIn("en-US", 0m);
-
-        Assert.Equal("0.00", text);
-        Assert.NotEqual(GradeAverageFormatter.Missing, text);
-    }
-
-    [Fact]
-    public void Format_KeepsTwoDecimals_ForWholeNumber()
-    {
-        Assert.Equal("3.00", FormatIn("en-US", 3m));
-    }
-
-    [Fact]
-    public void Format_ShowsBestPossibleAverage_AsZeroSeventy()
-    {
-        Assert.Equal("0.70", FormatIn("en-US", 0.7m));
-    }
-
-    [Fact]
-    public void Format_RoundsRepeatingDecimal_ToTwoDecimals()
-    {
-        Assert.Equal("2.33", FormatIn("en-US", 2.3333333333333333333333333333m));
-    }
-
-    [Fact]
-    public void Format_RoundsHalfUp_AtThirdDecimal()
-    {
-        Assert.Equal("2.35", FormatIn("en-US", 2.345m));
-    }
-
-    [Fact]
-    public void Format_RoundsHalfUp_ForTwoFourNineFive()
-    {
-        Assert.Equal("2.50", FormatIn("en-US", 2.495m));
+        Assert.Equal(expected, text);
+        Assert.Equal(average is null, text == GradeAverageFormatter.Missing);
     }
 
     private static string FormatIn(string cultureName, decimal? average)
