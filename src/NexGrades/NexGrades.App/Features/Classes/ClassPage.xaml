@@ -68,7 +68,7 @@
                     <!-- Why Save is disabled -->
                     <ui:TextBlock Margin="{StaticResource Ng.Margin.Block}"
                                   FontTypography="Caption"
-                                  Appearance="Secondary"
+                                  Foreground="{DynamicResource Ng.Brush.TextSecondary}"
                                   TextWrapping="Wrap"
                                   Text="{Binding ViewModel.ClassValidationMessage}"
                                   Visibility="{Binding ViewModel.HasClassValidationMessage, Converter={StaticResource BooleanToVisibilityConverter}}" />
@@ -99,7 +99,7 @@
                                 </HeaderedContentControl>
                                 <ui:TextBlock Margin="{StaticResource Ng.Margin.Related}"
                                               FontTypography="Caption"
-                                              Appearance="Secondary"
+                                              Foreground="{DynamicResource Ng.Brush.TextSecondary}"
                                               TextWrapping="Wrap"
                                               Text="{loc:Text Classes_ClassPage_JoinedOn_Hint}" />
                                 <WrapPanel>
@@ -184,7 +184,7 @@
                                    Visibility="{Binding ViewModel.ShowSubjectActions, Converter={StaticResource BooleanToVisibilityConverter}}" />
                         <ui:TextBlock Margin="{StaticResource Ng.Margin.Related}"
                                       FontTypography="Caption"
-                                      Appearance="Secondary"
+                                      Foreground="{DynamicResource Ng.Brush.TextSecondary}"
                                       TextWrapping="Wrap"
                                       Text="{loc:Text Classes_ClassPage_Subjects_ReadOnlyHint}"
                                       Visibility="{Binding ViewModel.ShowSubjectsReadOnlyHint, Converter={StaticResource BooleanToVisibilityConverter}}" />

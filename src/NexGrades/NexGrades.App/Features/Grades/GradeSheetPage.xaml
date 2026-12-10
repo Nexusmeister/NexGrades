@@ -170,17 +170,17 @@
         <DataTemplate x:Key="GradeSheetColumnHeaderTemplate" DataType="{x:Type grades:GradeSheetColumn}">
             <StackPanel MinWidth="72">
                 <ui:TextBlock FontTypography="Caption"
-                              Appearance="Secondary"
+                              Foreground="{DynamicResource Ng.Brush.TextSecondary}"
                               TextTrimming="CharacterEllipsis"
                               Text="{Binding BucketName}"/>
                 <ui:TextBlock FontTypography="BodyStrong"
                               TextTrimming="CharacterEllipsis"
                               Text="{Binding Header}"/>
                 <ui:TextBlock FontTypography="Caption"
-                              Appearance="Secondary"
+                              Foreground="{DynamicResource Ng.Brush.TextSecondary}"
                               Text="{Binding SubHeader}"/>
                 <ui:TextBlock FontTypography="Caption"
-                              Appearance="Secondary"
+                              Foreground="{DynamicResource Ng.Brush.TextSecondary}"
                               TextWrapping="Wrap"
                               MaxWidth="120"
                               Text="{loc:Text Grades_GradeSheet_Header_FinalGradeHint}"
@@ -254,7 +254,7 @@
                                 Header="{Binding ViewModel.Title}"
                                 Style="{StaticResource Ng.PageHeader}">
             <ui:TextBlock FontTypography="Body"
-                          Appearance="Secondary"
+                          Foreground="{DynamicResource Ng.Brush.TextSecondary}"
                           Text="{Binding ViewModel.SchoolYearLabel, StringFormat={loc:Text Grades_GradeSheet_SchoolYear_Format}}"
                           Visibility="{Binding ViewModel.HasSheet, Converter={StaticResource BooleanToVisibilityConverter}}"/>
         </HeaderedContentControl>
@@ -419,7 +419,7 @@
                             <StackPanel>
                                 <ui:TextBlock Margin="{StaticResource Ng.Margin.Related}"
                                               FontTypography="Body"
-                                              Appearance="Secondary"
+                                              Foreground="{DynamicResource Ng.Brush.TextSecondary}"
                                               TextWrapping="Wrap"
                                               Text="{loc:Text Grades_Voided_Description}"/>
                                 <ui:Button Content="{loc:Text Grades_Voided_Restore}"
@@ -452,7 +452,7 @@
                                 </HeaderedContentControl>
                                 <ui:TextBlock Margin="{StaticResource Ng.Margin.Related}"
                                               FontTypography="Caption"
-                                              Appearance="Secondary"
+                                              Foreground="{DynamicResource Ng.Brush.TextSecondary}"
                                               TextWrapping="Wrap"
                                               Text="{loc:Text Grades_EditAssessment_Hint}"/>
                                 <WrapPanel>
@@ -502,7 +502,7 @@
                                     </HeaderedContentControl>
                                     <ui:TextBlock Margin="{StaticResource Ng.Margin.Related}"
                                                   FontTypography="Caption"
-                                                  Appearance="Secondary"
+                                                  Foreground="{DynamicResource Ng.Brush.TextSecondary}"
                                                   TextWrapping="Wrap"
                                                   Text="{loc:Text Grades_AddAssessment_Hint}"/>
                                     <ui:Button Content="{loc:Text Grades_AddAssessment_Header}"
@@ -531,11 +531,11 @@
                                             <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="{StaticResource Ng.Margin.InlineGap}">
                                                 <ui:TextBlock TextTrimming="CharacterEllipsis" Text="{Binding Header}"/>
                                                 <ui:TextBlock FontTypography="Caption"
-                                                              Appearance="Secondary"
+                                                              Foreground="{DynamicResource Ng.Brush.TextSecondary}"
                                                               TextTrimming="CharacterEllipsis"
                                                               Text="{Binding BucketName}"/>
                                                 <ui:TextBlock FontTypography="Caption"
-                                                              Appearance="Secondary"
+                                                              Foreground="{DynamicResource Ng.Brush.TextSecondary}"
                                                               Text="{Binding SubHeader}"/>
                                             </StackPanel>
                                             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
