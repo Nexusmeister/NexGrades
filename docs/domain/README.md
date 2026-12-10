@@ -73,7 +73,6 @@ per method.
 - `GradeService`: recording, changing, voiding and restoring grades; final grade overrides.
 - `AssessmentService`: creating, editing, voiding and restoring assessments.
 - `GradeSheetService`: the grade sheet of a subject instance and the grades of one student in one year.
-- `AverageService`: loads the data for averages and hands it to `AverageCalculator`.
 - `UnlockService`: unlocking and re-locking closed years, reading lock state.
 - `NoteService`: creating, editing, archiving and listing notes.
 - `NoteExportService` and `SubjectOverviewExportService` (in `NexGrades.Domain/Export/`): build the export tables.

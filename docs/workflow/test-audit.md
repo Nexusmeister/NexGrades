@@ -99,8 +99,8 @@ Durations are coarse: the collector reports whole seconds above 1 s, and the cov
 
 Filed as issues. The issue number is in each item.
 
-- **F1 (#302):** `AverageService` has no production caller, only its DI registration. Either remove it and move
-  its tests onto `GradeSheetService`, or wire it in.
+- **F1 (#302):** done. `AverageService` had no production caller; it was removed and its tests moved onto
+  `GradeSheetService`.
 - **F2 (#303, closed):** the failed `PRAGMA quick_check` branch of `DatabaseBackupService` could not be tested without
   a seam. `IDatabaseIntegrityCheck` is that seam, and the rejection is pinned by the tests named in the table.
 - **F3 (#303, closed):** the startup order (migrator before `EnsureActiveYearAsync`) and `Program.Main` running

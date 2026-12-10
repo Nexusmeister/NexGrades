@@ -45,8 +45,8 @@ not voided themselves.
 - An empty bucket or subject has no average (`null`), not zero.
 
 The weights are the snapshotted `GradeBucket.Weight`, never the live `BucketTemplate.Weight`; see
-[Subjects, buckets and participation](subjects-buckets-and-participation.md). `AverageService` loads the data
-and delegates to `AverageCalculator`. The grade sheet uses `GradeSheetAverages`.
+[Subjects, buckets and participation](subjects-buckets-and-participation.md). The grade sheet computes averages
+with `GradeSheetAverages`, which delegates to `AverageCalculator`.
 
 An archived bucket (`GradeBucket.ArchivedOn` is set) does not take part: it is excluded from averages, the grade
 sheet and the student Grades tab. It can only be archived while it has no grade or assessment, so no counted grade
@@ -84,7 +84,6 @@ See [Rules by area](../../AGENTS.md#rules-by-area) in `AGENTS.md`.
 - `NexGrades.Domain/Grades/AssessmentService.cs`
 - `NexGrades.Domain/Grades/GradeService.cs`
 - `NexGrades.Domain/Grades/GradeSheetService.cs`
-- `NexGrades.Domain/Grades/AverageService.cs`
 - `NexGrades.Domain/Grading/AverageCalculator.cs`
 - `NexGrades.Domain/Grading/StudentSubjectGrades.cs`
 - `NexGrades.Domain/Grading/StudentGradeOverview.cs`

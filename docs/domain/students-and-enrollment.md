@@ -30,6 +30,10 @@ database cannot express it as a unique constraint without a denormalized `School
 Domain, inside a transaction that resolves the class instance to its school year and checks every enrollment
 of the student in that year. `EnrollmentService`, `StudentService` and the rollover all go through it.
 
+The check counts every enrollment row of that year, including one that has ended (`LeftOn` is set). A student
+who left a class cannot be enrolled in another class of the same school year. They can be enrolled again in the
+next school year. Changing classes mid-year is not supported at the moment; it is a possible future enhancement.
+
 ## Changing the joined date
 
 `EnrollmentService.UpdateJoinedOnAsync` sets `JoinedOn` of the enrollment that links a student to a class instance.
