@@ -37,6 +37,29 @@ of paying for the same mistake again.
 
 ## Entries
 
+### 2026-12-10: PR #319 (issue #307) Keep the page parameter on back navigation
+
+- **Cost and friction:** the first csharp-coder run was cut off by a usage limit and was re-run once. One review
+  round found no blockers or majors, only minors: an unbounded navigation history, undocumented assumptions, missing
+  tests for plain `Navigate`, the back button and a refused back, and a missing `AGENTS.md` note. The minors in
+  scope were fixed in one more round, and a second review at the new SHA followed. The coder could have capped the
+  history, and the tester could have covered those paths on the first run. Two cosmetic minors were left as no
+  action. No CI fix round so far. The sandbox denied the tester a mutation check, and it was not retried. One full
+  App test run failed once (1 failure, partial count) while a format run overlapped in the same worktree; two clean
+  reruns passed (1286 tests). Role-agent runs: csharp-coder (sonnet) 3, one of them cut off, tester (sonnet) 1,
+  docs-writer (haiku) 2 and reviewer (sonnet) 2. No architect.
+- **Lessons:**
+  - Brief the csharp-coder with every path a change touches (plain navigate, the back button, a refused back), and
+    cap any history it keeps by design.
+  - Do not run `dotnet format` and `dotnet test` at the same time in one worktree; run them one after the other.
+  - Report a denied mutation check to the lead; do not retry it in another form.
+- **Repeat check:** the usage-limit cut-off repeats PR #219, #272, #278, #281, #291 and #293, so the lead decides
+  under the Escalation rule. The missing-path lesson is close to PR #212 and PR #238 (a test must reach the guard it
+  names), so the lead should weigh it under the same rule. The overlapping-run failure is related to PR #228 and
+  PR #235 (parallel builds in one worktree), but it was a flaky test run, not a build artifact. The denied-check
+  lesson repeats PR #262, PR #290 and PR #291 (report a denial, do not work around it), so it goes to the lead under
+  the Escalation rule. The unbounded-history finding is new.
+
 ### 2026-12-10: PR #318 (issue #302) Remove unused AverageService
 
 - **Cost and friction:** no CI fix rounds so far, no blocked steps and no denied actions. One review round gave no
