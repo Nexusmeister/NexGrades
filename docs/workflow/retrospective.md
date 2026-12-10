@@ -57,6 +57,26 @@ of paying for the same mistake again.
   The wait lesson repeats PR #196, #219, #226, #233, #234, #238, #240, #255, #257, #262, #266, #269, #272 and #318;
   it is already a rule in `.claude/agents/issue-orchestrator.md`, so no new escalation.
 
+### 2026-12-10: PR #320 (issue #315) School year page: closed-on date no longer clipped by the lock icon
+
+- **Cost and friction:** the first ui-designer run was cut off by a usage limit after one XAML edit, and it was
+  re-run. Its first layout used `MinWidth` columns, which pushed the unlock button out of view at a 900 px window
+  width, so it was replaced with a `WrapPanel`. No CI fix round. One review round (reviewer, sonnet) with no
+  blockers or majors and one cosmetic minor: the row columns no longer line up between rows once the `WrapPanel`
+  wraps. It is recorded as no action. The smoke start passed. Role-agent runs: ui-designer (sonnet) 2, one of them
+  cut off, reviewer (sonnet) 1 and docs-writer (haiku) 1, which wrote this entry. The orchestrator spent many wait
+  turns because background sleep waits returned instantly in the harness. The English wording and the light theme
+  were not checked on a screenshot. In the English run the page showed German, which looks like a separate,
+  pre-existing language-timing issue and not part of this change.
+- **Lessons:**
+  - Brief the ui-designer to check a row layout at the narrowest supported window width (900 px here), so that a
+    control cannot be pushed out of view unnoticed.
+  - When a fix accepts a cosmetic loss, such as column alignment, name it in the PR so review does not raise it as new.
+- **Repeat check:** the usage-limit cut-off repeats PR #219, #272, #278, #281, #291, #293 and #316, so the lead decides
+  under the Escalation rule. The narrow-width lesson is new. The trade-off lesson is new. The wait lesson repeats PR
+  #196, #219, #226, #233, #234, #238, #240, #255, #257, #262, #266, #269 and #272; it is already a rule in
+  `.claude/agents/issue-orchestrator.md`, so no new escalation.
+>
 ### 2026-12-10: PR #318 (issue #302) Remove unused AverageService
 
 - **Cost and friction:** no CI fix rounds so far, no blocked steps and no denied actions. One review round gave no
@@ -93,7 +113,7 @@ of paying for the same mistake again.
   or PR #246. The scan lesson is related to PR #257 (WPF-UI's keyed style not applied to a grid's own row style),
   but it is a different control, so the lead should weigh it under the Escalation rule. The usage-limit cut-off
   repeats PR #219, #272, #278 and #281; the lead decides whether that counts under the Escalation rule.
-
+>
 ### 2026-12-10: PR #316 (issue #304) Pin the one-enrollment-per-year rule and move grade tests
 
 - **Cost and friction:** test-only change plus a docs clarification of the one-enrollment-per-year rule, which

@@ -146,40 +146,50 @@
 
         <!-- One closed school year: label, close date, state and the button that changes it. -->
         <DataTemplate x:Key="ClosedYearRowTemplate" DataType="{x:Type yearLock:YearLockViewModel}">
-            <Grid Margin="0,4">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" MinWidth="80"/>
-                    <ColumnDefinition Width="*" MinWidth="100"/>
-                    <ColumnDefinition Width="2*"/>
-                    <ColumnDefinition Width="Auto"/>
-                </Grid.ColumnDefinitions>
-                <ui:TextBlock Grid.Column="0"
+            <!-- A wrapping row: in a narrow window the close date, state and button move to the next line
+                 instead of being cut off, so nothing clips and nothing overlaps at any width. -->
+            <WrapPanel Margin="0,4">
+                <ui:TextBlock MinWidth="80"
                               VerticalAlignment="Center"
+                              Margin="{StaticResource Ng.Margin.InlineGap}"
                               FontTypography="BodyStrong"
                               Text="{Binding Label}"/>
-                <ui:TextBlock Grid.Column="1"
-                              VerticalAlignment="Center"
+                <ui:TextBlock VerticalAlignment="Center"
+                              Margin="{StaticResource Ng.Margin.InlineGap}"
                               FontTypography="Body"
+                              TextWrapping="Wrap"
                               Text="{Binding ClosedOnMessage}"/>
-                <StackPanel Grid.Column="2"
-                            Orientation="Horizontal"
-                            VerticalAlignment="Center"
-                            Margin="{StaticResource Ng.Margin.InlineGap}">
-                    <ui:SymbolIcon Symbol="LockClosed24"
+                <!-- Icon and status text sit in their own columns, so the icon can never cover the text. -->
+                <Grid VerticalAlignment="Center"
+                      Margin="{StaticResource Ng.Margin.InlineGap}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <ui:SymbolIcon Grid.Column="0"
+                                   Symbol="LockClosed24"
+                                   VerticalAlignment="Center"
                                    Margin="0,0,8,0"
                                    Visibility="{Binding IsLocked, Converter={StaticResource BooleanToVisibilityConverter}}"/>
-                    <ui:TextBlock FontTypography="Body"
+                    <ui:TextBlock Grid.Column="1"
+                                  VerticalAlignment="Center"
+                                  FontTypography="Body"
+                                  TextWrapping="Wrap"
                                   Text="{loc:Text SchoolYears_Closed_Locked}"
                                   Visibility="{Binding IsLocked, Converter={StaticResource BooleanToVisibilityConverter}}"/>
-                    <ui:SymbolIcon Symbol="LockOpen24"
+                    <ui:SymbolIcon Grid.Column="0"
+                                   Symbol="LockOpen24"
+                                   VerticalAlignment="Center"
                                    Margin="0,0,8,0"
                                    Visibility="{Binding IsUnlocked, Converter={StaticResource BooleanToVisibilityConverter}}"/>
-                    <ui:TextBlock FontTypography="Body"
+                    <ui:TextBlock Grid.Column="1"
+                                  VerticalAlignment="Center"
+                                  FontTypography="Body"
                                   TextWrapping="Wrap"
                                   Text="{Binding UnlockedMessage}"
                                   Visibility="{Binding IsUnlocked, Converter={StaticResource BooleanToVisibilityConverter}}"/>
-                </StackPanel>
-                <Grid Grid.Column="3">
+                </Grid>
+                <Grid VerticalAlignment="Center">
                     <ui:Button Content="{loc:Text SchoolYears_Closed_Unlock}"
                                Icon="{ui:SymbolIcon LockOpen24}"
                                ToolTip="{loc:Text SchoolYears_Closed_Unlock_Tooltip}"
@@ -193,7 +203,7 @@
                                Command="{Binding RelockCommand}"
                                Visibility="{Binding IsUnlocked, Converter={StaticResource BooleanToVisibilityConverter}}"/>
                 </Grid>
-            </Grid>
+            </WrapPanel>
         </DataTemplate>
         </ResourceDictionary>
     </Page.Resources>
