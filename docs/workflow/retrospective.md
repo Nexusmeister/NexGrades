@@ -37,6 +37,20 @@ of paying for the same mistake again.
 
 ## Entries
 
+### 2026-12-10: PR #300 (issue #176) Organize Domain services and tests by feature folder
+
+- **Cost and friction:** no CI fix round, one review round (reviewer, sonnet): no findings. Pure move PR (81 renames,
+  82 edited files), counts unchanged (1015 + 1262 tests), 0 warnings. Role-agent runs: architect (sonnet) 1,
+  csharp-coder (sonnet) 1, tester (sonnet) 1, docs-writer (haiku) 2 and reviewer (sonnet) 1. The coder had to fix
+  three partially qualified `Services.X` XML doc crefs (CS1574) and a XAML alias clash (`grades:`), which the
+  architect's risk list had not predicted. In this harness, counted `sleep` rounds returned instantly, so waits on
+  role agents were done with `ping -n` instead.
+- **Lessons:**
+  - For a move PR, the architect's file map plus a split of "source first, tests second" worked: the solution only
+    builds once both are done, so the coder builds just the App project.
+  - Check partially qualified crefs and XAML alias names when a namespace is split.
+- **Repeat check:** none.
+
 ### 2026-12-09: PR #298 (issue #292) Abandoned database reset notice
 
 - **Cost and friction:** no CI fix round. One review round (reviewer, sonnet) gave no blockers or majors and three

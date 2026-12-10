@@ -4,7 +4,7 @@ using NexGrades.Data;
 using NexGrades.Data.Entities;
 using NexGrades.Domain.Auditing;
 using NexGrades.Domain.Exceptions;
-using NexGrades.Domain.Services;
+using NexGrades.Domain.SchoolYears;
 using NexGrades.Tests.TestSupport;
 
 namespace NexGrades.Tests.Auditing;

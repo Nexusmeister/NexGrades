@@ -1,5 +1,5 @@
 using Microsoft.Extensions.Logging;
-using NexGrades.Domain.Services;
+using NexGrades.Domain.SchoolYears;
 using NexGrades.Domain.Time;
 using Wpf.Ui;
 

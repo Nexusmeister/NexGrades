@@ -1,7 +1,7 @@
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using NexGrades.App.Localization;
-using NexGrades.Domain.Services;
+using NexGrades.Domain.Subjects;
 
 namespace NexGrades.App.Features.Subjects;
 

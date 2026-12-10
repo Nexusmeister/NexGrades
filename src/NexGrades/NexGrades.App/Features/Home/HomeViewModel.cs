@@ -5,7 +5,7 @@ using NexGrades.App.Core;
 using NexGrades.App.Features.SchoolYears;
 using NexGrades.App.Infrastructure;
 using NexGrades.App.Localization;
-using NexGrades.Domain.Services;
+using NexGrades.Domain.SchoolYears;
 
 namespace NexGrades.App.Features.Home;
 

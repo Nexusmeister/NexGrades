@@ -9,7 +9,7 @@ using NexGrades.App.Tests.TestSupport;
 using NexGrades.App.Theming;
 using NexGrades.Data;
 using NexGrades.Data.Entities;
-using NexGrades.Domain.Services;
+using NexGrades.Domain.Onboarding;
 
 namespace NexGrades.App.Tests.Features.Onboarding;
 

@@ -1,7 +1,7 @@
 using System.Globalization;
 using NexGrades.App.Core.YearLock;
 using NexGrades.App.Tests.TestSupport;
-using NexGrades.Domain.Services;
+using NexGrades.Domain.SchoolYears;
 
 namespace NexGrades.App.Tests.Core.YearLock;
 

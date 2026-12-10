@@ -9,8 +9,11 @@ using NexGrades.Data.Diagnostics;
 using NexGrades.Data.Entities;
 using NexGrades.Data.Services;
 using NexGrades.Domain.Auditing;
+using NexGrades.Domain.Classes;
 using NexGrades.Domain.Exceptions;
-using NexGrades.Domain.Services;
+using NexGrades.Domain.Notes;
+using NexGrades.Domain.Students;
+using NexGrades.Domain.Subjects;
 using NexGrades.Tests.TestSupport;
 
 namespace NexGrades.Tests.Diagnostics;

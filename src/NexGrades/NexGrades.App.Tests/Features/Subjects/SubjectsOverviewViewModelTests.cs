@@ -5,7 +5,7 @@ using NexGrades.App.Features.Subjects;
 using NexGrades.App.Tests.TestSupport;
 using NexGrades.Data;
 using NexGrades.Data.Entities;
-using NexGrades.Domain.Services;
+using NexGrades.Domain.Subjects;
 
 namespace NexGrades.App.Tests.Features.Subjects;
 

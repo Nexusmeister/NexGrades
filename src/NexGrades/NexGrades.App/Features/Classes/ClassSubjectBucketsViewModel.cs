@@ -11,7 +11,7 @@ using NexGrades.App.Core.YearLock;
 using NexGrades.App.Features.Subjects;
 using NexGrades.App.Localization;
 using NexGrades.Domain.Exceptions;
-using NexGrades.Domain.Services;
+using NexGrades.Domain.Subjects;
 using Wpf.Ui;
 using Wpf.Ui.Controls;
 

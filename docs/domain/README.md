@@ -53,8 +53,10 @@ column.
 
 ## Where the rules live
 
-Business rules live in `NexGrades.Domain` (mostly `Services/`, also `Grading/`, `Auditing/` and `Export/`), not in view models. Each service opens its own
-short-lived context per method.
+Business rules live in `NexGrades.Domain`, not in view models. Domain services are grouped by feature folder
+(`SchoolYears/`, `Classes/`, `Students/`, `Subjects/`, `Grades/`, `Notes/`, `Onboarding/`, and `Common/` for shared
+helpers); `Grading/`, `Auditing/` and `Export/` hold the rest. Each service opens its own short-lived context
+per method.
 
 - `SchoolYearService`: the startup bootstrap of an Active year, the Planned successor.
 - `YearCloseService`: close readiness, closing and activating the next year.

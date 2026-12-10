@@ -4,7 +4,7 @@ using Microsoft.Extensions.Logging;
 using NexGrades.App.Logging;
 using NexGrades.Data.Services;
 using NexGrades.Domain.Maintenance;
-using NexGrades.Domain.Services;
+using NexGrades.Domain.Onboarding;
 
 namespace NexGrades.App.Infrastructure;
 

@@ -2,7 +2,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using NexGrades.App.Core.YearLock;
 using NexGrades.App.Features.SchoolYears;
 using NexGrades.App.Tests.TestSupport;
-using NexGrades.Domain.Services;
+using NexGrades.Domain.SchoolYears;
 
 namespace NexGrades.App.Tests.Features.SchoolYears;
 

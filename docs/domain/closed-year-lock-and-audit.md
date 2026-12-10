@@ -95,7 +95,7 @@ See [Rules by area](../../AGENTS.md#rules-by-area) in `AGENTS.md`.
 - `NexGrades.Domain/Auditing/ClosedYearAuditInterceptor.cs`
 - `NexGrades.Domain/Auditing/SchoolYearResolver.cs`
 - `NexGrades.Domain/Auditing/SchoolYearLock.cs`
-- `NexGrades.Domain/Services/UnlockService.cs`
+- `NexGrades.Domain/SchoolYears/UnlockService.cs`
 - `NexGrades.Domain/Exceptions/ClosedYearException.cs`
 - `NexGrades.Data/Entities/AuditEntry.cs`
 

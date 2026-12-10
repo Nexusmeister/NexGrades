@@ -71,7 +71,7 @@ See [Rules by area](../../AGENTS.md#rules-by-area) in `AGENTS.md`.
 - `NexGrades.Domain/Grading/GradingScale.cs`
 - `NexGrades.Domain/Grading/AverageCalculator.cs`
 - `NexGrades.Data/Entities/FinalGrade.cs`
-- `NexGrades.Domain/Services/GradeService.cs`
+- `NexGrades.Domain/Grades/GradeService.cs`
 
 ## Related
 

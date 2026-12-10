@@ -7,7 +7,7 @@ using NexGrades.App.Localization;
 using NexGrades.App.Tests.TestSupport;
 using NexGrades.Data;
 using NexGrades.Data.Entities;
-using NexGrades.Domain.Services;
+using NexGrades.Domain.Subjects;
 using Wpf.Ui;
 
 namespace NexGrades.App.Tests.Features.Subjects;

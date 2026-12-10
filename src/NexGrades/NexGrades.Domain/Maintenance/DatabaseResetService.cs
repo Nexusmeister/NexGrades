@@ -1,6 +1,6 @@
 using Microsoft.Extensions.Logging;
+using NexGrades.Domain.Common;
 using NexGrades.Domain.Exceptions;
-using NexGrades.Domain.Services;
 
 namespace NexGrades.Domain.Maintenance;
 

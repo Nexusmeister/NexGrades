@@ -2,7 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 using Microsoft.Extensions.Logging;
 using NexGrades.App.Core;
 using NexGrades.App.Infrastructure;
-using NexGrades.Domain.Services;
+using NexGrades.Domain.Onboarding;
 
 namespace NexGrades.App.Features.Onboarding;
 

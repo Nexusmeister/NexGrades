@@ -8,7 +8,7 @@ using NexGrades.App.Tests.TestSupport;
 using NexGrades.App.Theming;
 using NexGrades.Data;
 using NexGrades.Data.Services;
-using NexGrades.Domain.Services;
+using NexGrades.Domain.Onboarding;
 
 namespace NexGrades.App.Tests.Infrastructure;
 

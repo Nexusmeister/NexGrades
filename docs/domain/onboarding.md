@@ -44,6 +44,6 @@ grade sheet. It adds no business rule: every write goes through `ClassService`, 
 
 ## Code
 
-- `NexGrades.Domain/Services/OnboardingService.cs`, `OnboardingState.cs`
+- `NexGrades.Domain/Onboarding/OnboardingService.cs`, `OnboardingState.cs`
 - `NexGrades.App/Features/Onboarding/`
 - `NexGrades.App/Infrastructure/StartupDatabaseMigrator.cs` (state reset after a database reset)

@@ -7,7 +7,8 @@ using NexGrades.App.Localization;
 using NexGrades.App.Tests.TestSupport;
 using NexGrades.Data;
 using NexGrades.Data.Entities;
-using NexGrades.Domain.Services;
+using NexGrades.Domain.Classes;
+using NexGrades.Domain.SchoolYears;
 using Wpf.Ui.Controls;
 
 namespace NexGrades.App.Tests.Features.SchoolYears;

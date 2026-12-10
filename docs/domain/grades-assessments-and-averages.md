@@ -81,10 +81,10 @@ See [Rules by area](../../AGENTS.md#rules-by-area) in `AGENTS.md`.
 
 - `NexGrades.Data/Entities/Assessment.cs`
 - `NexGrades.Data/Entities/Grade.cs`
-- `NexGrades.Domain/Services/AssessmentService.cs`
-- `NexGrades.Domain/Services/GradeService.cs`
-- `NexGrades.Domain/Services/GradeSheetService.cs`
-- `NexGrades.Domain/Services/AverageService.cs`
+- `NexGrades.Domain/Grades/AssessmentService.cs`
+- `NexGrades.Domain/Grades/GradeService.cs`
+- `NexGrades.Domain/Grades/GradeSheetService.cs`
+- `NexGrades.Domain/Grades/AverageService.cs`
 - `NexGrades.Domain/Grading/AverageCalculator.cs`
 - `NexGrades.Domain/Grading/StudentSubjectGrades.cs`
 - `NexGrades.Domain/Grading/StudentGradeOverview.cs`

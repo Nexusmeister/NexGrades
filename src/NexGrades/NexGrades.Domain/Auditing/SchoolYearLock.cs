@@ -18,7 +18,7 @@ public static class SchoolYearLock
 
     /// <summary>
     /// Same rule as <see cref="IsWritable(SchoolYear, DateTime)"/> for callers that hold only the lock fields,
-    /// such as <see cref="Services.SchoolYearLockState"/>.
+    /// such as <see cref="SchoolYears.SchoolYearLockState"/>.
     /// </summary>
     public static bool IsWritable(SchoolYearStatus status, DateTime? unlockedUntil, DateTime now) =>
         status != SchoolYearStatus.Closed
