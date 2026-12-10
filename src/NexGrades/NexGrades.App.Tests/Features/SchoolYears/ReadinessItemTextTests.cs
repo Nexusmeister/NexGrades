@@ -1,6 +1,6 @@
 using System.Globalization;
 using NexGrades.App.Features.SchoolYears;
-using NexGrades.Domain.Services;
+using NexGrades.Domain.SchoolYears;
 
 namespace NexGrades.App.Tests.Features.SchoolYears;
 

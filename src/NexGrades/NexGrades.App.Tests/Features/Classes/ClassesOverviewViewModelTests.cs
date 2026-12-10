@@ -6,7 +6,7 @@ using NexGrades.App.Features.Classes;
 using NexGrades.App.Tests.TestSupport;
 using NexGrades.Data;
 using NexGrades.Data.Entities;
-using NexGrades.Domain.Services;
+using NexGrades.Domain.SchoolYears;
 
 namespace NexGrades.App.Tests.Features.Classes;
 

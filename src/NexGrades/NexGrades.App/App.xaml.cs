@@ -15,7 +15,7 @@ using NexGrades.App.Storage;
 using NexGrades.App.Theming;
 using NexGrades.App.Updates;
 using NexGrades.Data.Diagnostics;
-using NexGrades.Domain.Services;
+using NexGrades.Domain.SchoolYears;
 using NexGrades.ServiceDefaults;
 using Serilog.Extensions.Logging;
 

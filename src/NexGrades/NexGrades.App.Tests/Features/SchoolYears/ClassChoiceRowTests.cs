@@ -1,7 +1,7 @@
 using System.Globalization;
 using NexGrades.App.Features.SchoolYears;
 using NexGrades.Data.Entities;
-using NexGrades.Domain.Services;
+using NexGrades.Domain.Classes;
 
 namespace NexGrades.App.Tests.Features.SchoolYears;
 

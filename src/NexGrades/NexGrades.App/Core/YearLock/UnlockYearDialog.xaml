@@ -3,7 +3,7 @@
                   xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                   xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
                   xmlns:loc="clr-namespace:NexGrades.App.Localization"
-                  xmlns:services="clr-namespace:NexGrades.Domain.Services;assembly=NexGrades.Domain"
+                  xmlns:schoolYears="clr-namespace:NexGrades.Domain.SchoolYears;assembly=NexGrades.Domain"
                   Style="{StaticResource {x:Type ui:ContentDialog}}"
                   Title="{Binding Title}"
                   PrimaryButtonText="{loc:Text Core_UnlockDialog_Unlock}"
@@ -23,7 +23,7 @@
         <HeaderedContentControl Header="{loc:Text Core_UnlockDialog_Reason_Header}"
                                 Style="{StaticResource Ng.FormField}">
             <ui:TextBox Style="{StaticResource Ng.TextBox.Multiline}"
-                        MaxLength="{x:Static services:UnlockService.MaxReasonLength}"
+                        MaxLength="{x:Static schoolYears:UnlockService.MaxReasonLength}"
                         AutomationProperties.Name="{loc:Text Core_UnlockDialog_Reason_A11y}"
                         PlaceholderText="{loc:Text Core_UnlockDialog_Reason_Placeholder}"
                         Text="{Binding Reason, UpdateSourceTrigger=PropertyChanged}" />

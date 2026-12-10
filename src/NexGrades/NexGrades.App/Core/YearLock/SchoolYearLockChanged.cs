@@ -1,4 +1,4 @@
-using NexGrades.Domain.Services;
+using NexGrades.Domain.SchoolYears;
 
 namespace NexGrades.App.Core.YearLock;
 

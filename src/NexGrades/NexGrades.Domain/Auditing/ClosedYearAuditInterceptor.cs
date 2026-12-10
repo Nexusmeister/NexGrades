@@ -40,8 +40,8 @@ namespace NexGrades.Domain.Auditing;
 /// <see cref="DbContext.Database"/>'s <see cref="Microsoft.EntityFrameworkCore.Infrastructure.DatabaseFacade.CurrentTransaction"/> is <see langword="null"/>,
 /// it begins one and remembers that it owns it. <c>SavedChanges</c>/<c>SavedChangesAsync</c> then commits and
 /// disposes that transaction only after the nested audit-row save succeeds, and rolls it back on any failure
-/// in either phase. If the caller already had its own transaction open (as <see cref="Services.EnrollmentService"/>
-/// and <see cref="Services.RolloverService"/> do), this interceptor leaves it alone entirely and simply
+/// in either phase. If the caller already had its own transaction open (as <see cref="Students.EnrollmentService"/>
+/// and <see cref="Classes.RolloverService"/> do), this interceptor leaves it alone entirely and simply
 /// participates in it — the caller's own commit then durably includes the audit rows too, since they share
 /// the same transaction.
 /// </para>

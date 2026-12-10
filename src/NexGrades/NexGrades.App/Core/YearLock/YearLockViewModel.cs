@@ -7,7 +7,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using NexGrades.App.Localization;
 using NexGrades.Domain.Exceptions;
-using NexGrades.Domain.Services;
+using NexGrades.Domain.SchoolYears;
 using NexGrades.Domain.Time;
 using Wpf.Ui;
 using Wpf.Ui.Controls;

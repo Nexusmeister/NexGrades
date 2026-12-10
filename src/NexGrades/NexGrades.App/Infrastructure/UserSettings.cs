@@ -1,7 +1,7 @@
 using System.Text.Json.Serialization;
 using NexGrades.App.Localization;
 using NexGrades.App.Theming;
-using NexGrades.Domain.Services;
+using NexGrades.Domain.Onboarding;
 
 namespace NexGrades.App.Infrastructure;
 

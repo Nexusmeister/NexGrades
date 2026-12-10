@@ -30,7 +30,7 @@ See [Rules by area](../../AGENTS.md#rules-by-area) in `AGENTS.md`.
 ## Code
 
 - `NexGrades.Data/Entities/Note.cs`
-- `NexGrades.Domain/Services/NoteService.cs`
+- `NexGrades.Domain/Notes/NoteService.cs`
 
 ## Related
 

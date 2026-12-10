@@ -9,7 +9,7 @@ using NexGrades.App.Infrastructure;
 using NexGrades.App.Tests.TestSupport;
 using NexGrades.Data;
 using NexGrades.Data.Entities;
-using NexGrades.Domain.Services;
+using NexGrades.Domain.SchoolYears;
 using Wpf.Ui;
 
 namespace NexGrades.App.Tests.Features.Home;

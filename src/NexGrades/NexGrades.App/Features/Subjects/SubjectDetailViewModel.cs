@@ -11,7 +11,7 @@ using NexGrades.App.Core;
 using NexGrades.App.Localization;
 using NexGrades.Data.Entities;
 using NexGrades.Domain.Exceptions;
-using NexGrades.Domain.Services;
+using NexGrades.Domain.Subjects;
 using Wpf.Ui;
 using Wpf.Ui.Controls;
 

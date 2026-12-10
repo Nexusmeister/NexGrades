@@ -6,7 +6,7 @@ using NexGrades.App.Features.Students;
 using NexGrades.App.Tests.TestSupport;
 using NexGrades.Data;
 using NexGrades.Data.Entities;
-using NexGrades.Domain.Services;
+using NexGrades.Domain.Classes;
 using Wpf.Ui.Controls;
 
 namespace NexGrades.App.Tests.Features.Students;

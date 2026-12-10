@@ -7,7 +7,9 @@ using NexGrades.App.Tests.TestSupport;
 using NexGrades.Data;
 using NexGrades.Data.Entities;
 using NexGrades.Domain.Auditing;
-using NexGrades.Domain.Services;
+using NexGrades.Domain.Classes;
+using NexGrades.Domain.Students;
+using NexGrades.Domain.Subjects;
 using Wpf.Ui;
 
 namespace NexGrades.App.Tests.Features.Classes;

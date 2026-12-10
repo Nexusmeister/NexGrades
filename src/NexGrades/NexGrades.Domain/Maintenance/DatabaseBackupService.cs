@@ -2,8 +2,8 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using NexGrades.Data;
+using NexGrades.Domain.Common;
 using NexGrades.Domain.Exceptions;
-using NexGrades.Domain.Services;
 using NexGrades.Domain.Time;
 
 namespace NexGrades.Domain.Maintenance;

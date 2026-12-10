@@ -148,11 +148,11 @@ See [Rules by area](../../AGENTS.md#rules-by-area) in `AGENTS.md`.
 - `NexGrades.Data/Entities/ClassGroup.cs`
 - `NexGrades.Data/Entities/ClassInstance.cs`
 - `NexGrades.Data/Entities/Teacher.cs`
-- `NexGrades.Domain/Services/ClassService.cs`
-- `NexGrades.Domain/Services/RolloverService.cs`
-- `NexGrades.Domain/Services/ClassRolloverState.cs`
-- `NexGrades.Domain/Services/SubjectAssignmentService.cs`
-- `NexGrades.Domain/Services/SchoolYearService.cs`
+- `NexGrades.Domain/Classes/ClassService.cs`
+- `NexGrades.Domain/Classes/RolloverService.cs`
+- `NexGrades.Domain/Classes/ClassRolloverState.cs`
+- `NexGrades.Domain/Subjects/SubjectAssignmentService.cs`
+- `NexGrades.Domain/SchoolYears/SchoolYearService.cs`
 - `NexGrades.App/Features/Classes/ClassViewModel.cs`
 - `NexGrades.App/Core/SelectItems/SelectItemsDialogViewModel.cs`
 

@@ -116,13 +116,13 @@ See [Rules by area](../../AGENTS.md#rules-by-area) in `AGENTS.md`.
 ## Code
 
 - `NexGrades.Data/Entities/SchoolYear.cs`
-- `NexGrades.Domain/Services/SchoolYearService.cs`
-- `NexGrades.Domain/Services/YearCloseService.cs`
+- `NexGrades.Domain/SchoolYears/SchoolYearService.cs`
+- `NexGrades.Domain/SchoolYears/YearCloseService.cs`
 - `NexGrades.App/Features/SchoolYears/SchoolYearViewModel.cs`
-- `NexGrades.Domain/Services/CloseReadiness.cs`
-- `NexGrades.Domain/Services/CloseReadinessIssue.cs`
-- `NexGrades.Domain/Services/CloseReadinessIssueKind.cs`
-- `NexGrades.Domain/Services/YearEndReminder.cs`
+- `NexGrades.Domain/SchoolYears/CloseReadiness.cs`
+- `NexGrades.Domain/SchoolYears/CloseReadinessIssue.cs`
+- `NexGrades.Domain/SchoolYears/CloseReadinessIssueKind.cs`
+- `NexGrades.Domain/SchoolYears/YearEndReminder.cs`
 - `NexGrades.App/Features/Home/HomeViewModel.cs`
 - `NexGrades.App/Features/SchoolYears/SchoolYearPageRequest.cs`
 

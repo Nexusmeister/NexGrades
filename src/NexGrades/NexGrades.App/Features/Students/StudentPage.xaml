@@ -8,7 +8,7 @@
       xmlns:loc="clr-namespace:NexGrades.App.Localization"
       xmlns:students="clr-namespace:NexGrades.App.Features.Students"
       xmlns:yearLock="clr-namespace:NexGrades.App.Core.YearLock"
-      xmlns:services="clr-namespace:NexGrades.Domain.Services;assembly=NexGrades.Domain"
+      xmlns:notes="clr-namespace:NexGrades.Domain.Notes;assembly=NexGrades.Domain"
       mc:Ignorable="d"
       d:DesignHeight="600" d:DesignWidth="900"
       d:DataContext="{d:DesignInstance students:StudentPage, IsDesignTimeCreatable=False}"
@@ -479,7 +479,7 @@
                                                             Margin="{StaticResource Ng.Margin.Related}"
                                                             Style="{StaticResource Ng.FormField}">
                                         <ui:TextBox Style="{StaticResource Ng.TextBox.Multiline}"
-                                                    MaxLength="{x:Static services:NoteService.MaxTextLength}"
+                                                    MaxLength="{x:Static notes:NoteService.MaxTextLength}"
                                                     AutomationProperties.Name="{Binding ViewModel.NoteEditorLabel}"
                                                     PlaceholderText="{loc:Text Students_StudentPage_Note_Placeholder}"
                                                     Text="{Binding ViewModel.NoteText, UpdateSourceTrigger=PropertyChanged}"/>

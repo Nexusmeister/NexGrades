@@ -1,6 +1,6 @@
 using System.Globalization;
 using NexGrades.App.Features.Subjects;
-using NexGrades.Domain.Services;
+using NexGrades.Domain.Subjects;
 
 namespace NexGrades.App.Tests.Features.Subjects;
 

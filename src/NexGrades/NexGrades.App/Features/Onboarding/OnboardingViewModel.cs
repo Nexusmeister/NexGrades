@@ -8,8 +8,11 @@ using NexGrades.App.Features.Classes;
 using NexGrades.App.Features.Grades;
 using NexGrades.App.Features.Home;
 using NexGrades.App.Localization;
+using NexGrades.Domain.Classes;
 using NexGrades.Domain.Exceptions;
-using NexGrades.Domain.Services;
+using NexGrades.Domain.SchoolYears;
+using NexGrades.Domain.Students;
+using NexGrades.Domain.Subjects;
 using Wpf.Ui;
 using Wpf.Ui.Controls;
 

@@ -57,12 +57,12 @@ See [Rules by area](../../AGENTS.md#rules-by-area) in `AGENTS.md`.
 
 - `NexGrades.Data/Entities/Student.cs`
 - `NexGrades.Data/Entities/Enrollment.cs`
-- `NexGrades.Domain/Services/StudentService.cs`
-- `NexGrades.Domain/Services/ClassService.cs` (`HasActiveClassInActiveYearAsync`)
-- `NexGrades.Domain/Services/EnrollmentService.cs`
-- `NexGrades.Domain/Services/EnrollmentInvariants.cs`
-- `NexGrades.Domain/Services/EnrollmentActivity.cs`
-- `NexGrades.Domain/Services/SchoolYearDateRule.cs` (the school-year date check of `UpdateJoinedOnAsync`)
+- `NexGrades.Domain/Students/StudentService.cs`
+- `NexGrades.Domain/Classes/ClassService.cs` (`HasActiveClassInActiveYearAsync`)
+- `NexGrades.Domain/Students/EnrollmentService.cs`
+- `NexGrades.Domain/Students/EnrollmentInvariants.cs`
+- `NexGrades.Domain/Students/EnrollmentActivity.cs`
+- `NexGrades.Domain/Common/SchoolYearDateRule.cs` (the school-year date check of `UpdateJoinedOnAsync`)
 - `NexGrades.App/Features/Classes/ClassViewModel.cs` and `ClassPage.xaml` (the joined date edit)
 
 ## Related

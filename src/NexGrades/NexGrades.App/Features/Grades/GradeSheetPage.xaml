@@ -8,7 +8,7 @@
       xmlns:core="clr-namespace:NexGrades.App.Core"
       xmlns:yearLock="clr-namespace:NexGrades.App.Core.YearLock"
       xmlns:loc="clr-namespace:NexGrades.App.Localization"
-      xmlns:services="clr-namespace:NexGrades.Domain.Services;assembly=NexGrades.Domain"
+      xmlns:domainGrades="clr-namespace:NexGrades.Domain.Grades;assembly=NexGrades.Domain"
       mc:Ignorable="d"
       d:DesignHeight="600" d:DesignWidth="900"
       d:DataContext="{d:DesignInstance grades:GradeSheetPage, IsDesignTimeCreatable=False}"
@@ -367,7 +367,7 @@
                                     <HeaderedContentControl Header="{loc:Text Grades_Detail_Label_Header}"
                                                             Margin="{StaticResource Ng.Margin.Related}"
                                                             Style="{StaticResource Ng.FormField}">
-                                        <ui:TextBox MaxLength="{x:Static services:GradeService.MaxLabelLength}"
+                                        <ui:TextBox MaxLength="{x:Static domainGrades:GradeService.MaxLabelLength}"
                                                     AutomationProperties.Name="{loc:Text Grades_Detail_Label_A11y}"
                                                     PlaceholderText="{loc:Text Grades_Detail_Label_Placeholder}"
                                                     Text="{Binding ViewModel.DetailLabel, UpdateSourceTrigger=PropertyChanged}"/>
@@ -376,7 +376,7 @@
                                                             Margin="{StaticResource Ng.Margin.Related}"
                                                             Style="{StaticResource Ng.FormField}">
                                         <ui:TextBox Style="{StaticResource Ng.TextBox.Multiline}"
-                                                    MaxLength="{x:Static services:GradeService.MaxCommentLength}"
+                                                    MaxLength="{x:Static domainGrades:GradeService.MaxCommentLength}"
                                                     AutomationProperties.Name="{loc:Text Grades_Detail_Comment_A11y}"
                                                     Text="{Binding ViewModel.DetailComment, UpdateSourceTrigger=PropertyChanged}"/>
                                     </HeaderedContentControl>
@@ -440,7 +440,7 @@
                                 <HeaderedContentControl Header="{loc:Text Grades_Title_Header}"
                                                         Margin="{StaticResource Ng.Margin.Related}"
                                                         Style="{StaticResource Ng.FormField}">
-                                    <ui:TextBox MaxLength="{x:Static services:AssessmentService.MaxTitleLength}"
+                                    <ui:TextBox MaxLength="{x:Static domainGrades:AssessmentService.MaxTitleLength}"
                                                 AutomationProperties.Name="{loc:Text Grades_EditAssessment_Title_A11y}"
                                                 Text="{Binding ViewModel.EditAssessmentTitle, UpdateSourceTrigger=PropertyChanged}"/>
                                 </HeaderedContentControl>
@@ -489,7 +489,7 @@
                                     <HeaderedContentControl Header="{loc:Text Grades_Title_Header}"
                                                             Margin="{StaticResource Ng.Margin.Related}"
                                                             Style="{StaticResource Ng.FormField}">
-                                        <ui:TextBox MaxLength="{x:Static services:AssessmentService.MaxTitleLength}"
+                                        <ui:TextBox MaxLength="{x:Static domainGrades:AssessmentService.MaxTitleLength}"
                                                     AutomationProperties.Name="{loc:Text Grades_AddAssessment_Title_A11y}"
                                                     PlaceholderText="{loc:Text Grades_AddAssessment_Title_Placeholder}"
                                                     Text="{Binding ViewModel.NewAssessmentTitle, UpdateSourceTrigger=PropertyChanged}"/>

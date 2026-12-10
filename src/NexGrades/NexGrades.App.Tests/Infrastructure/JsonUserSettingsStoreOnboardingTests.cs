@@ -2,7 +2,7 @@ using System.IO;
 using NexGrades.App.Infrastructure;
 using NexGrades.App.Storage;
 using NexGrades.App.Tests.TestSupport;
-using NexGrades.Domain.Services;
+using NexGrades.Domain.Onboarding;
 
 namespace NexGrades.App.Tests.Infrastructure;
 

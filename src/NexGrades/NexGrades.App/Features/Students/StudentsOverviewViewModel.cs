@@ -9,7 +9,7 @@ using NexGrades.App.Features.Classes;
 using NexGrades.App.Localization;
 using NexGrades.Data;
 using NexGrades.Data.Entities;
-using NexGrades.Domain.Services;
+using NexGrades.Domain.Classes;
 using Wpf.Ui;
 using Wpf.Ui.Controls;
 using Wpf.Ui.Extensions;
