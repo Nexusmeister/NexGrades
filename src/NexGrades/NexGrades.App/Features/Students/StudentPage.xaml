@@ -513,7 +513,7 @@
                                                 Visibility="{Binding ViewModel.HasNoNotes, Converter={StaticResource BooleanToVisibilityConverter}}"/>
 
                                 <!-- Notes list -->
-                                <ListView Grid.Row="3"
+                                <ui:ListView Grid.Row="3"
                                           AutomationProperties.Name="{loc:Text Students_StudentPage_Notes_Tab}"
                                           ItemsSource="{Binding ViewModel.Notes}"
                                           ScrollViewer.HorizontalScrollBarVisibility="Disabled"
@@ -521,7 +521,7 @@
                                           VirtualizingPanel.VirtualizationMode="Recycling"
                                           ScrollViewer.CanContentScroll="True"
                                           HorizontalContentAlignment="Stretch">
-                                    <ListView.ItemTemplate>
+                                    <ui:ListView.ItemTemplate>
                                         <DataTemplate DataType="{x:Type students:NoteRow}">
                                             <Grid Margin="0,4">
                                                 <Grid.ColumnDefinitions>
@@ -571,8 +571,8 @@
                                                 </StackPanel>
                                             </Grid>
                                         </DataTemplate>
-                                    </ListView.ItemTemplate>
-                                </ListView>
+                                    </ui:ListView.ItemTemplate>
+                                </ui:ListView>
                             </Grid>
                         </TabItem>
                     </TabControl>
