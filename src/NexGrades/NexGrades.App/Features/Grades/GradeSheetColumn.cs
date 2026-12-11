@@ -87,6 +87,23 @@ public sealed class GradeSheetColumn
             ? TextResources.Format("Grades_Column_Assessment_A11y_Format", Header, SubHeader)
             : Header;
 
+    /// <summary>
+    /// Screen reader name of one cell of this column: the student, the column's <see cref="AutomationName"/> (for an
+    /// assessment its title and date) and the displayed value, or a localized word when the cell is empty. A cell
+    /// is empty when its text is null, blank or the <see cref="GradeAverageFormatter.Missing"/> placeholder.
+    /// </summary>
+    /// <param name="studentName">The row's student name.</param>
+    /// <param name="cellText">The text the cell displays.</param>
+    /// <returns>The accessible name.</returns>
+    public string CellAutomationName(string? studentName, string? cellText) =>
+        TextResources.Format(
+            "Grades_Cell_AutomationName_Format",
+            studentName ?? string.Empty,
+            AutomationName,
+            string.IsNullOrWhiteSpace(cellText) || cellText.Trim() == GradeAverageFormatter.Missing
+                ? TextResources.Text("Grades_Cell_Empty")
+                : cellText);
+
     /// <summary>True for the final grade column; its header shows the "Type 1–6 to override" hint.</summary>
     public bool IsFinalGrade => Kind == GradeSheetColumnKind.FinalGrade;
 

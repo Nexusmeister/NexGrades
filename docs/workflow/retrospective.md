@@ -37,6 +37,29 @@ of paying for the same mistake again.
 
 ## Entries
 
+### 2026-12-11: PR #330 (issue #329) Grade sheet cells: UIA name should identify the column, not only the student
+
+- **Cost and friction:** no CI fix rounds. Two review rounds. The first (reviewer, sonnet) gave no blockers or
+  majors and three minors, all fixed in scope: a placeholder dash that should read as empty, a missing grid test
+  for editable and final-grade cells with a live change, and a XAML comment. The second round was clean. The tester
+  should have covered the editable and final-grade cells on its first run, so review had to find that gap. A
+  mutation check was denied by the auto-mode classifier because it ran on an uncommitted file, and it was not
+  retried. The UI Automation end-to-end check with the helper did not run, because it needs seeded grade data; a
+  DataGrid unit test covers the wiring instead. Role-agent runs: 9, csharp-coder (sonnet) 2, tester (sonnet) 2,
+  docs-writer (haiku) 3 and reviewer (sonnet) 2. The orchestrator's waits were slow, because background sleeps
+  return instantly in this harness.
+- **Lessons:**
+  - Brief the tester to cover every editable and final-grade cell, and every live change, on its first run.
+  - Report a denied mutation check to the lead; do not retry it in another form.
+  - Name in the PR any manual check that did not run, and what covers it instead.
+  - Put the test data that a manual check needs (seeded grades here) in the brief, so the check can run.
+- **Repeat check:** the tester-coverage lesson repeats PR #319 (cover the paths on the first run, not after review),
+  so it goes to the lead under the Escalation rule. The denied-check lesson repeats PR #262, PR #290, PR #291 and
+  PR #301 (report a denial, do not work around it), so it goes to the lead under the same rule. The unrun-check
+  lesson repeats PR #287 (say which checks did not run), so it goes to the lead too. The test-data lesson is new.
+  The wait lesson repeats PR #196 and later entries, including PR #327 and PR #325; it is already a rule in
+  `.claude/agents/issue-orchestrator.md`, so no new escalation.
+
 ### 2026-12-11: PR #327 (issue #311) Accessibility: UI Automation names and ids
 
 - **Cost and friction:** no CI fix rounds. One review round (reviewer, sonnet) with no blockers or majors; the
