@@ -69,7 +69,7 @@
                                       Text="{Binding Name}"/>
                         <ui:TextBlock Grid.Column="1"
                                       FontTypography="Caption"
-                                      Appearance="Secondary"
+                                      Foreground="{DynamicResource Ng.Brush.TextSecondary}"
                                       Text="{Binding CarryOverText}"
                                       Visibility="{Binding IsPending, Converter={StaticResource BooleanToVisibilityConverter}}"/>
                     </Grid>
@@ -103,7 +103,7 @@
                                     <!-- Why this name cannot be used -->
                                     <ui:TextBlock Margin="0,4,0,0"
                                                   FontTypography="Caption"
-                                                  Appearance="Secondary"
+                                                  Foreground="{DynamicResource Ng.Brush.TextSecondary}"
                                                   TextWrapping="Wrap"
                                                   Text="{Binding NewNameValidationMessage}"
                                                   Visibility="{Binding HasNewNameValidationMessage, Converter={StaticResource BooleanToVisibilityConverter}}"/>
@@ -236,27 +236,27 @@
                     Margin="0,8,0,0"
                     Visibility="{Binding ViewModel.HasActiveYear, Converter={StaticResource BooleanToVisibilityConverter}}">
             <ui:TextBlock FontTypography="Subtitle"
-                          Appearance="Secondary"
+                          Foreground="{DynamicResource Ng.Brush.TextSecondary}"
                           Text="{loc:Text SchoolYears_Step_Overview}"
                           Visibility="{Binding ViewModel.IsOverviewStep, Converter={StaticResource BooleanToVisibilityConverter}}"/>
             <ui:TextBlock FontTypography="Subtitle"
-                          Appearance="Secondary"
+                          Foreground="{DynamicResource Ng.Brush.TextSecondary}"
                           Text="{loc:Text SchoolYears_Step_NextYear}"
                           Visibility="{Binding ViewModel.IsNextYearStep, Converter={StaticResource BooleanToVisibilityConverter}}"/>
             <ui:TextBlock FontTypography="Subtitle"
-                          Appearance="Secondary"
+                          Foreground="{DynamicResource Ng.Brush.TextSecondary}"
                           Text="{loc:Text SchoolYears_Step_Classes}"
                           Visibility="{Binding ViewModel.IsClassesStep, Converter={StaticResource BooleanToVisibilityConverter}}"/>
             <ui:TextBlock FontTypography="Subtitle"
-                          Appearance="Secondary"
+                          Foreground="{DynamicResource Ng.Brush.TextSecondary}"
                           Text="{loc:Text SchoolYears_Step_Readiness}"
                           Visibility="{Binding ViewModel.IsReadinessStep, Converter={StaticResource BooleanToVisibilityConverter}}"/>
             <ui:TextBlock FontTypography="Subtitle"
-                          Appearance="Secondary"
+                          Foreground="{DynamicResource Ng.Brush.TextSecondary}"
                           Text="{loc:Text SchoolYears_Step_Confirm}"
                           Visibility="{Binding ViewModel.IsConfirmStep, Converter={StaticResource BooleanToVisibilityConverter}}"/>
             <ui:TextBlock FontTypography="Subtitle"
-                          Appearance="Secondary"
+                          Foreground="{DynamicResource Ng.Brush.TextSecondary}"
                           Text="{loc:Text SchoolYears_Step_Done}"
                           Visibility="{Binding ViewModel.IsResultStep, Converter={StaticResource BooleanToVisibilityConverter}}"/>
         </StackPanel>
@@ -278,7 +278,7 @@
                 <StackPanel Visibility="{Binding ViewModel.IsOverviewStep, Converter={StaticResource BooleanToVisibilityConverter}}">
                 <ui:Card Style="{StaticResource Ng.Card}">
                     <StackPanel>
-                        <ui:TextBlock FontTypography="Caption" Appearance="Secondary" Text="{loc:Text SchoolYears_Overview_Active_Header}"/>
+                        <ui:TextBlock FontTypography="Caption" Foreground="{DynamicResource Ng.Brush.TextSecondary}" Text="{loc:Text SchoolYears_Overview_Active_Header}"/>
                         <ui:TextBlock FontTypography="Subtitle" Margin="0,4,0,0" Text="{Binding ViewModel.ActiveYearLabel}"/>
                         <ui:TextBlock FontTypography="Body" Margin="0,8,0,0"
                                       Text="{Binding ViewModel.ActiveYearStart, StringFormat={loc:Text SchoolYears_Overview_Starts_Format}}"/>
@@ -298,7 +298,7 @@
                 <ui:Card Style="{StaticResource Ng.Card}"
                          Visibility="{Binding ViewModel.IsNextYearCreated, Converter={StaticResource BooleanToVisibilityConverter}}">
                     <StackPanel>
-                        <ui:TextBlock FontTypography="Caption" Appearance="Secondary" Text="{loc:Text SchoolYears_Overview_Planned_Header}"/>
+                        <ui:TextBlock FontTypography="Caption" Foreground="{DynamicResource Ng.Brush.TextSecondary}" Text="{loc:Text SchoolYears_Overview_Planned_Header}"/>
                         <ui:TextBlock FontTypography="Subtitle" Margin="0,4,0,0" Text="{Binding ViewModel.NextYearLabel}"/>
                         <ui:TextBlock FontTypography="Body" Margin="0,8,0,0"
                                       Text="{Binding ViewModel.NextYearStart, StringFormat={loc:Text SchoolYears_Overview_Starts_Format}}"/>
@@ -352,13 +352,13 @@
                         </HeaderedContentControl>
                         <ui:TextBlock Margin="{StaticResource Ng.Margin.Block}"
                                       FontTypography="Caption"
-                                      Appearance="Secondary"
+                                      Foreground="{DynamicResource Ng.Brush.TextSecondary}"
                                       TextWrapping="Wrap"
                                       Text="{loc:Text SchoolYears_NextYear_Planned_Hint}"
                                       Visibility="{Binding ViewModel.IsNextYearCreated, Converter={StaticResource BooleanToVisibilityConverter}}"/>
                         <ui:TextBlock Margin="{StaticResource Ng.Margin.Block}"
                                       FontTypography="Caption"
-                                      Appearance="Secondary"
+                                      Foreground="{DynamicResource Ng.Brush.TextSecondary}"
                                       TextWrapping="Wrap"
                                       Text="{Binding ViewModel.NextYearValidationMessage}"
                                       Visibility="{Binding ViewModel.HasNextYearValidationMessage, Converter={StaticResource BooleanToVisibilityConverter}}"/>
