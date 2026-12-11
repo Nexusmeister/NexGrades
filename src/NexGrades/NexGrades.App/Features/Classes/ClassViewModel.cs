@@ -554,7 +554,7 @@ public partial class ClassViewModel(
         try
         {
             await enrollmentService.UpdateJoinedOnAsync(classInstanceId, row.StudentId, joinedOn, cancellationToken);
-            snackbar.Show(TextResources.Text("Common_Success"), TextResources.Format("Classes_ClassPage_JoinedOn_Success_Format", row.FullName), ControlAppearance.Success, new SymbolIcon(SymbolRegular.CheckmarkCircle32), TimeSpan.FromSeconds(5));
+            snackbar.Show(TextResources.Text("Common_Success"), TextResources.Format("Classes_ClassPage_JoinedOn_Success_Format", row.FullName), ControlAppearance.Success, new SymbolIcon(SymbolRegular.CheckmarkCircle24), TimeSpan.FromSeconds(5));
         }
         catch (ClosedYearException)
         {
@@ -681,7 +681,7 @@ public partial class ClassViewModel(
         try
         {
             await change();
-            snackbar.Show(TextResources.Text("Common_Success"), successMessage, ControlAppearance.Success, new SymbolIcon(SymbolRegular.CheckmarkCircle32), TimeSpan.FromSeconds(5));
+            snackbar.Show(TextResources.Text("Common_Success"), successMessage, ControlAppearance.Success, new SymbolIcon(SymbolRegular.CheckmarkCircle24), TimeSpan.FromSeconds(5));
         }
         catch (ClosedYearException)
         {
@@ -739,7 +739,7 @@ public partial class ClassViewModel(
             }
 
             await exporter.ExportAsync(table, path, cancellationToken);
-            snackbar.Show(TextResources.Text("Common_Success"), TextResources.Format("Classes_ClassPage_Export_Success_Format", Path.GetFileName(path)), ControlAppearance.Success, new SymbolIcon(SymbolRegular.CheckmarkCircle32), TimeSpan.FromSeconds(5));
+            snackbar.Show(TextResources.Text("Common_Success"), TextResources.Format("Classes_ClassPage_Export_Success_Format", Path.GetFileName(path)), ControlAppearance.Success, new SymbolIcon(SymbolRegular.CheckmarkCircle24), TimeSpan.FromSeconds(5));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -805,7 +805,7 @@ public partial class ClassViewModel(
             return;
         }
 
-        snackbar.Show(TextResources.Text("Common_Success"), TextResources.Text("Classes_ClassPage_Saved"), ControlAppearance.Success, new SymbolIcon(SymbolRegular.CheckmarkCircle32), TimeSpan.FromSeconds(5));
+        snackbar.Show(TextResources.Text("Common_Success"), TextResources.Text("Classes_ClassPage_Saved"), ControlAppearance.Success, new SymbolIcon(SymbolRegular.CheckmarkCircle24), TimeSpan.FromSeconds(5));
         _leaveGuard.LeaveWithoutPrompt(navigation.GoBack);
     }
 

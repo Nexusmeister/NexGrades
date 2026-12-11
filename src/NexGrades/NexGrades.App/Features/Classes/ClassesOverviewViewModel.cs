@@ -86,7 +86,7 @@ public partial class ClassesOverviewViewModel(
     {
         if (SelectedClass is null)
         {
-            snackbarService.Show(TextResources.Text("Common_Info"), TextResources.Text("Classes_Overview_SelectToEdit"), ControlAppearance.Info, new SymbolIcon(SymbolRegular.Info32), TimeSpan.FromSeconds(5));
+            snackbarService.Show(TextResources.Text("Common_Info"), TextResources.Text("Classes_Overview_SelectToEdit"), ControlAppearance.Info, new SymbolIcon(SymbolRegular.Info24), TimeSpan.FromSeconds(5));
             return;
         }
 

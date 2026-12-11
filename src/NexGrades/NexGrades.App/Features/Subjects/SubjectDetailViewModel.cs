@@ -469,7 +469,7 @@ public partial class SubjectDetailViewModel : ViewModel
             return;
         }
 
-        _snackbar.Show(TextResources.Text("Common_Success"), TextResources.Text("Subjects_DetailPage_Saved"), ControlAppearance.Success, new SymbolIcon(SymbolRegular.CheckmarkCircle32), TimeSpan.FromSeconds(5));
+        _snackbar.Show(TextResources.Text("Common_Success"), TextResources.Text("Subjects_DetailPage_Saved"), ControlAppearance.Success, new SymbolIcon(SymbolRegular.CheckmarkCircle24), TimeSpan.FromSeconds(5));
 
         // Only a new subject has no classes yet. The offer reports its own failures and skipping it leaves as before; the
         // running command keeps a second Save click from starting while the dialog is open.

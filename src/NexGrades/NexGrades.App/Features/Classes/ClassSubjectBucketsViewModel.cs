@@ -496,7 +496,7 @@ public partial class ClassSubjectBucketsViewModel(
             SaveCommand.NotifyCanExecuteChanged();
         }
 
-        _snackbar.Show(TextResources.Text("Common_Success"), TextResources.Text("Classes_BucketsPage_Saved"), ControlAppearance.Success, new SymbolIcon(SymbolRegular.CheckmarkCircle32), TimeSpan.FromSeconds(5));
+        _snackbar.Show(TextResources.Text("Common_Success"), TextResources.Text("Classes_BucketsPage_Saved"), ControlAppearance.Success, new SymbolIcon(SymbolRegular.CheckmarkCircle24), TimeSpan.FromSeconds(5));
         _leaveGuard.LeaveWithoutPrompt(_navigation.GoBack);
     }
 
