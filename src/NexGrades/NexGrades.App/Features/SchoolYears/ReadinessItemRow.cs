@@ -4,4 +4,8 @@ namespace NexGrades.App.Features.SchoolYears;
 /// <param name="Text">The finding, already formatted for the current UI culture.</param>
 /// <param name="Target">The page the item links to.</param>
 /// <param name="TargetId">The id handed to that page. It is for navigation only and is never shown.</param>
-public sealed record ReadinessItemRow(string Text, ReadinessLinkTarget Target, int TargetId);
+public sealed record ReadinessItemRow(string Text, ReadinessLinkTarget Target, int TargetId)
+{
+    /// <summary>Screen reader name of the row: the finding, never the record's text.</summary>
+    public string AutomationName => Text;
+}

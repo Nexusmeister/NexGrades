@@ -21,6 +21,9 @@ public sealed partial class SelectableItem(int id, string label, bool isDisabled
     /// <summary>The row's text.</summary>
     public string Label { get; } = label;
 
+    /// <summary>Screen reader name of the row: its <see cref="Label"/>.</summary>
+    public string AutomationName => Label;
+
     /// <summary>True for a fixed row, which the teacher cannot change.</summary>
     public bool IsDisabled { get; } = isDisabled;
 

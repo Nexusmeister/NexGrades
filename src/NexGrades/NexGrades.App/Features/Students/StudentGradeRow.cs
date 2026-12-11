@@ -75,6 +75,21 @@ public sealed class StudentGradeRow : ObservableObject
     /// <summary>Tells when the grade was voided, or that its assessment is; <see langword="null"/> while it counts.</summary>
     public string? VoidedText => _isOwnVoided ? _voidedText : IsAssessmentVoided ? TextResources.Text("Students_Grades_AssessmentVoided") : null;
 
+    /// <summary>
+    /// Screen reader name of the row: the grade, its date and the assessment when it has one, followed by a word
+    /// when the grade is voided, so the dimmed look is not the only signal.
+    /// </summary>
+    public string AutomationName
+    {
+        get
+        {
+            var name = string.IsNullOrWhiteSpace(AssessmentTitle)
+                ? TextResources.Format("Students_Grades_Row_A11y_Format", Token, DateText)
+                : TextResources.Format("Students_Grades_Row_Assessment_A11y_Format", Token, DateText, AssessmentTitle);
+            return IsVoided ? TextResources.Format("Students_Grades_Row_Voided_A11y_Format", name) : name;
+        }
+    }
+
     /// <summary>True when the grade can be edited: it is not voided and the student is not exempt.</summary>
     public bool CanEdit => !IsVoided && !IsExempt;
 
@@ -108,6 +123,7 @@ public sealed class StudentGradeRow : ObservableObject
     {
         OnPropertyChanged(nameof(IsVoided));
         OnPropertyChanged(nameof(VoidedText));
+        OnPropertyChanged(nameof(AutomationName));
         OnPropertyChanged(nameof(CanEdit));
         OnPropertyChanged(nameof(CanVoid));
         OnPropertyChanged(nameof(CanRestore));

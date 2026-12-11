@@ -67,6 +67,19 @@ public class GradeSheetCellAutomationNameTests
         Assert.Equal("Lovelace, Ada, Schriftlich Ø: 2,50", column.CellAutomationName("Lovelace, Ada", "2,50"));
     });
 
+    [Fact]
+    public void CellAutomationName_SaysVoided_ForAVoidedGradeInEnglish()
+    {
+        Assert.Equal("Lovelace, Ada, Test 1, 9/3/2025, 2, voided", Assessment().CellAutomationName("Lovelace, Ada", "2", isVoided: true));
+    }
+
+    [Fact]
+    public void CellAutomationName_SaysGestrichen_ForAVoidedGradeInGerman() => InGerman(() =>
+    {
+        var column = new GradeSheetColumn { Kind = GradeSheetColumnKind.Assessment, Header = "Klassenarbeit 1", SubHeader = "03.09.2025", CellIndex = 0 };
+        Assert.Equal("Lovelace, Ada, Klassenarbeit 1, vom 03.09.2025: 2, gestrichen", column.CellAutomationName("Lovelace, Ada", "2", isVoided: true));
+    });
+
     [Theory]
     [InlineData(null)]
     [InlineData("")]

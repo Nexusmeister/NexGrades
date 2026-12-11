@@ -328,7 +328,7 @@
                         <ContentControl Content="{loc:Text SchoolYears_Closed_LoadFailed}"
                                         Style="{StaticResource Ng.EmptyState}"
                                         Visibility="{Binding ViewModel.ClosedYears.LoadFailed, Converter={StaticResource BooleanToVisibilityConverter}}"/>
-                        <ItemsControl AutomationProperties.AutomationId="SchoolYear.ClosedYears.List"
+                        <ItemsControl ItemContainerStyle="{StaticResource Ng.ItemsControlItem.Label}" AutomationProperties.AutomationId="SchoolYear.ClosedYears.List"
                                       AutomationProperties.Name="{loc:Text SchoolYears_Closed_Header}"
                                       ItemsSource="{Binding ViewModel.ClosedYears.Years}"
                                       ItemTemplate="{StaticResource ClosedYearRowTemplate}"
@@ -377,7 +377,7 @@
                 <ui:Card Style="{StaticResource Ng.Card}" Visibility="{Binding ViewModel.IsClassesStep, Converter={StaticResource BooleanToVisibilityConverter}}">
                     <StackPanel>
                         <ui:TextBlock FontTypography="BodyStrong" Margin="{StaticResource Ng.Margin.Related}" Text="{loc:Text SchoolYears_Classes_Header}"/>
-                        <ItemsControl AutomationProperties.AutomationId="SchoolYear.Classes.List"
+                        <ItemsControl ItemContainerStyle="{StaticResource Ng.ItemsControlItem.AutomationName}" AutomationProperties.AutomationId="SchoolYear.Classes.List"
                                       AutomationProperties.Name="{loc:Text SchoolYears_Classes_Header}"
                                       ItemsSource="{Binding ViewModel.Classes}"
                                       ItemTemplate="{StaticResource ClassRowTemplate}"
@@ -394,7 +394,7 @@
                                     Title="{loc:Text SchoolYears_Readiness_Blocking_Title}"
                                     Message="{loc:Text SchoolYears_Readiness_Blocking_Message}"
                                     Visibility="{Binding ViewModel.HasBlockingItems, Converter={StaticResource BooleanToVisibilityConverter}}"/>
-                        <ItemsControl Margin="0,8,0,0"
+                        <ItemsControl ItemContainerStyle="{StaticResource Ng.ItemsControlItem.AutomationName}" Margin="0,8,0,0"
                                       AutomationProperties.AutomationId="SchoolYear.Readiness.BlockingList"
                                       AutomationProperties.Name="{loc:Text SchoolYears_Readiness_Blocking_Title}"
                                       ItemsSource="{Binding ViewModel.BlockingItems}"
@@ -407,7 +407,7 @@
                                     Title="{loc:Text SchoolYears_Readiness_Warning_Title}"
                                     Message="{loc:Text SchoolYears_Readiness_Warning_Message}"
                                     Visibility="{Binding ViewModel.HasWarningItems, Converter={StaticResource BooleanToVisibilityConverter}}"/>
-                        <ItemsControl Margin="0,8,0,0"
+                        <ItemsControl ItemContainerStyle="{StaticResource Ng.ItemsControlItem.AutomationName}" Margin="0,8,0,0"
                                       AutomationProperties.AutomationId="SchoolYear.Readiness.WarningList"
                                       AutomationProperties.Name="{loc:Text SchoolYears_Readiness_Warning_Title}"
                                       ItemsSource="{Binding ViewModel.WarningItems}"

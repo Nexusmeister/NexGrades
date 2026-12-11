@@ -99,7 +99,7 @@
                         <Border Grid.Column="2" Width="144" />
                     </Grid>
 
-                    <ItemsControl AutomationProperties.AutomationId="Subject.Buckets.List"
+                    <ItemsControl ItemContainerStyle="{StaticResource Ng.ItemsControlItem.AutomationName}" AutomationProperties.AutomationId="Subject.Buckets.List"
                                   AutomationProperties.Name="{loc:Text Subjects_DetailPage_Templates_Header}"
                                   ItemsSource="{Binding ViewModel.Templates}"
                                   KeyboardNavigation.TabNavigation="Continue">
@@ -168,7 +168,7 @@
                         <ui:TextBlock FontTypography="BodyStrong"
                                       Text="{loc:Text Subjects_DetailPage_Templates_Archived_Header}"
                                       Margin="{StaticResource Ng.Margin.Related}" />
-                        <ItemsControl AutomationProperties.AutomationId="Subject.Buckets.ArchivedList"
+                        <ItemsControl ItemContainerStyle="{StaticResource Ng.ItemsControlItem.AutomationName}" AutomationProperties.AutomationId="Subject.Buckets.ArchivedList"
                                   AutomationProperties.Name="{loc:Text Subjects_DetailPage_Templates_Archived_Header}"
                                   ItemsSource="{Binding ViewModel.ArchivedTemplates}">
                             <ItemsControl.ItemTemplate>

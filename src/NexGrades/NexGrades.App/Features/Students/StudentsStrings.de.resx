@@ -136,4 +136,7 @@
   <data name="Students_Grades_AssessmentVoided" xml:space="preserve"><value>Der Leistungsnachweis ist gestrichen.</value></data>
   <data name="Students_Overview_Row_Class_A11y_Format" xml:space="preserve"><value>{0}, Klasse {1}</value><comment>{0} is the student name as last name, first name; {1} is the class name.</comment></data>
   <data name="Students_StudentPage_Note_A11y_Format" xml:space="preserve"><value>Notiz vom {0}: {1}</value><comment>{0} is the date and time the note was created, {1} is the start of the note text.</comment></data>
+  <data name="Students_Grades_Row_A11y_Format" xml:space="preserve"><value>Note {0}, {1}</value><comment>{0} is the grade, {1} is its date.</comment></data>
+  <data name="Students_Grades_Row_Assessment_A11y_Format" xml:space="preserve"><value>Note {0}, {1}, {2}</value><comment>{0} is the grade, {1} is its date, {2} is the assessment title.</comment></data>
+  <data name="Students_Grades_Row_Voided_A11y_Format" xml:space="preserve"><value>{0}, gestrichen</value><comment>{0} is the grade description that precedes the word.</comment></data>
 </root>
