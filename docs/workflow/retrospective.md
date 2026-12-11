@@ -37,6 +37,34 @@ of paying for the same mistake again.
 
 ## Entries
 
+### 2026-12-11: PR #341 (issue #338) Grade sheet detail panel: Save and Void hidden at default window size
+
+- **Cost and friction:** no CI fix rounds. Two review rounds (reviewer, sonnet). The first gave "Ready to merge"
+  with three in-scope minors, all fixed: the page `MinHeight` was too low, the empty-state row reserved space it did
+  not need, and a captured minimum height was fragile. The second round gave "Ready to merge". The lead's late
+  finding, that Restore went out of view after a void because the scroll offset persisted, came in mid-run and needed
+  a second ui-designer pass with live UI Automation verification. The first designer pass could not reach the voided
+  state live. Other agents' NexGrades windows at the same screen position risked stray clicks, so the checks used
+  UI Automation `InvokePattern` instead of mouse clicks. The page-height binding was needed because the navigation
+  shell measures pages with unbounded height. A design-system test for 4-multiple spacing caught `Margin 0,14`.
+  Role-agent runs: ui-designer (sonnet) 3, reviewer (sonnet) 2 and docs-writer (haiku) 1. No architect, tester or
+  csharp-coder. The smoke start passed at both layout commits.
+- **Lessons:**
+  - Verify a state that only appears after an action (here a voided grade) live before the handback, and have the
+    brief name it; a pass that cannot reach the state must say so.
+  - After any action that changes the content height, check the scroll offset, because a stale offset can push the
+    action buttons out of view.
+  - Use UI Automation patterns (`InvokePattern`) instead of mouse clicks when other agents' app windows may share the
+    screen position.
+  - Brief the ui-designer that the navigation shell measures pages with unbounded height, so a page's height binds to
+    the space it is given instead of a fixed value.
+  - Use spacing values that are multiples of 4, and run the design-system test before the handback.
+- **Repeat check:** the stray-click lesson repeats PR #334 and PR #335 (address the app by its own process id), so the
+  lead should weigh it under the Escalation rule. The late-finding lesson is close to PR #319 and PR #330 (cover the
+  paths on the first run, not after review), so the lead should weigh it under the same rule. The unverified-state
+  lesson is close to PR #330 and PR #287 (name the checks that did not run). The scroll-offset, unbounded-height and
+  spacing lessons are new.
+
 ### 2026-12-11: PR #337 (issue #308) Grade sheet detail panel: mouse click cleared the selected cell
 
 - **Cost and friction:** no CI fix rounds and no denied actions. One review round (reviewer, sonnet) gave "Ready to
