@@ -38,7 +38,12 @@
   <data name="Classes_ClassPage_Create_ClosedYear" xml:space="preserve"><value>The class could not be created because the school year is closed.</value></data>
   <data name="Classes_ClassPage_Rename_ClosedYear" xml:space="preserve"><value>The class could not be renamed because its school year is closed.</value></data>
   <data name="Classes_ClassPage_Create_Failed_Format" xml:space="preserve"><value>The class could not be created. Enter a name of at most {0} characters and make sure there is an active school year.</value><comment>{0} is the maximum number of characters of a class name.</comment></data>
-  <data name="Classes_ClassPage_Rename_Failed_Format" xml:space="preserve"><value>The class could not be renamed. Enter a name of at most {0} characters, and check that the class has not been rolled forward or archived.</value><comment>{0} is the maximum number of characters of a class name.</comment></data>
+  <data name="Classes_ClassPage_Rename_Failed_Format" xml:space="preserve"><value>The class could not be renamed. Enter a name of at most {0} characters.</value><comment>{0} is the maximum number of characters of a class name.</comment></data>
+  <data name="Classes_ClassPage_Rename_RolledForward" xml:space="preserve"><value>The class could not be renamed because it was rolled forward. Rename the current class instead.</value></data>
+  <data name="Classes_ClassPage_Rename_Archived" xml:space="preserve"><value>The class could not be renamed because it was archived.</value></data>
+  <data name="Classes_ClassPage_Name_ReadOnly_RolledForward_Format" xml:space="preserve"><value>This class was rolled forward to {0}. Rename the current class instead.</value><comment>{0} is the name of the class it was rolled forward to.</comment></data>
+  <data name="Classes_ClassPage_Name_ReadOnly_RolledForwardNoSuccessor" xml:space="preserve"><value>This class was rolled forward. Rename the current class instead.</value></data>
+  <data name="Classes_ClassPage_Name_ReadOnly_Archived" xml:space="preserve"><value>This class was archived and keeps its name.</value></data>
   <data name="Classes_ClassPage_Saved" xml:space="preserve"><value>Class has been saved.</value></data>
   <data name="Classes_ClassPage_AssignSubjects" xml:space="preserve"><value>Assign subjects…</value></data>
   <data name="Classes_ClassPage_AssignSubjects_Tooltip" xml:space="preserve"><value>Choose the subjects taught in this class</value></data>

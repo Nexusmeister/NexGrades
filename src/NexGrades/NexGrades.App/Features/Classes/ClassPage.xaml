@@ -57,13 +57,22 @@
                     <HeaderedContentControl Header="{loc:Text Classes_ClassPage_Name_Header}"
                                             Margin="{StaticResource Ng.Margin.Related}"
                                             Style="{StaticResource Ng.FormField}">
-                        <ui:TextBox ClearButtonEnabled="True"
+                        <ui:TextBox ClearButtonEnabled="{Binding ViewModel.IsNameEditable}"
+                                    IsReadOnly="{Binding ViewModel.IsNameReadOnly}"
                                     PlaceholderText="{loc:Text Classes_ClassPage_Name_Placeholder}"
                                     PlaceholderEnabled="True"
                                     AutomationProperties.Name="{loc:Text Classes_ClassPage_Name_Header}"
                                     MaxLength="{Binding ViewModel.MaxNameLength, Mode=OneTime}"
                                     Text="{Binding ViewModel.Name, UpdateSourceTrigger=PropertyChanged}" />
                     </HeaderedContentControl>
+
+                    <!-- Why the name is read-only; stacked above the validation text when both show. -->
+                    <ui:TextBlock Margin="{StaticResource Ng.Margin.Block}"
+                                  FontTypography="Caption"
+                                  Foreground="{DynamicResource Ng.Brush.TextSecondary}"
+                                  TextWrapping="Wrap"
+                                  Text="{Binding ViewModel.NameReadOnlyHint}"
+                                  Visibility="{Binding ViewModel.HasNameReadOnlyHint, Converter={StaticResource BooleanToVisibilityConverter}}" />
 
                     <!-- Why Save is disabled -->
                     <ui:TextBlock Margin="{StaticResource Ng.Margin.Block}"

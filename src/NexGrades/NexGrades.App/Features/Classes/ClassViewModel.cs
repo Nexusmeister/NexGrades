@@ -81,8 +81,20 @@ public partial class ClassViewModel(
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ClassValidationMessage), nameof(HasClassValidationMessage))]
     [NotifyPropertyChangedFor(nameof(ShowSubjectActions), nameof(ShowSubjectsReadOnlyHint))]
+    [NotifyPropertyChangedFor(nameof(IsNameEditable), nameof(IsNameReadOnly), nameof(NameReadOnlyHint), nameof(HasNameReadOnlyHint))]
     [NotifyCanExecuteChangedFor(nameof(SaveClassCommand), nameof(AssignSubjectsCommand))]
     private bool _isEditing;
+
+    /// <summary>The status of the class being edited; only an Active class can be renamed.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsNameEditable), nameof(IsNameReadOnly), nameof(NameReadOnlyHint), nameof(HasNameReadOnlyHint))]
+    [NotifyCanExecuteChangedFor(nameof(SaveClassCommand))]
+    private ClassInstanceStatus _instanceStatus = ClassInstanceStatus.Active;
+
+    /// <summary>For a rolled-forward class, the name of its successor, or <see langword="null"/> when unknown.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(NameReadOnlyHint))]
+    private string? _successorName;
 
     /// <summary>
     /// Whether subjects can be assigned and unassigned in this class: only in an Active class of the Active school year.
@@ -163,6 +175,36 @@ public partial class ClassViewModel(
         }
     }
 
+    /// <summary>True for a new class and for an Active one; a rolled-forward or archived class keeps its name.</summary>
+    public bool IsNameEditable => !IsEditing || InstanceStatus == ClassInstanceStatus.Active;
+
+    /// <summary>True when the name is shown but cannot be changed; bind the name box's <c>IsReadOnly</c> to it.</summary>
+    public bool IsNameReadOnly => !IsNameEditable;
+
+    /// <summary>Explains why the name is read-only, or <see langword="null"/> when it can be edited.</summary>
+    public string? NameReadOnlyHint
+    {
+        get
+        {
+            if (IsNameEditable)
+            {
+                return null;
+            }
+
+            return InstanceStatus switch
+            {
+                ClassInstanceStatus.Archived => TextResources.Text("Classes_ClassPage_Name_ReadOnly_Archived"),
+                ClassInstanceStatus.RolledForward when SuccessorName is { } successor =>
+                    TextResources.Format("Classes_ClassPage_Name_ReadOnly_RolledForward_Format", successor),
+                ClassInstanceStatus.RolledForward => TextResources.Text("Classes_ClassPage_Name_ReadOnly_RolledForwardNoSuccessor"),
+                _ => null,
+            };
+        }
+    }
+
+    /// <summary>True when <see cref="NameReadOnlyHint"/> has something to show.</summary>
+    public bool HasNameReadOnlyHint => NameReadOnlyHint is not null;
+
     /// <summary>True when <see cref="ClassValidationMessage"/> has something to show.</summary>
     public bool HasClassValidationMessage => ClassValidationMessage is not null;
 
@@ -210,7 +252,20 @@ public partial class ClassViewModel(
     {
         _leaveGuard.Reset();
         _editingClassInstanceId = parameter as int?;
+        ResetToAddState();
 
+        // Subscribed here rather than in a constructor; removing first keeps repeated visits from stacking handlers.
+        YearLock.WritabilityChanged -= OnYearLockWritabilityChanged;
+        YearLock.WritabilityChanged += OnYearLockWritabilityChanged;
+
+        var version = ++_loadVersion;
+        await using var db = await dbContextFactory.CreateDbContextAsync();
+        await LoadClassAsync(db, version);
+    }
+
+    /// <summary>Clears the form and the roster to the state of a new class.</summary>
+    private void ResetToAddState()
+    {
         ActiveStudents = [];
         LeftStudents = [];
         EditingJoinedStudent = null;
@@ -220,17 +275,16 @@ public partial class ClassViewModel(
         CanChangeSubjects = false;
         SubjectsLoaded = false;
         IsEditing = false;
+        InstanceStatus = ClassInstanceStatus.Active;
+        SuccessorName = null;
         _loadedName = string.Empty;
         Name = string.Empty;
         Title = TextResources.Text("Classes_ClassPage_Add_Title");
+    }
 
-        // Subscribed here rather than in a constructor; removing first keeps repeated visits from stacking handlers.
-        YearLock.WritabilityChanged -= OnYearLockWritabilityChanged;
-        YearLock.WritabilityChanged += OnYearLockWritabilityChanged;
-
-        var version = ++_loadVersion;
-        await using var db = await dbContextFactory.CreateDbContextAsync();
-
+    /// <summary>Shows the class being edited, or the add state when there is none; a superseded run assigns nothing.</summary>
+    private async Task LoadClassAsync(AppDbContext db, int version)
+    {
         if (_editingClassInstanceId is not { } id)
         {
             await ShowActiveYearLockAsync(db, version);
@@ -256,12 +310,40 @@ public partial class ClassViewModel(
             return;
         }
 
+        var successorName = existing.Status == ClassInstanceStatus.RolledForward
+            ? await ReadSuccessorNameAsync(id, CancellationToken.None)
+            : null;
+        if (version != _loadVersion)
+        {
+            return;
+        }
+
         _loadedName = existing.Name;
         Name = existing.Name;
         Title = TextResources.Text("Classes_ClassPage_Edit_Title");
+        SuccessorName = successorName;
+        InstanceStatus = existing.Status;
         IsEditing = true;
 
         await LoadRosterAsync(db, id, version);
+    }
+
+    /// <summary>
+    /// Reads the name of the class a rolled-forward class went to. The name only words a hint, so a failed read falls
+    /// back to <see langword="null"/>, which shows the hint without a name.
+    /// </summary>
+    private async Task<string?> ReadSuccessorNameAsync(int id, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var state = await classService.GetRenameStateAsync(id, cancellationToken);
+            return state.SuccessorName;
+        }
+        catch (Exception ex) when (ex is InvariantViolationException or DbException or InvalidOperationException)
+        {
+            LogSuccessorReadFailed(ex);
+            return null;
+        }
     }
 
     /// <summary>Loads the roster and the subjects of the class; a superseded run assigns nothing.</summary>
@@ -634,7 +716,7 @@ public partial class ClassViewModel(
         }
     }
 
-    private bool CanSaveClass() => ClassValidationMessage is null && YearLock.IsWritable;
+    private bool CanSaveClass() => IsNameEditable && ClassValidationMessage is null && YearLock.IsWritable;
 
     [RelayCommand(CanExecute = nameof(CanSaveClass))]
     private async Task SaveClassAsync(CancellationToken cancellationToken = default)
@@ -658,6 +740,19 @@ public partial class ClassViewModel(
                 TextResources.Text(editId is null ? "Classes_ClassPage_Create_ClosedYear" : "Classes_ClassPage_Rename_ClosedYear"),
                 ControlAppearance.Caution, new SymbolIcon(SymbolRegular.ErrorCircle24), TimeSpan.FromSeconds(5));
             await YearLock.RefreshAsync(cancellationToken);
+            return;
+        }
+        catch (ClassNotRenamableException ex)
+        {
+            // The class changed since the page loaded; show the true state and keep what the user typed.
+            snackbar.Show(
+                TextResources.Text("Common_Error"),
+                TextResources.Text(ex.Status == ClassInstanceStatus.Archived ? "Classes_ClassPage_Rename_Archived" : "Classes_ClassPage_Rename_RolledForward"),
+                ControlAppearance.Caution, new SymbolIcon(SymbolRegular.ErrorCircle24), TimeSpan.FromSeconds(5));
+            SuccessorName = ex.Status == ClassInstanceStatus.RolledForward && editId is { } renamedId
+                ? await ReadSuccessorNameAsync(renamedId, cancellationToken)
+                : null;
+            InstanceStatus = ex.Status;
             return;
         }
         catch (Exception ex) when (ex is InvariantViolationException or DbUpdateException)
@@ -694,6 +789,9 @@ public partial class ClassViewModel(
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Reloading the class roster failed.")]
     private partial void LogRosterReloadFailed(Exception exception);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Reading the successor of a rolled-forward class failed.")]
+    private partial void LogSuccessorReadFailed(Exception exception);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Reloading the class subjects failed.")]
     private partial void LogSubjectsReloadFailed(Exception exception);
