@@ -62,6 +62,9 @@ public sealed partial class ClassChoiceRow : ObservableObject
     /// <summary>The class name in the closing year.</summary>
     public string Name { get; }
 
+    /// <summary>Screen reader name of the row: the class name.</summary>
+    public string AutomationName => Name;
+
     /// <summary>The longest new class name the Domain accepts; the name box stops typing at this length.</summary>
     public int MaxNameLength { get; } = ClassService.MaxNameLength;
 

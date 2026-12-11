@@ -29,13 +29,14 @@
                       MaxHeight="360"
                       IsTabStop="False"
                       VerticalScrollBarVisibility="Auto">
-            <ItemsControl ItemsSource="{Binding Items}"
+            <ItemsControl ItemContainerStyle="{StaticResource Ng.ItemsControlItem.AutomationName}" ItemsSource="{Binding Items}"
                           KeyboardNavigation.TabNavigation="Continue"
                           AutomationProperties.AutomationId="Dialog.SelectItems.List"
                           AutomationProperties.Name="{Binding ListAutomationName}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
                         <CheckBox Margin="{StaticResource Ng.Margin.Tight}"
+                                  AutomationProperties.Name="{Binding AutomationName}"
                                   Content="{Binding Label}"
                                   IsEnabled="{Binding IsEnabled}"
                                   IsChecked="{Binding IsSelected}" />

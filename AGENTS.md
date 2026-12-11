@@ -328,7 +328,8 @@ particular:
   leaves by itself after saving sets its own allow-leave flag first, so it does not prompt twice.
 - **XAML:** use WPF-UI controls (`ui:Button`, `ui:TextBox`, `ui:TextBlock`, `ui:SymbolIcon`, …) and theme
   resources (`DynamicResource`) rather than hard-coded colors, so light and dark themes keep working.
-  Every `DataGrid`, `ListView` and `ListBox` needs a localized or bound `AutomationProperties.Name`. Automation ids are
+  Every `DataGrid`, `ListView` and `ListBox` needs a localized or bound `AutomationProperties.Name`. An `ItemsControl`
+  whose items are row types takes `Ng.ItemsControlItem.AutomationName` as its `ItemContainerStyle`. Automation ids are
   literal. See [accessibility](docs/domain/design-system.md#accessibility).
 - **Comments:** XML doc comments on public types and members, explaining intent and the *why*. Avoid
   comments that restate the code.

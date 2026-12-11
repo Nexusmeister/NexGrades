@@ -182,6 +182,10 @@ public static class DataGridColumnsBehavior
         var name = new MultiBinding { Converter = new GradeSheetCellNameConverter(column), Mode = BindingMode.OneWay };
         name.Bindings.Add(new Binding(nameof(GradeSheetRow.AutomationName)));
         name.Bindings.Add(new Binding(column.BindingPath) { Mode = BindingMode.OneWay });
+        if (column.Kind == GradeSheetColumnKind.Assessment)
+        {
+            name.Bindings.Add(new Binding(column.CellPath(nameof(GradeCellViewModel.IsVoided))) { Mode = BindingMode.OneWay });
+        }
         style.Setters.Add(new Setter(System.Windows.Automation.AutomationProperties.NameProperty, name));
     }
 

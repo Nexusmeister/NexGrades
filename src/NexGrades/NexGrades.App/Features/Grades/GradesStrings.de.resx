@@ -111,4 +111,5 @@
   <data name="Grades_Column_Assessment_A11y_Format" xml:space="preserve"><value>{0}, vom {1}</value><comment>{0} is the assessment title, {1} is its date.</comment></data>
   <data name="Grades_Cell_AutomationName_Format" xml:space="preserve"><value>{0}, {1}: {2}</value><comment>Screen reader name of a grade sheet cell. {0} is the student, {1} the column header, {2} the displayed value or the empty word.</comment></data>
   <data name="Grades_Cell_Empty" xml:space="preserve"><value>leer</value><comment>Spoken in place of the value of a grade sheet cell that shows nothing.</comment></data>
+  <data name="Grades_Cell_Voided_AutomationName_Format" xml:space="preserve"><value>{0}, {1}: {2}, gestrichen</value><comment>Screen reader name of a grade sheet cell whose grade is voided. {0} is the student, {1} the column header, {2} the displayed value or the empty word.</comment></data>
 </root>

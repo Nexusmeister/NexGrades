@@ -238,6 +238,15 @@
         <Setter Property="AutomationProperties.Name" Value="{Binding Label}" />
     </Style>
 
+    <!-- ItemsControl containers are ContentPresenters; they carry the name UI Automation reports for each item. -->
+    <Style x:Key="Ng.ItemsControlItem.AutomationName" TargetType="ContentPresenter">
+        <Setter Property="AutomationProperties.Name" Value="{Binding AutomationName}" />
+    </Style>
+
+    <Style x:Key="Ng.ItemsControlItem.Label" TargetType="ContentPresenter">
+        <Setter Property="AutomationProperties.Name" Value="{Binding Label}" />
+    </Style>
+
     <Style x:Key="Ng.ComboBoxItem.Name" TargetType="ComboBoxItem" BasedOn="{StaticResource DefaultComboBoxItemStyle}">
         <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
     </Style>

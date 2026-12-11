@@ -18,6 +18,7 @@ public sealed partial class BucketTemplateRow : ObservableObject
     /// <summary>The category name, as typed.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(RestoreAutomationName))]
+    [NotifyPropertyChangedFor(nameof(AutomationName))]
     private string _name = string.Empty;
 
     /// <summary>The weight in percent, as typed in the format culture.</summary>
@@ -25,12 +26,21 @@ public sealed partial class BucketTemplateRow : ObservableObject
 
     /// <summary>The 1-based position in the active list, kept up to date by the view model; 0 until the row is listed.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(AutomationName))]
     [NotifyPropertyChangedFor(nameof(NameAutomationName))]
     [NotifyPropertyChangedFor(nameof(WeightAutomationName))]
     [NotifyPropertyChangedFor(nameof(MoveUpAutomationName))]
     [NotifyPropertyChangedFor(nameof(MoveDownAutomationName))]
     [NotifyPropertyChangedFor(nameof(ArchiveAutomationName))]
     private int _number;
+
+    /// <summary>
+    /// Screen reader name of the row: the category <see cref="Name"/>, or, while it is still blank, the row
+    /// <see cref="Number"/>, so a row just added is not nameless.
+    /// </summary>
+    public string AutomationName => string.IsNullOrWhiteSpace(Name)
+        ? TextResources.Format("Subjects_DetailPage_Templates_Row_A11y_Format", Number)
+        : Name;
 
     /// <summary>Screen reader name of the name box, with the row <see cref="Number"/>.</summary>
     public string NameAutomationName => TextResources.Format("Subjects_DetailPage_Templates_Row_Name_Automation_Format", Number);

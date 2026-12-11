@@ -218,7 +218,7 @@
                                       TextWrapping="Wrap"
                                       Text="{loc:Text Classes_ClassPage_Subjects_ReadOnlyHint}"
                                       Visibility="{Binding ViewModel.ShowSubjectsReadOnlyHint, Converter={StaticResource BooleanToVisibilityConverter}}" />
-                        <ItemsControl ItemsSource="{Binding ViewModel.Subjects}"
+                        <ItemsControl ItemContainerStyle="{StaticResource Ng.ItemsControlItem.AutomationName}" ItemsSource="{Binding ViewModel.Subjects}"
                                       KeyboardNavigation.TabNavigation="Continue">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>

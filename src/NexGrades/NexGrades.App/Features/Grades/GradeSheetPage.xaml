@@ -553,7 +553,7 @@
                         <HeaderedContentControl Header="{loc:Text Grades_Assessments_Header}"
                                                 Margin="0"
                                                 Style="{StaticResource Ng.Section}">
-                            <ItemsControl AutomationProperties.AutomationId="GradeSheet.Assessments"
+                            <ItemsControl ItemContainerStyle="{StaticResource Ng.ItemsControlItem.AutomationName}" AutomationProperties.AutomationId="GradeSheet.Assessments"
                                           AutomationProperties.Name="{loc:Text Grades_Assessments_Header}"
                                           ItemsSource="{Binding ViewModel.Columns}"
                                           KeyboardNavigation.TabNavigation="Continue">

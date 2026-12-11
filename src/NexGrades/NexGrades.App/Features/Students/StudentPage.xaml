@@ -302,7 +302,7 @@
                                                     Visibility="{Binding ViewModel.Grades.HasNoSubjects, Converter={StaticResource BooleanToVisibilityConverter}}"/>
 
                                     <!-- Subjects. Grades and averages use tabular figures so the digits line up. -->
-                                    <ItemsControl AutomationProperties.AutomationId="Student.Grades.List"
+                                    <ItemsControl ItemContainerStyle="{StaticResource Ng.ItemsControlItem.AutomationName}" AutomationProperties.AutomationId="Student.Grades.List"
                                                   AutomationProperties.Name="{loc:Text Students_StudentPage_Grades_List_A11y}"
                                                   IsTabStop="False"
                                                   Typography.NumeralAlignment="Tabular"
@@ -362,7 +362,7 @@
                                                         </StackPanel>
                                                     </Grid>
 
-                                                    <ItemsControl Margin="{StaticResource Ng.Margin.Related}"
+                                                    <ItemsControl ItemContainerStyle="{StaticResource Ng.ItemsControlItem.AutomationName}" Margin="{StaticResource Ng.Margin.Related}"
                                                                   IsTabStop="False"
                                                                   ItemsSource="{Binding Buckets}">
                                                         <ItemsControl.ItemTemplate>
@@ -400,7 +400,7 @@
                                                                                     Style="{StaticResource Ng.EmptyState}"
                                                                                     Visibility="{Binding HasNoGrades, Converter={StaticResource BooleanToVisibilityConverter}}"/>
 
-                                                                    <ItemsControl IsTabStop="False" ItemsSource="{Binding Grades}">
+                                                                    <ItemsControl ItemContainerStyle="{StaticResource Ng.ItemsControlItem.AutomationName}" IsTabStop="False" ItemsSource="{Binding Grades}">
                                                                         <ItemsControl.ItemTemplate>
                                                                             <DataTemplate DataType="{x:Type students:StudentGradeRow}">
                                                                                 <Grid Margin="0,4">

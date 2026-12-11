@@ -94,10 +94,11 @@ public sealed class GradeSheetColumn
     /// </summary>
     /// <param name="studentName">The row's student name.</param>
     /// <param name="cellText">The text the cell displays.</param>
+    /// <param name="isVoided">Whether the cell's grade is voided, which the name then says.</param>
     /// <returns>The accessible name.</returns>
-    public string CellAutomationName(string? studentName, string? cellText) =>
+    public string CellAutomationName(string? studentName, string? cellText, bool isVoided = false) =>
         TextResources.Format(
-            "Grades_Cell_AutomationName_Format",
+            isVoided ? "Grades_Cell_Voided_AutomationName_Format" : "Grades_Cell_AutomationName_Format",
             studentName ?? string.Empty,
             AutomationName,
             string.IsNullOrWhiteSpace(cellText) || cellText.Trim() == GradeAverageFormatter.Missing

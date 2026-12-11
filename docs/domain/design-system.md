@@ -362,20 +362,30 @@ check the rules below (see [Tests and checks](#tests-and-checks)).
 - **Every list is named.** Each `DataGrid`, `ListView` and `ListBox` has an `AutomationProperties.Name` that is a
   `{loc:Text}` key or a binding. A literal name fails `AccessibilityRulesTests`.
 - **Every row is named after its record.** A row or cell gets its name from a computed `AutomationName` property on
-  its row type, bound in a per-grid `RowStyle` or `CellStyle`. That style is based on `Ng.DataGridRow`, which stays
-  generic (it only sets the row margin). The row types with `AutomationName` are `ClassRow`, `ClassStudentRow`,
-  `StudentRow`, `NoteRow`, `GradeSheetRow`, `GradeSheetColumn`, `StudentSubjectRow`, `StudentBucketRow` and
-  `SubjectRow`. `BucketTemplateRow` instead has one name per control (`NameAutomationName`, `WeightAutomationName`,
-  and so on), because its row holds several buttons.
+  its row type, bound in a per-grid `RowStyle` or `CellStyle`, or in the shared `ItemContainerStyle` of a plain
+  `ItemsControl` (see **Items of a plain `ItemsControl`** below). That style is based on `Ng.DataGridRow`, which
+  stays generic (it only sets the row margin). The row types with `AutomationName` are `ClassRow`,
+  `ClassStudentRow`, `StudentRow`, `NoteRow`, `GradeSheetRow`, `GradeSheetColumn`, `StudentSubjectRow`,
+  `StudentBucketRow`, `StudentGradeRow`, `SubjectRow`, `SubjectInstanceRow`, `SelectableItem`, `ClassChoiceRow` and
+  `ReadinessItemRow`. `BucketTemplateRow` instead has one name per control (`NameAutomationName`,
+  `WeightAutomationName`, and so on), because its row holds several buttons.
   The grade sheet's cells are the exception. Each cell outside the student column is named
   `<student>, <column>, <value or empty>`: `DataGridColumnsBehavior` binds the name to the row's student name and the
-  cell's displayed text through `GradeSheetCellNameConverter`, so it follows an edit. The formatter is
-  `GradeSheetColumn.CellAutomationName`. The student column's cell keeps the student name from `GradeSheetCellBase`.
+  cell's displayed text through `GradeSheetCellNameConverter`, so it follows an edit. A cell whose grade is voided, or
+  whose assessment is voided, ends in `voided` (`gestrichen` in German). The converter takes the cell's `IsVoided`
+  (`GradeCellViewModel.IsVoided`) as its third input. The formatter is `GradeSheetColumn.CellAutomationName`. The
+  student column's cell keeps the student name from `GradeSheetCellBase`.
 - **Do not name rows with `ToString`.** A record's default `ToString` prints every property, pupil data included.
   No row type overrides it; the name is computed in `AutomationName`.
 - **Combo box items** get their name from the shared `ItemContainerStyle`s in `DesignSystem/Styles.xaml`:
   `Ng.ComboBoxItem.Label` (binds `Label`), `Ng.ComboBoxItem.Name` (`Name`) and `Ng.ComboBoxItem.DisplayText`
   (`DisplayText`). Pick the one that matches the property the item shows.
+- **Items of a plain `ItemsControl`** get their name from `Ng.ItemsControlItem.AutomationName`, set as the
+  `ItemContainerStyle`. It binds `AutomationName`. An item that exposes `Label` instead uses
+  `Ng.ItemsControlItem.Label`. Without one of these styles the container is a bare `ContentPresenter`, and UI
+  Automation falls back to the item's `ToString()`. So the item type exposes the property, overrides no `ToString`,
+  and its name is readable text, never a dump of its properties, its type name or an id.
+  `ItemsControlAutomationNameTests` checks the names of the lists it covers.
 - **A name of several parts is one resource key.** Put the whole phrase in one `..._A11y_Format` key with
   placeholders and read it with `TextResources.Format`, so German can word it differently. Do not join pieces in
   code. Each key exists in English and German.
@@ -404,7 +414,8 @@ check the rules below (see [Tests and checks](#tests-and-checks)).
 | `DesignSystemRulesTests` (`NexGrades.App.Tests/Composition`) | Scans every App XAML file outside `obj` and `bin`. It fails for three rules: a view (`Page`, `UserControl`, `ContentDialog` or `FluentWindow` root) that does not merge `DesignSystem.xaml` in its resources; a `Margin` or `Padding`, as an attribute, a setter or a `Thickness` resource, whose value is not a multiple of 4; and a hex colour in any attribute value or text. A markup extension such as `{StaticResource ...}` is not checked for spacing. Its test `NgDataGridRowStyle_IsBasedOn_WpfUiDefaultDataGridRowStyle` fails when `Ng.DataGridRow` is not based on `DefaultDataGridRowStyle`. |
 | `AccessibilityRulesTests` (`NexGrades.App.Tests/Composition`) | Scans every App XAML file. It fails for a `DataGrid`, `ListView` or `ListBox` without a `{loc:Text}` or bound `AutomationProperties.Name`, and for an automation id that is not a literal of the shape in [Accessibility](#accessibility), is repeated in its file, or sits inside a `DataTemplate`. It fails if it finds fewer than 7 list controls or 40 ids, so it cannot pass without checking anything. It also requires the six navigation ids. |
 | `AutomationNameTests` (`NexGrades.App.Tests/Features`) | Checks the `AutomationName` of the row types in English and German, including the fallbacks (a student without a class, an assessment without a date). It fails for a record dump (braces or `Id=`) in a name. |
-| `GradeSheetCellAutomationNameTests` (`NexGrades.App.Tests/Features/Grades`) | Checks the name of a grade sheet cell (student, column, value or the empty word) in English and German, and that the generated grid columns apply it to their cells. |
+| `GradeSheetCellAutomationNameTests` (`NexGrades.App.Tests/Features/Grades`) | Checks the name of a grade sheet cell (student, column, value, the empty word or `voided`) in English and German, and that the generated grid columns apply it to their cells. |
+| `ItemsControlAutomationNameTests` (`NexGrades.App.Tests/Composition`) | Realizes the items of each plain `ItemsControl` list with its shared item style and reads the UI Automation name of each item. It fails for a missing name, a record dump, a type name or a `ToString` result. |
 | `GradeSheetColumnHeaderTemplateTests` | The "Type 1–6 to override" hint shows only on the final grade column. |
 
 `DesignSystemRulesTests` does not check which tokens a view uses, which brushes or named colours it uses, or any

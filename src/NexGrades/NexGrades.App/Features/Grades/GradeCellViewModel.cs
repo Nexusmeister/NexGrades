@@ -68,6 +68,12 @@ public sealed partial class GradeCellViewModel : ObservableObject, IGradeSheetEd
     /// <summary>True when the cell shows a voided grade that can be restored on its own.</summary>
     public bool IsVoidedGrade => Grade is { VoidedOn: not null } && !IsAssessmentVoided;
 
+    /// <summary>
+    /// True when the cell shows a grade that is excluded from the averages: voided itself, or in a voided assessment.
+    /// An empty cell is never voided. Screen readers say so, because dimming alone is no signal for them.
+    /// </summary>
+    public bool IsVoided => Grade is not null && (Grade.VoidedOn is not null || IsAssessmentVoided);
+
     /// <summary>True when the student was not enrolled on the assessment's date.</summary>
     public bool IsNotEnrolled => State == GradeSheetCellState.NotEnrolled;
 
@@ -164,6 +170,7 @@ public sealed partial class GradeCellViewModel : ObservableObject, IGradeSheetEd
         OnPropertyChanged(nameof(Grade));
         OnPropertyChanged(nameof(HasActiveGrade));
         OnPropertyChanged(nameof(IsVoidedGrade));
+        OnPropertyChanged(nameof(IsVoided));
         OnPropertyChanged(nameof(IsEditable));
         OnPropertyChanged(nameof(VisualState));
         OnPropertyChanged(nameof(Description));
