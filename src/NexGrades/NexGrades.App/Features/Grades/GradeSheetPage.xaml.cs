@@ -10,8 +10,8 @@ namespace NexGrades.App.Features.Grades;
 /// </summary>
 public partial class GradeSheetPage : INavigableView<GradeSheetViewModel>
 {
-    /// <summary>The open details body keeps the least height set in the XAML, so the title and the grade actions stay in view.</summary>
-    private readonly double _detailsBodyMinHeight;
+    /// <summary>The open details body keeps this least height (the same as the row in the XAML), so the title and the grade actions stay in view.</summary>
+    private const double DetailsBodyMinHeight = 140;
 
     /// <summary>Creates the page, which the navigation service resolves from DI together with its view model.</summary>
     /// <param name="vm">The view model that drives this page.</param>
@@ -21,7 +21,7 @@ public partial class GradeSheetPage : INavigableView<GradeSheetViewModel>
         DataContext = this;
 
         InitializeComponent();
-        _detailsBodyMinHeight = DetailsBodyRow.MinHeight;
+        ApplyDetailsRow();
 
         // A typed grade lives in the cell editor until it is committed; the navigator commits it before it asks
         // whether the page may be left, so it is saved or flagged as unsaved rather than lost.
@@ -39,6 +39,10 @@ public partial class GradeSheetPage : INavigableView<GradeSheetViewModel>
         {
             DetailsScroll.ScrollToTop();
         }
+        else if (e.PropertyName == nameof(GradeSheetViewModel.HasSheet))
+        {
+            ApplyDetailsRow();
+        }
     }
 
     /// <summary>Commits the grid's cell or row edit in progress; false when the grid rejected the edit.</summary>
@@ -50,9 +54,15 @@ public partial class GradeSheetPage : INavigableView<GradeSheetViewModel>
     /// </summary>
     private void DetailsExpander_Toggled(object sender, RoutedEventArgs e)
     {
-        var expanded = DetailsExpander.IsExpanded;
-        DetailsBodyRow.Height = expanded ? new GridLength(1, GridUnitType.Star) : GridLength.Auto;
-        DetailsBodyRow.MinHeight = expanded ? _detailsBodyMinHeight : 0;
+        ApplyDetailsRow();
+    }
+
+    /// <summary>Reserves the star row only while the sheet is shown and the expander is open, so the empty and error states keep no blank space.</summary>
+    private void ApplyDetailsRow()
+    {
+        var open = ViewModel.HasSheet && DetailsExpander.IsExpanded;
+        DetailsBodyRow.Height = open ? new GridLength(1, GridUnitType.Star) : GridLength.Auto;
+        DetailsBodyRow.MinHeight = open ? DetailsBodyMinHeight : 0;
     }
 
 

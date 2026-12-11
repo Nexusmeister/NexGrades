@@ -255,7 +255,7 @@
     <!-- The navigation shell gives a page an unbounded height and scrolls the whole page. This outer grid takes the height
          of that scroll viewer instead, so the star rows below are bounded and the sheet and the details body each get a
          share of the window with their own scroll area; the minimum height lets the page scroll as a whole on a very small window. -->
-    <Grid MinHeight="560"
+    <Grid MinHeight="600"
           Height="{Binding ActualHeight, RelativeSource={RelativeSource AncestorType=ScrollViewer}}">
         <Grid Style="{StaticResource Ng.PageRoot}">
             <Grid.RowDefinitions>
