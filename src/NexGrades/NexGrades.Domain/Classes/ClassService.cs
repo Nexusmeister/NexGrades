@@ -61,6 +61,7 @@ public sealed class ClassService(IDbContextFactory<AppDbContext> contextFactory)
             var activeYearIds = await context.SchoolYears
                 .AsNoTracking()
                 .Where(sy => sy.Status == SchoolYearStatus.Active)
+                .OrderBy(sy => sy.Id)
                 .Select(sy => sy.Id)
                 .Take(2)
                 .ToListAsync(cancellationToken);
