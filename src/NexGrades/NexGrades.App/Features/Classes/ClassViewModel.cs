@@ -1,6 +1,5 @@
 using System.Collections.ObjectModel;
 using System.Data.Common;
-using System.Globalization;
 using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -388,7 +387,7 @@ public partial class ClassViewModel(
         }
 
         // Left students are listed separately so the active roster matches the class's current size.
-        var culture = CultureInfo.CurrentCulture;
+        var culture = TextResources.FormatCulture;
         ClassStudentRow ToRow(string first, string last, int studentId, DateTime joined, DateTime? left) => new(
             studentId,
             string.Format(culture, "{0}, {1}", last, first),

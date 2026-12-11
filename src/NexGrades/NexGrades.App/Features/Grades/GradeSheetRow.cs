@@ -37,7 +37,7 @@ public sealed partial class GradeSheetRow : ObservableObject
         IsExempt = student.IsExempt;
         HasLeft = student.LeftOn is not null;
 
-        var culture = CultureInfo.CurrentCulture;
+        var culture = TextResources.FormatCulture;
         StudentName = TextResources.Format("Grades_Row_StudentName_Format", student.LastName, student.FirstName);
         StatusText = student.IsExempt
             ? TextResources.Text("Grades_Row_Exempt")

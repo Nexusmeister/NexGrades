@@ -58,7 +58,7 @@ public sealed class NoteExporter(NoteExportService exportService, NoteExcelWrite
     public async Task WriteAsync(NoteExportTable table, string path, CancellationToken cancellationToken = default)
     {
         using var stream = new MemoryStream();
-        writer.Write(table, stream, CultureInfo.CurrentUICulture);
+        writer.Write(table, stream, TextResources.UiCulture);
 
         await File.WriteAllBytesAsync(path, stream.ToArray(), cancellationToken);
     }

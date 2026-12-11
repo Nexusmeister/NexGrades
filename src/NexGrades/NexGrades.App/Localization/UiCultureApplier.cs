@@ -1,6 +1,8 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Markup;
+using System.Windows.Threading;
 
 namespace NexGrades.App.Localization;
 
@@ -30,10 +32,12 @@ public static class UiCultureApplier
     {
         ArgumentNullException.ThrowIfNull(cultures);
 
+        TextResources.SetApplied(cultures);
         CultureInfo.DefaultThreadCurrentCulture = cultures.Format;
         CultureInfo.DefaultThreadCurrentUICulture = cultures.Ui;
         CultureInfo.CurrentCulture = cultures.Format;
         CultureInfo.CurrentUICulture = cultures.Ui;
+        SetDispatcherThreadCultures(cultures);
 
         if (_languageOverridden)
         {
@@ -46,6 +50,30 @@ public static class UiCultureApplier
                 typeof(FrameworkElement),
                 new FrameworkPropertyMetadata(XmlLanguage.GetLanguage(cultures.Format.IetfLanguageTag))));
         return _languageOverrideSucceeded;
+    }
+
+    /// <summary>
+    /// Sets the thread cultures of the dispatcher thread from a dispatcher callback. The assignment in
+    /// <see cref="Apply"/> lives in the execution context of the <c>async void</c> startup chain, which is discarded when
+    /// that chain returns to the dispatcher, and the UI thread then falls back to the Windows culture (German on a German
+    /// Windows) for every later callback, command and dialog. A callback's own assignment stays. Nothing happens
+    /// without a running application, as in tests.
+    /// </summary>
+    [SuppressMessage("Usage", "VSTHRD001:Avoid legacy thread switching APIs", Justification = "Only queues an assignment on the UI thread that must not wait for the startup chain; nothing awaits it.")]
+    private static void SetDispatcherThreadCultures(UiCultures cultures)
+    {
+        if (Application.Current?.Dispatcher is not { } dispatcher)
+        {
+            return;
+        }
+
+        _ = dispatcher.BeginInvoke(
+            DispatcherPriority.Send,
+            () =>
+            {
+                CultureInfo.CurrentCulture = cultures.Format;
+                CultureInfo.CurrentUICulture = cultures.Ui;
+            });
     }
 
     /// <summary>

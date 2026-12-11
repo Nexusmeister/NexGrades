@@ -1,4 +1,3 @@
-using System.Globalization;
 using NexGrades.App.Localization;
 using NexGrades.Domain.Grading;
 
@@ -18,7 +17,7 @@ public static class GradeSheetColumnBuilder
     {
         ArgumentNullException.ThrowIfNull(sheet);
 
-        var culture = CultureInfo.CurrentCulture;
+        var culture = TextResources.FormatCulture;
         var columns = new List<GradeSheetColumn>
         {
             new() { Kind = GradeSheetColumnKind.Student, Header = TextResources.Text("Grades_Column_Student") },

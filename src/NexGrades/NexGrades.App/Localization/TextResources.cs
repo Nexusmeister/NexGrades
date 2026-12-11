@@ -40,6 +40,27 @@ public static class TextResources
 
     private static readonly ConcurrentDictionary<string, ResourceManager> _managers = new(StringComparer.Ordinal);
 
+    private static volatile UiCultures? _applied;
+
+    /// <summary>
+    /// The culture of the UI text: the one <see cref="UiCultureApplier.Apply"/> applied, otherwise the thread's
+    /// <see cref="CultureInfo.CurrentUICulture"/>. Everything that reads UI text must use this and not the thread
+    /// culture: the thread culture of the UI thread falls back to the Windows language whenever the thread returns to the
+    /// dispatcher, because <c>App.OnStartup</c> sets it inside an <c>async void</c> chain that does not outlive the first
+    /// dispatcher turn.
+    /// </summary>
+    public static CultureInfo UiCulture => _applied?.Ui ?? CultureInfo.CurrentUICulture;
+
+    /// <summary>
+    /// The culture that formats numbers, averages and dates: the one <see cref="UiCultureApplier.Apply"/> applied,
+    /// otherwise the thread's <see cref="CultureInfo.CurrentCulture"/>. Same reason as <see cref="UiCulture"/>.
+    /// </summary>
+    public static CultureInfo FormatCulture => _applied?.Format ?? CultureInfo.CurrentCulture;
+
+    /// <summary>Records the cultures of the process; called by <see cref="UiCultureApplier.Apply"/>.</summary>
+    /// <param name="cultures">The cultures to use from now on, or <see langword="null"/> to fall back to the thread cultures.</param>
+    internal static void SetApplied(UiCultures? cultures) => _applied = cultures;
+
     /// <summary>The areas that have a resource set, which tests walk to check that German is complete.</summary>
     internal static IReadOnlyCollection<string> Areas => _baseNames.Keys;
 
@@ -78,15 +99,15 @@ public static class TextResources
         return text ?? throw new InvalidOperationException($"The text key '{key}' is missing.");
     }
 
-    /// <summary>Looks up a key in <see cref="CultureInfo.CurrentUICulture"/>.</summary>
+    /// <summary>Looks up a key in <see cref="UiCulture"/>.</summary>
     /// <param name="key">The key, area first.</param>
     /// <returns>The localized text.</returns>
-    public static string Text(string key) => Get(key, CultureInfo.CurrentUICulture);
+    public static string Text(string key) => Get(key, UiCulture);
 
     /// <summary>
-    /// Looks up a format string and fills it in. The text is read in <see cref="CultureInfo.CurrentUICulture"/> (the
+    /// Looks up a format string and fills it in. The text is read in <see cref="UiCulture"/> (the
     /// language), while numbers, dates and averages in <paramref name="args"/> are formatted in
-    /// <see cref="CultureInfo.CurrentCulture"/> (the Windows regional format). With the System language setting, a
+    /// <see cref="FormatCulture"/> (the Windows regional format). With the System language setting, a
     /// German-language user with a British region therefore still sees dates the way the region writes them; an explicit
     /// language choice makes the culture resolver use that language's formats instead.
     /// </summary>
@@ -94,5 +115,5 @@ public static class TextResources
     /// <param name="args">The values for the placeholders.</param>
     /// <returns>The formatted text.</returns>
     public static string Format(string key, params object?[] args) =>
-        string.Format(CultureInfo.CurrentCulture, Text(key), args);
+        string.Format(FormatCulture, Text(key), args);
 }

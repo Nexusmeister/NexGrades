@@ -1,8 +1,8 @@
-using System.Runtime.ExceptionServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using NexGrades.App.Shell;
+using NexGrades.App.Tests.TestSupport;
 using Wpf.Ui.Appearance;
 using Wpf.Ui.Controls;
 using Wpf.Ui.Markup;
@@ -100,25 +100,7 @@ public sealed class GuardedNavigationViewTests
         return null;
     }
 
-    private static void RunOnStaThread(Action action)
-    {
-        ExceptionDispatchInfo? failure = null;
-        var thread = new Thread(() =>
-        {
-            try
-            {
-                action();
-            }
-            catch (Exception ex)
-            {
-                failure = ExceptionDispatchInfo.Capture(ex);
-            }
-        });
-        thread.SetApartmentState(ApartmentState.STA);
-        thread.Start();
-        thread.Join();
-        failure?.Throw();
-    }
+    private static void RunOnStaThread(Action action) => SharedStaThread.Run(action);
 
     private sealed class ActivatorPageProvider : Wpf.Ui.Abstractions.INavigationViewPageProvider
     {

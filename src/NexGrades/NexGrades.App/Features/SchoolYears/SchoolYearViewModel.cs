@@ -1,5 +1,4 @@
 using System.Collections.ObjectModel;
-using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.EntityFrameworkCore;
@@ -311,7 +310,7 @@ public sealed partial class SchoolYearViewModel(
 
     private static ReadinessItemRow ToRow(CloseReadinessIssue issue)
     {
-        var text = ReadinessItemText.Format(issue, CultureInfo.CurrentUICulture, CultureInfo.CurrentCulture);
+        var text = ReadinessItemText.Format(issue, TextResources.UiCulture, TextResources.FormatCulture);
         return issue.Kind == CloseReadinessIssueKind.StudentWithoutGrade && issue.StudentId is { } studentId
             ? new ReadinessItemRow(text, ReadinessLinkTarget.Student, studentId)
             : new ReadinessItemRow(text, ReadinessLinkTarget.Class, issue.ClassInstanceId);
