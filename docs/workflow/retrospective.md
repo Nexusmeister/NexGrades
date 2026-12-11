@@ -37,6 +37,28 @@ of paying for the same mistake again.
 
 ## Entries
 
+### 2026-12-11: PR #336 (issue #311) Accessibility residuals: UI Automation names of list items and voided grade cells
+
+- **Cost and friction:** no retries and no CI fix round. One review round (reviewer, sonnet) gave "Ready to merge"
+  with no findings. The coder first guessed that a `ContentPresenter` `ItemContainerStyle` might not reach UI
+  Automation. The tester checked the guess through real `ItemsControlAutomationPeer` children, and it works; a
+  mutation check confirmed that the test fails when the style is removed. Pages are not loaded in the unit tests, so
+  a missing style attribute on a page was caught only by a grep check. docs-writer (haiku) noticed that an XML doc
+  comment on a converter was slightly narrower than the code. Role-agent runs: 6, all on sonnet or haiku:
+  csharp-coder, ui-designer, tester and reviewer (sonnet), and docs-writer (haiku) twice. No architect. Merging
+  `origin/dev` needed a re-verify and a repeated smoke start.
+- **Lessons:**
+  - Confirm a guessed UI Automation path with a test on real peers before the brief commits to it.
+  - Cover a page's XAML attribute with a loaded-page test or a scan test, because unit tests do not load pages.
+  - Have docs-writer check each doc comment's stated range against the code it describes.
+  - After a merge of `origin/dev` that touches App code, repeat the smoke start at the merged head before the push.
+- **Repeat check:** the peer-probe lesson repeats PR #327 (probe real UI Automation peers before building a custom
+  one), so the lead should weigh it under the Escalation rule. The doc-range lesson is close to PR #226, PR #230
+  and PR #263 (docs must match the code), and PR #272, PR #278 and PR #291 (stale doc sentences), so the lead
+  should weigh it under the same rule. The merge-then-smoke lesson repeats PR #326, so it goes to the lead under the
+  Escalation rule. The page-coverage gap is related to PR #334 (XAML tests must realize items), but it is a
+  different gap.
+
 ### 2026-12-11: PR #335 (issue #307) Back navigation lost the class id: shell recorded no view model
 
 - **Cost and friction:** Issue reopened after PR #319 because its tests used fake pages bound DataContext = view
