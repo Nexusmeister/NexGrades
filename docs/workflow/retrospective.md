@@ -37,6 +37,23 @@ of paying for the same mistake again.
 
 ## Entries
 
+### 2026-12-11: PR #334 (issue #331) Student page crashed when a note item was realized
+
+- **Cost and friction:** a style regression crashed the app only when a note item was realized. The style used
+  `TargetType` `ListViewItem`, but the WPF-UI container is `ui:ListViewItem`. The regression came with the
+  accessibility and dark-theme work in PR #317 and PR #327. The XAML load tests ran with empty lists, so they missed
+  it. The orchestrator waited a long time on role agents, because counted sleeps returned instantly in this harness
+  (the wall clock advanced far less than the loop counts). A first tester run was cut off by a usage limit and had to
+  be resumed. During the manual UI Automation check, `Get-Process NexGrades.App | Select -First 1` picked the app of
+  another worktree (issue-307) for some steps. Review: no blockers or majors, four minors, no action.
+- **Lessons:**
+  - XAML tests must realize items (use non-empty lists) for any `ItemContainerStyle`.
+  - Verify a style's `TargetType` against the generated container type of WPF-UI controls.
+  - In UI Automation helper scripts, address the app by the PID of the process you started, as returned by `Start-App`.
+  - Wait for role agents with date-checked loops, not counted sleeps.
+- **Repeat check:** the counted-sleep waiting lesson repeats earlier entries (e.g. PR #196, #219, #226, #233, #234,
+  #238, #240, #255, #257, #262); the UIA PID lesson and the item-realizing-tests lesson are new.
+
 ### 2026-12-11: PR #333 (issue #332) Classes page snackbar icon: SymbolRegular.Info32 rendered as the letter Y
 
 - **Cost and friction:** no CI fix round. A tester run was cut off by a usage limit. A fresh tester resumed from the

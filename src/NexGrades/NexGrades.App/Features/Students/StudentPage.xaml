@@ -22,7 +22,7 @@
             </ResourceDictionary.MergedDictionaries>
 
             <!-- Names each note after its time and the start of its text; otherwise a screen reader reads the record's type name. -->
-            <Style x:Key="NoteListItemStyle" TargetType="ListViewItem" BasedOn="{StaticResource ListViewItemStyle}">
+            <Style x:Key="NoteListItemStyle" TargetType="ui:ListViewItem" BasedOn="{StaticResource ListViewItemStyle}">
                 <Setter Property="AutomationProperties.Name" Value="{Binding AutomationName}"/>
             </Style>
 
