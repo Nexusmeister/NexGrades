@@ -37,6 +37,24 @@ of paying for the same mistake again.
 
 ## Entries
 
+### 2026-12-11: PR #337 (issue #308) Grade sheet detail panel: mouse click cleared the selected cell
+
+- **Cost and friction:** no CI fix rounds and no denied actions. One review round (reviewer, sonnet) gave "Ready to
+  merge" with only minors, all recorded as no action. The root cause was that the `DataGrid` resets `CurrentCell`
+  when focus leaves, so a mouse click on Void, Restore or Label cleared the selected cell. The csharp-coder (sonnet)
+  found it with a temporary trace, ran the real-mouse GUI check before and after the fix itself, and wrote the test.
+  Role-agent runs: 3, csharp-coder (sonnet), reviewer (sonnet) and docs-writer (haiku). Clock and sleep calls in the
+  harness return instantly, so the waits needed deadline-based loops.
+- **Lessons:**
+  - Reproduce a UI bug that depends on real input with a real mouse, before and after the fix, not with a
+    programmatic call.
+  - Find a UI root cause with a temporary trace, and confirm it by behaviour, before the fix is briefed.
+  - Wait for role agents with deadline-based loops, not counted sleeps.
+- **Repeat check:** the confirm-by-behaviour lesson is close to PR #324 (confirm a root cause by observed behaviour
+  before the fix is briefed), so the lead should weigh it under the Escalation rule. The real-mouse lesson is new.
+  The deadline-loop lesson repeats PR #196 and later entries; it is already a rule in
+  `.claude/agents/issue-orchestrator.md`, so no new escalation.
+
 ### 2026-12-11: PR #336 (issue #311) Accessibility residuals: UI Automation names of list items and voided grade cells
 
 - **Cost and friction:** no retries and no CI fix round. One review round (reviewer, sonnet) gave "Ready to merge"

@@ -46,6 +46,7 @@ public static class DataGridColumnsBehavior
 
     /// <summary>
     /// The grade cell the grid's current cell is on, or <see langword="null"/> when it is on a non-grade column.
+    /// It keeps its value when the grid merely loses keyboard focus, which resets the grid's current cell.
     /// Bind it <c>OneWayToSource</c> to the view model's <c>SelectedCell</c>.
     /// </summary>
     public static readonly DependencyProperty SelectedCellProperty = DependencyProperty.RegisterAttached(
@@ -217,6 +218,15 @@ public static class DataGridColumnsBehavior
     private static void OnCurrentCellChanged(DataGrid grid)
     {
         var current = grid.CurrentCell;
+
+        // The DataGrid resets its current cell to the default value whenever keyboard focus leaves it, for example
+        // when the user clicks a button or field of the detail panel. That is not a selection change: the panel
+        // must keep acting on the cell it shows. Moving to another cell, including a non-grade one, still reports.
+        if (!current.IsValid)
+        {
+            return;
+        }
+
         GradeCellViewModel? cell = null;
         if (current.Column?.GetValue(_sheetColumnProperty) is GradeSheetColumn { Kind: GradeSheetColumnKind.Assessment } column
             && current.Item is GradeSheetRow row
