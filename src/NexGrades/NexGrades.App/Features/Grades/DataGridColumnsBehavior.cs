@@ -10,7 +10,8 @@ namespace NexGrades.App.Features.Grades;
 /// Attached behavior that gives a <see cref="DataGrid"/> bindable columns, which <c>DataGrid.Columns</c> is not.
 /// It rebuilds the columns from an <see cref="ObservableCollection{T}"/> of <see cref="GradeSheetColumn"/>
 /// whenever the collection is replaced or changes, freezes the first (student) column, binds each assessment
-/// column to its cell by index, cancels editing of cells that are not editable (assessment grade cells and the final grade cell), and reports the grid's current
+/// column to its cell by index, names each non-student cell after its student, column and value, cancels editing
+/// of cells that are not editable (assessment grade cells and the final grade cell), and reports the grid's current
 /// cell through <see cref="SelectedCellProperty"/>.
 /// </summary>
 /// <remarks>
@@ -133,7 +134,7 @@ public static class DataGridColumnsBehavior
                 CanUserSort = false,
                 CanUserReorder = false,
                 ElementStyle = textStyle,
-                CellStyle = column.IsEditable ? CreateGradeCellStyle(gradeStyle, column) : readOnlyStyle,
+                CellStyle = column.IsEditable ? CreateGradeCellStyle(gradeStyle, column) : CreateReadOnlyCellStyle(readOnlyStyle, column),
             };
 
             if (headerTemplate is not null)
@@ -159,7 +160,29 @@ public static class DataGridColumnsBehavior
         var style = new Style(typeof(DataGridCell), baseStyle);
         style.Setters.Add(new Setter(FrameworkElement.TagProperty, new Binding(column.EditableCellPath(nameof(GradeCellViewModel.VisualState)))));
         style.Setters.Add(new Setter(FrameworkElement.ToolTipProperty, new Binding(column.EditableCellPath(nameof(GradeCellViewModel.Description)))));
+        AddCellName(style, column);
         return style;
+    }
+
+    // The student cell keeps the row's student name from the base style; every other cell names its column too.
+    private static Style? CreateReadOnlyCellStyle(Style? baseStyle, GradeSheetColumn column)
+    {
+        if (column.Kind == GradeSheetColumnKind.Student)
+        {
+            return baseStyle;
+        }
+
+        var style = new Style(typeof(DataGridCell), baseStyle);
+        AddCellName(style, column);
+        return style;
+    }
+
+    private static void AddCellName(Style style, GradeSheetColumn column)
+    {
+        var name = new MultiBinding { Converter = new GradeSheetCellNameConverter(column), Mode = BindingMode.OneWay };
+        name.Bindings.Add(new Binding(nameof(GradeSheetRow.AutomationName)));
+        name.Bindings.Add(new Binding(column.BindingPath) { Mode = BindingMode.OneWay });
+        style.Setters.Add(new Setter(System.Windows.Automation.AutomationProperties.NameProperty, name));
     }
 
     private static void OnBeginningEdit(object? sender, DataGridBeginningEditEventArgs e)
