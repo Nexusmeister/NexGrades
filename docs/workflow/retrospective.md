@@ -65,6 +65,23 @@ of paying for the same mistake again.
   lesson is close to PR #330 and PR #287 (name the checks that did not run). The scroll-offset, unbounded-height and
   spacing lessons are new.
 
+### 2026-12-11: PR #340 (issue #339) Row-limited active-years query needs an OrderBy
+
+- **Cost and friction:** no CI fix rounds. One review round (reviewer, sonnet) with no blockers or majors and three
+  minors, all recorded as no action. The tester's mutation check ran `git checkout`, which wiped the csharp-coder's
+  uncommitted fix, and the lead restored it by hand. The fix itself was one `OrderBy(Id)` on the `Take(2)` active-years
+  query in `ClassService.CreateClassAsync`, the only EF query that triggered the row-limiting warning. The change also
+  added a test guard that makes that warning throw in `SqliteTestDatabase`, and two tests. The smoke start passed,
+  with only the expected migration PRAGMA warning. Role-agent runs: about 5, csharp-coder (sonnet), tester (sonnet),
+  reviewer (sonnet) and docs-writer (haiku).
+- **Lessons:**
+  - Never use `git checkout` to restore files in a worktree that has uncommitted work.
+  - Commit the worktree before a mutation check, so a restore cannot lose work.
+- **Repeat check:** the commit lesson repeats PR #281, PR #291 and PR #324 (commit the worktree before a long run, so
+  a cut-off loses nothing), so the lead should weigh it under the Escalation rule. The `git checkout` lesson is new as
+  a wipe, but PR #262 was denied a `git checkout -p`, and PR #272 had a mutation script that damaged files. Both are
+  related, not the same lesson.
+
 ### 2026-12-11: PR #337 (issue #308) Grade sheet detail panel: mouse click cleared the selected cell
 
 - **Cost and friction:** no CI fix rounds and no denied actions. One review round (reviewer, sonnet) gave "Ready to

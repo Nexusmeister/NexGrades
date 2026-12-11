@@ -30,7 +30,11 @@ internal sealed class SqliteTestDatabase : IDisposable
     {
         DbPath = Path.Combine(Path.GetTempPath(), $"nexgrades-test-{Guid.NewGuid():N}.db");
 
-        var builder = new DbContextOptionsBuilder<AppDbContext>().UseSqlite(ConnectionString);
+        // Row-limiting guard: Take/First/Single without OrderBy gives an unspecified row, so a regression fails the test
+        // instead of only logging a warning in production (issue 339).
+        var builder = new DbContextOptionsBuilder<AppDbContext>()
+            .UseSqlite(ConnectionString)
+            .ConfigureWarnings(w => w.Throw(CoreEventId.RowLimitingOperationWithoutOrderByWarning));
         if (interceptors.Length > 0)
         {
             builder.AddInterceptors(interceptors);
