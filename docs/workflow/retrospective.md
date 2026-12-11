@@ -37,6 +37,21 @@ of paying for the same mistake again.
 
 ## Entries
 
+### 2026-12-11: PR #335 (issue #307) Back navigation lost the class id: shell recorded no view model
+
+- **Cost and friction:** Issue reopened after PR #319 because its tests used fake pages bound DataContext = view
+  model, copying the shell's lookup expression, while every real page binds DataContext = this; the unit tests
+  could not see the bug. One agent run was cut off by a usage limit and resumed from partial files. Another
+  orchestrator's UI automation briefly drove this worktree's app by process name, so the GUI after-check was redone
+  with the own PID. The fix also made the leave guard run for the first time on real pages, which needed a
+  review of all self-leaving callers. Two review rounds: none needed beyond one pass (no blockers).
+- **Lessons:**
+  - A test that copies production wiring cannot catch a mismatch in it; drive the real handler (MainWindow) with
+    pages shaped like the real ones.
+  - UI automation must address its own process id, never a process name.
+  - A bug fix that revives dead code (the leave guard) needs a caller review.
+- **Repeat check:** none.
+
 ### 2026-12-11: PR #333 (issue #332) Classes page snackbar icon: SymbolRegular.Info32 rendered as the letter Y
 
 - **Cost and friction:** no CI fix round. A tester run was cut off by a usage limit. A fresh tester resumed from the
