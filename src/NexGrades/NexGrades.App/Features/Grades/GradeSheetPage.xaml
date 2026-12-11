@@ -20,7 +20,9 @@
             <ResourceDictionary Source="/NexGrades.App;component/DesignSystem/DesignSystem.xaml"/>
         </ResourceDictionary.MergedDictionaries>
 
-        <!-- Shared by both cell styles: the design-system cell padding and row height. -->
+        <!-- Shared by both cell styles: the design-system cell padding and row height. The AutomationProperties.Name
+             binding (the student name) applies only to the student column; every other column overrides it per column
+             in DataGridColumnsBehavior. -->
         <Style x:Key="GradeSheetCellBase" TargetType="DataGridCell">
             <Setter Property="Padding" Value="{StaticResource Ng.Padding.Cell}"/>
             <Setter Property="MinHeight" Value="{StaticResource Ng.Size.RowHeight}"/>
