@@ -118,7 +118,7 @@ public sealed partial class SubjectClassAssigner(
         var message = classInstanceIds.Count == 1
             ? TextResources.Format("Subjects_AssignClasses_Success_One_Format", choices.Classes.First(c => c.ClassInstanceId == classInstanceIds[0]).Name)
             : TextResources.Format("Subjects_AssignClasses_Success_Many_Format", classInstanceIds.Count);
-        snackbar.Show(TextResources.Text("Common_Success"), message, ControlAppearance.Success, new SymbolIcon(SymbolRegular.CheckmarkCircle32), TimeSpan.FromSeconds(5));
+        snackbar.Show(TextResources.Text("Common_Success"), message, ControlAppearance.Success, new SymbolIcon(SymbolRegular.CheckmarkCircle24), TimeSpan.FromSeconds(5));
     }
 
     private void ShowInfo(string message) =>
