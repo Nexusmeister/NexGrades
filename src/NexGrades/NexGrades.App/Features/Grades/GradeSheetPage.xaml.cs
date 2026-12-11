@@ -1,3 +1,5 @@
+using System.ComponentModel;
+using System.Windows;
 using System.Windows.Controls;
 using Wpf.Ui.Abstractions.Controls;
 
@@ -8,6 +10,9 @@ namespace NexGrades.App.Features.Grades;
 /// </summary>
 public partial class GradeSheetPage : INavigableView<GradeSheetViewModel>
 {
+    /// <summary>The open details body keeps the least height set in the XAML, so the title and the grade actions stay in view.</summary>
+    private readonly double _detailsBodyMinHeight;
+
     /// <summary>Creates the page, which the navigation service resolves from DI together with its view model.</summary>
     /// <param name="vm">The view model that drives this page.</param>
     public GradeSheetPage(GradeSheetViewModel vm)
@@ -16,14 +21,40 @@ public partial class GradeSheetPage : INavigableView<GradeSheetViewModel>
         DataContext = this;
 
         InitializeComponent();
+        _detailsBodyMinHeight = DetailsBodyRow.MinHeight;
 
         // A typed grade lives in the cell editor until it is committed; the navigator commits it before it asks
         // whether the page may be left, so it is saved or flagged as unsaved rather than lost.
         vm.CommitPendingInput = CommitPendingCellEdit;
+        vm.PropertyChanged += ViewModel_PropertyChanged;
+    }
+
+    /// <summary>
+    /// Scrolls the details body back to its top when another cell is selected or a grade is voided or restored. The
+    /// scroll viewer keeps its offset otherwise, and the buttons of the new card (Void, Restore) could sit above the view.
+    /// </summary>
+    private void ViewModel_PropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(GradeSheetViewModel.SelectedCell) or nameof(GradeSheetViewModel.HasDetail))
+        {
+            DetailsScroll.ScrollToTop();
+        }
     }
 
     /// <summary>Commits the grid's cell or row edit in progress; false when the grid rejected the edit.</summary>
     private bool CommitPendingCellEdit() => SheetGrid.CommitEdit(DataGridEditingUnit.Row, exitEditingMode: true);
+
+    /// <summary>
+    /// Gives the details body the space below the sheet while the expander is open and none while it is closed, so the
+    /// sheet takes the whole height then. Only the expander header lives in its own row; the body scrolls in a star row.
+    /// </summary>
+    private void DetailsExpander_Toggled(object sender, RoutedEventArgs e)
+    {
+        var expanded = DetailsExpander.IsExpanded;
+        DetailsBodyRow.Height = expanded ? new GridLength(1, GridUnitType.Star) : GridLength.Auto;
+        DetailsBodyRow.MinHeight = expanded ? _detailsBodyMinHeight : 0;
+    }
+
 
     /// <summary>The view model that drives this page.</summary>
     public GradeSheetViewModel ViewModel { get; }
