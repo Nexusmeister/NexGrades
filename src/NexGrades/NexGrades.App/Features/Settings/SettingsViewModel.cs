@@ -98,7 +98,7 @@ public partial class SettingsViewModel(
                 TextResources.Text("Settings_SaveLocation_TooMany_Title"),
                 TextResources.Text("Settings_SaveLocation_TooMany_Message"),
                 ControlAppearance.Caution,
-                new SymbolIcon(SymbolRegular.FolderLightning20),
+                new SymbolIcon(SymbolRegular.FolderLightning24),
                 TimeSpan.FromSeconds(5));
             return;
         }
@@ -109,7 +109,7 @@ public partial class SettingsViewModel(
                 TextResources.Text("Settings_SaveLocation_Missing_Title"),
                 TextResources.Text("Settings_SaveLocation_Missing_Message"),
                 ControlAppearance.Caution,
-                new SymbolIcon(SymbolRegular.FolderLightning20),
+                new SymbolIcon(SymbolRegular.FolderLightning24),
                 TimeSpan.FromSeconds(15));
             return;
         }

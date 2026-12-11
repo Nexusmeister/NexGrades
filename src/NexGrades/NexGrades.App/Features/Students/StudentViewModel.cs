@@ -406,7 +406,7 @@ public partial class StudentViewModel(
             return;
         }
 
-        snackbar.Show(TextResources.Text("Common_Success"), TextResources.Text("Students_StudentPage_Save_Success"), ControlAppearance.Success, new SymbolIcon(SymbolRegular.CheckmarkCircle32), TimeSpan.FromSeconds(5));
+        snackbar.Show(TextResources.Text("Common_Success"), TextResources.Text("Students_StudentPage_Save_Success"), ControlAppearance.Success, new SymbolIcon(SymbolRegular.CheckmarkCircle24), TimeSpan.FromSeconds(5));
         LeaveWithoutPrompt();
     }
 
@@ -436,7 +436,7 @@ public partial class StudentViewModel(
             return;
         }
 
-        snackbar.Show(TextResources.Text("Common_Success"), TextResources.Text("Students_StudentPage_Save_Success"), ControlAppearance.Success, new SymbolIcon(SymbolRegular.CheckmarkCircle32), TimeSpan.FromSeconds(5));
+        snackbar.Show(TextResources.Text("Common_Success"), TextResources.Text("Students_StudentPage_Save_Success"), ControlAppearance.Success, new SymbolIcon(SymbolRegular.CheckmarkCircle24), TimeSpan.FromSeconds(5));
         LeaveWithoutPrompt();
     }
 
@@ -539,7 +539,7 @@ public partial class StudentViewModel(
             }
 
             await noteExporter.WriteAsync(table, path, cancellationToken);
-            snackbar.Show(TextResources.Text("Common_Success"), TextResources.Format("Students_StudentPage_Export_Success_Format", Path.GetFileName(path)), ControlAppearance.Success, new SymbolIcon(SymbolRegular.CheckmarkCircle32), TimeSpan.FromSeconds(5));
+            snackbar.Show(TextResources.Text("Common_Success"), TextResources.Format("Students_StudentPage_Export_Success_Format", Path.GetFileName(path)), ControlAppearance.Success, new SymbolIcon(SymbolRegular.CheckmarkCircle24), TimeSpan.FromSeconds(5));
         }
         catch (OperationCanceledException)
         {
@@ -725,7 +725,7 @@ public partial class StudentViewModel(
         try
         {
             await operation();
-            snackbar.Show(TextResources.Text("Common_Success"), successMessage, ControlAppearance.Success, new SymbolIcon(SymbolRegular.CheckmarkCircle32), TimeSpan.FromSeconds(5));
+            snackbar.Show(TextResources.Text("Common_Success"), successMessage, ControlAppearance.Success, new SymbolIcon(SymbolRegular.CheckmarkCircle24), TimeSpan.FromSeconds(5));
             return true;
         }
         catch (ClosedYearException)
