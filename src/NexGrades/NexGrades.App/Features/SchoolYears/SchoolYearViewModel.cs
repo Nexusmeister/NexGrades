@@ -189,6 +189,8 @@ public sealed partial class SchoolYearViewModel(
         await ReloadAsync();
         await ClosedYears.ReloadAsync();
 
+        // Back navigation restores this request too. That is safe: the flow only starts from the overview, and a flow
+        // that is under way (the user left it through a blocking item) keeps its step.
         if (parameter is SchoolYearPageRequest.StartEndOfYearFlow
             && CurrentStep == EndYearStep.Overview
             && StartCommand.CanExecute(null))

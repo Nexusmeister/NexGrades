@@ -219,6 +219,32 @@ public sealed partial class PageNavigator
         return ExitConfirmed;
     }
 
+    /// <summary>
+    /// Finds the view model of a shown page. The pages set their own <c>DataContext</c> to themselves, so the data
+    /// context is the page and not the view model; the view model comes from <see cref="INavigableView{T}"/>
+    /// instead. A page without it, such as the home page, falls back to a view model in its data context.
+    /// </summary>
+    /// <param name="page">The page the navigation control shows.</param>
+    /// <returns>The page's view model, or <see langword="null"/> if it has none.</returns>
+    internal static ViewModel? ViewModelOf(object? page)
+    {
+        // INavigableView<out T> is covariant, so any page with a view model matches INavigableView<object>.
+        if (page is INavigableView<object> { ViewModel: ViewModel viewModel })
+        {
+            return viewModel;
+        }
+
+        return page is FrameworkElement { DataContext: ViewModel dataContext } ? dataContext : null;
+    }
+
+    /// <summary>
+    /// Called by the shell once a page is shown. Resolves the page's view model with <see cref="ViewModelOf"/>
+    /// rather than from its data context, which is the page itself, so the leave guard and the back history see the
+    /// real view model.
+    /// </summary>
+    /// <param name="page">The page the navigation control now shows.</param>
+    internal void OnNavigated(object? page) => SetCurrent(ViewModelOf(page));
+
     /// <summary>Records the view model of the page that is now shown, or <see langword="null"/> if it has none.</summary>
     /// <param name="viewModel">The view model of the current page.</param>
     internal void SetCurrent(ViewModel? viewModel)

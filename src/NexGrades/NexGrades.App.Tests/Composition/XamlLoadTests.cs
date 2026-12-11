@@ -83,6 +83,53 @@ public class XamlLoadTests
         });
     }
 
+    public static TheoryData<string> PageNames()
+    {
+        var data = new TheoryData<string>();
+        foreach (var type in FindViewTypes().Where(t => typeof(System.Windows.Controls.Page).IsAssignableFrom(t)))
+        {
+            data.Add(type.Name);
+        }
+
+        return data;
+    }
+
+    [Theory]
+    [MemberData(nameof(PageNames))]
+    public void ViewModelOf_ReturnsPageViewModel_ForEveryPage(string pageName)
+    {
+        var pageType = FindViewTypes().Single(t => t.Name == pageName);
+
+        SharedStaThread.Run(() =>
+        {
+            EnsureApplicationResources();
+
+            var dbPath = Path.Combine(Path.GetTempPath(), $"nexgrades-vm-test-{Guid.NewGuid():N}.db");
+            var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings
+            {
+                EnvironmentName = Environments.Development,
+            });
+            builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["ConnectionStrings:sqlite"] = $"Data Source={dbPath}",
+            });
+            using var logFolder = new TempFolder();
+            builder.AddAppLogging(new AppDataPaths(logFolder.Path));
+            builder.Services.AddShell().AddDomain().AddFeatures();
+            builder.AddDatabase();
+
+            using var host = builder.Build();
+
+            var page = host.Services.GetRequiredService(pageType);
+            var expected = pageType == typeof(HomePage)
+                ? ((FrameworkElement)page).DataContext
+                : pageType.GetProperty("ViewModel")!.GetValue(page);
+
+            Assert.IsAssignableFrom<NexGrades.App.Core.ViewModel>(expected);
+            Assert.Same(expected, NexGrades.App.Core.PageNavigator.ViewModelOf(page));
+        });
+    }
+
     private static void LoadView(Type viewType)
     {
         EnsureApplicationResources();
