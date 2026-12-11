@@ -24,6 +24,19 @@ public sealed partial class PageNavigator
     private bool _bypass;
     private Func<bool>? _request;
 
+    // Mirrors the WPF-UI journal: one entry per page that was left and can be returned to, with the parameter that
+    // page was opened with. The journal re-creates a transient page from its type alone, so without this the page
+    // would come back without its id.
+    // The depth is capped so old parameters are not kept alive for the whole session. The journal of WPF-UI is not
+    // capped the same way, so the two may drift apart harmlessly: only the top entries matter for a back navigation.
+    private const int MaxHistoryDepth = 50;
+
+    private readonly LinkedList<PageEntry> _history = new();
+    private PageEntry _currentEntry;
+    private bool _hasCurrentEntry;
+    private PageEntry? _returningTo;
+    private object? _pendingParameter;
+
     /// <summary>Creates the navigator.</summary>
     /// <param name="navigation">The WPF-UI navigation service that performs the navigation.</param>
     /// <param name="logger">Logs guard failures; never with page content.</param>
@@ -64,6 +77,7 @@ public sealed partial class PageNavigator
 
         // Lets the guard re-issue exactly this call, parameter included, once the user confirms leaving.
         _request = () => NavigateWithHierarchy<TPage>(parameter);
+        _pendingParameter = parameter;
         try
         {
             var navigated = _navigation.NavigateWithHierarchy(typeof(TPage));
@@ -87,7 +101,58 @@ public sealed partial class PageNavigator
         finally
         {
             _request = null;
+            _pendingParameter = null;
         }
+    }
+
+    /// <summary>
+    /// Navigates back through <paramref name="goBack"/> and makes the page that is returned to receive the
+    /// parameter it was opened with, in <see cref="ViewModel.OnNavigatedToAsync(object?)"/>. Every back navigation of
+    /// the shell goes through here, whoever starts it (back button, Alt+Left, a view model's <c>GoBack</c>).
+    /// </summary>
+    /// <param name="goBack">The navigation control's own back navigation; returns whether it navigated.</param>
+    /// <returns>Whether the navigation went back.</returns>
+    internal bool GoBack(Func<bool> goBack)
+    {
+        if (_history.Count == 0)
+        {
+            return goBack();
+        }
+
+        // Assumes a refused back navigation returns false synchronously, so the popped entry can be pushed back, and
+        // that no navigation starts from a Navigated handler, so the single _returningTo and _pendingParameter
+        // fields are never overwritten while one navigation is still running.
+        var entry = _history.Last!.Value;
+        _history.RemoveLast();
+        var version = entry.ViewModelType is { } type ? NavigationParameters.Set(type, entry.Parameter) : 0;
+        _returningTo = entry;
+        var navigated = false;
+        try
+        {
+            navigated = goBack();
+        }
+        finally
+        {
+            _returningTo = null;
+            if (!navigated)
+            {
+                PushHistory(entry);
+            }
+
+            if (entry.ViewModelType is { } viewModelType)
+            {
+                if (navigated)
+                {
+                    _scheduleCleanup(() => NavigationParameters.Discard(viewModelType, version));
+                }
+                else
+                {
+                    NavigationParameters.Discard(viewModelType, version);
+                }
+            }
+        }
+
+        return navigated;
     }
 
     /// <summary>
@@ -156,7 +221,34 @@ public sealed partial class PageNavigator
 
     /// <summary>Records the view model of the page that is now shown, or <see langword="null"/> if it has none.</summary>
     /// <param name="viewModel">The view model of the current page.</param>
-    internal void SetCurrent(ViewModel? viewModel) => _current = viewModel;
+    internal void SetCurrent(ViewModel? viewModel)
+    {
+        _current = viewModel;
+
+        // Arriving by a back navigation consumes the entry GoBack already popped; any other arrival leaves the page
+        // that was shown before as the one to return to.
+        if (_hasCurrentEntry && _returningTo is null)
+        {
+            PushHistory(_currentEntry);
+        }
+
+        var parameter = _returningTo is { } returning
+            ? returning.Parameter
+            : _pendingParameter;
+        _currentEntry = new PageEntry(viewModel?.GetType(), parameter);
+        _hasCurrentEntry = true;
+    }
+
+    private void PushHistory(PageEntry entry)
+    {
+        _history.AddLast(entry);
+        if (_history.Count > MaxHistoryDepth)
+        {
+            _history.RemoveFirst();
+        }
+    }
+
+    private readonly record struct PageEntry(Type? ViewModelType, object? Parameter);
 
     /// <summary>
     /// Called by the shell while a navigation is starting. Returns whether the shell must cancel it. When the
