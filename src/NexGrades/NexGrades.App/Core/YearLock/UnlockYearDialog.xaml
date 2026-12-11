@@ -26,6 +26,7 @@
                         MaxLength="{x:Static schoolYears:UnlockService.MaxReasonLength}"
                         AutomationProperties.Name="{loc:Text Core_UnlockDialog_Reason_A11y}"
                         PlaceholderText="{loc:Text Core_UnlockDialog_Reason_Placeholder}"
+                        AutomationProperties.AutomationId="Dialog.UnlockYear.Reason"
                         Text="{Binding Reason, UpdateSourceTrigger=PropertyChanged}" />
         </HeaderedContentControl>
 
@@ -34,8 +35,10 @@
             <ComboBox HorizontalAlignment="Stretch"
                       AutomationProperties.Name="{loc:Text Core_UnlockDialog_Duration_A11y}"
                       ItemsSource="{Binding DurationChoices}"
+                      ItemContainerStyle="{StaticResource Ng.ComboBoxItem.Label}"
                       DisplayMemberPath="Label"
                       SelectedValuePath="Option"
+                      AutomationProperties.AutomationId="Dialog.UnlockYear.Duration"
                       SelectedValue="{Binding SelectedDuration}" />
         </HeaderedContentControl>
 
@@ -46,6 +49,7 @@
                         AutomationProperties.Name="{loc:Text Core_UnlockDialog_EndDate_A11y}"
                         DisplayDateStart="{Binding CustomDateStart, Mode=OneWay}"
                         DisplayDateEnd="{Binding CustomDateEnd, Mode=OneWay}"
+                        AutomationProperties.AutomationId="Dialog.UnlockYear.EndDate"
                         SelectedDate="{Binding CustomDate}" />
         </HeaderedContentControl>
 

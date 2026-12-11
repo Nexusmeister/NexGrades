@@ -23,6 +23,14 @@
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary Source="/NexGrades.App;component/DesignSystem/DesignSystem.xaml" />
             </ResourceDictionary.MergedDictionaries>
+
+            <!-- Names each row and cell after the subject; otherwise a screen reader reads the record's type name. -->
+            <Style x:Key="SubjectRowStyle" TargetType="DataGridRow" BasedOn="{StaticResource Ng.DataGridRow}">
+                <Setter Property="AutomationProperties.Name" Value="{Binding AutomationName}" />
+            </Style>
+            <Style x:Key="SubjectCellStyle" TargetType="DataGridCell" BasedOn="{StaticResource DefaultUiDataGridCellStyle}">
+                <Setter Property="AutomationProperties.Name" Value="{Binding AutomationName}" />
+            </Style>
         </ResourceDictionary>
     </Page.Resources>
 
@@ -40,6 +48,7 @@
 
         <WrapPanel Grid.Row="1" Style="{StaticResource Ng.ActionBar}">
             <ui:Button Margin="{StaticResource Ng.Margin.ActionItem}" Appearance="Primary"
+                       AutomationProperties.AutomationId="Subjects.Add"
                        Content="{loc:Text Subjects_Overview_Add}"
                        Icon="{ui:SymbolIcon Add24}"
                        Command="{Binding ViewModel.AddSubjectCommand}" />
@@ -52,6 +61,10 @@
 
         <ui:DataGrid Grid.Row="3"
                      Style="{StaticResource Ng.DataGrid}"
+                     RowStyle="{StaticResource SubjectRowStyle}"
+                     CellStyle="{StaticResource SubjectCellStyle}"
+                     AutomationProperties.AutomationId="Subjects.Grid"
+                     AutomationProperties.Name="{loc:Text Subjects_Overview_Title}"
                      ItemsSource="{Binding ViewModel.Subjects}"
                      MouseDoubleClick="OnSubjectsGridMouseDoubleClick">
             <ui:DataGrid.Columns>

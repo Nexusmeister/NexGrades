@@ -45,11 +45,13 @@
                               Margin="{StaticResource Ng.Margin.Related}" />
                 <WrapPanel Style="{StaticResource Ng.ActionBar}">
                     <ui:Button Content="{loc:Text Home_YearEnd_Open}"
+                               AutomationProperties.AutomationId="Home.YearEnd.Open"
                                Command="{Binding OpenEndOfYearCommand}"
                                Appearance="Primary"
                                Margin="{StaticResource Ng.Margin.ActionItem}"
                                AutomationProperties.Name="{loc:Text Home_YearEnd_Open}" />
                     <ui:Button Content="{loc:Text Home_YearEnd_NotNow}"
+                               AutomationProperties.AutomationId="Home.YearEnd.NotNow"
                                Command="{Binding DismissYearEndReminderCommand}"
                                Appearance="Transparent"
                                Margin="{StaticResource Ng.Margin.ActionItem}"

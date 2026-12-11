@@ -29,6 +29,7 @@
                            Icon="{ui:SymbolIcon LockOpen24}"
                            ToolTip="{loc:Text Core_YearLock_Unlock_Tooltip}"
                            AutomationProperties.Name="{loc:Text Core_YearLock_Unlock_A11y}"
+                           AutomationProperties.AutomationId="YearLock.Unlock"
                            Command="{Binding UnlockCommand}"/>
             </ui:InfoBar.Content>
         </ui:InfoBar>
@@ -43,6 +44,7 @@
                            Icon="{ui:SymbolIcon LockClosed24}"
                            ToolTip="{loc:Text Core_YearLock_Relock_Tooltip}"
                            AutomationProperties.Name="{loc:Text Core_YearLock_Relock_A11y}"
+                           AutomationProperties.AutomationId="YearLock.Relock"
                            Command="{Binding RelockCommand}"/>
             </ui:InfoBar.Content>
         </ui:InfoBar>

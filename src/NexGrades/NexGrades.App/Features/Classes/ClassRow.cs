@@ -11,6 +11,9 @@ namespace NexGrades.App.Features.Classes;
 /// <param name="Status">The lifecycle status of the class instance.</param>
 public sealed record ClassRow(int Id, string Name, string CohortLabel, int StudentCount, ClassInstanceStatus Status)
 {
+    /// <summary>Screen reader name of the row: the class name and its cohort.</summary>
+    public string AutomationName => TextResources.Format("Classes_Overview_Row_A11y_Format", Name, CohortLabel);
+
     /// <summary>Whether the row shows a status badge; an active class needs none.</summary>
     public bool HasStatusBadge => Status != ClassInstanceStatus.Active;
 

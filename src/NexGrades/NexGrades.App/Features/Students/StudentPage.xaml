@@ -21,6 +21,11 @@
                 <ResourceDictionary Source="/NexGrades.App;component/DesignSystem/DesignSystem.xaml"/>
             </ResourceDictionary.MergedDictionaries>
 
+            <!-- Names each note after its time and the start of its text; otherwise a screen reader reads the record's type name. -->
+            <Style x:Key="NoteListItemStyle" TargetType="ListViewItem" BasedOn="{StaticResource ListViewItemStyle}">
+                <Setter Property="AutomationProperties.Name" Value="{Binding AutomationName}"/>
+            </Style>
+
             <!-- Header filters that belong to one tab only. -->
             <Style x:Key="GradesTabOnly" TargetType="Grid">
                 <Setter Property="Visibility" Value="Collapsed"/>
@@ -76,11 +81,13 @@
                        Appearance="Primary"
                        IsDefault="True"
                        Icon="{ui:SymbolIcon Save24}"
+                       AutomationProperties.AutomationId="Student.Save"
                        Command="{Binding ViewModel.SaveStudentCommand}"/>
             <ui:Button Margin="{StaticResource Ng.Margin.ActionItem}"
                        Content="{loc:Text Common_Cancel}"
                        IsCancel="True"
                        Icon="{ui:SymbolIcon Dismiss24}"
+                       AutomationProperties.AutomationId="Student.Cancel"
                        Command="{Binding ViewModel.CancelCommand}"/>
         </WrapPanel>
 
@@ -101,6 +108,7 @@
                         <ui:TextBox ClearButtonEnabled="True"
                                     MaxLength="{Binding ViewModel.MaxNameLength, Mode=OneTime}"
                                     AutomationProperties.Name="{loc:Text Students_StudentPage_FirstName_Header}"
+                                    AutomationProperties.AutomationId="Student.FirstName"
                                     Text="{Binding ViewModel.FirstName, UpdateSourceTrigger=PropertyChanged}"/>
                     </HeaderedContentControl>
 
@@ -109,6 +117,7 @@
                         <ui:TextBox ClearButtonEnabled="True"
                                     MaxLength="{Binding ViewModel.MaxNameLength, Mode=OneTime}"
                                     AutomationProperties.Name="{loc:Text Students_StudentPage_LastName_Header}"
+                                    AutomationProperties.AutomationId="Student.LastName"
                                     Text="{Binding ViewModel.LastName, UpdateSourceTrigger=PropertyChanged}"/>
                     </HeaderedContentControl>
 
@@ -119,6 +128,8 @@
                                   AutomationProperties.Name="{loc:Text Students_StudentPage_Class_Header}"
                                   ItemsSource="{Binding ViewModel.Classes}"
                                   DisplayMemberPath="Name"
+                                  ItemContainerStyle="{StaticResource Ng.ComboBoxItem.Name}"
+                                  AutomationProperties.AutomationId="Student.Class"
                                   SelectedItem="{Binding ViewModel.SelectedClass}"/>
                     </HeaderedContentControl>
 
@@ -156,16 +167,20 @@
                                       AutomationProperties.Name="{loc:Text Students_StudentPage_SchoolYear_Header}"
                                       IsEnabled="{Binding ViewModel.CanChangeNoteYear}"
                                       ItemsSource="{Binding ViewModel.NoteYears}"
+                                      AutomationProperties.AutomationId="Student.SchoolYear"
                                       SelectedItem="{Binding ViewModel.SelectedNoteYear}"
+                                      ItemContainerStyle="{StaticResource Ng.ComboBoxItem.Label}"
                                       DisplayMemberPath="Label"/>
                         </HeaderedContentControl>
                         <Grid Margin="{StaticResource Ng.Margin.Related}" VerticalAlignment="Bottom" Style="{StaticResource GradesTabOnly}">
                             <ui:ToggleSwitch Content="{loc:Text Students_StudentPage_ShowVoided}"
                                              ToolTip="{loc:Text Students_StudentPage_ShowVoided_Tooltip}"
+                                             AutomationProperties.AutomationId="Student.ShowVoided"
                                              IsChecked="{Binding ViewModel.Grades.ShowVoidedGrades}"/>
                         </Grid>
                         <Grid Margin="{StaticResource Ng.Margin.Related}" VerticalAlignment="Bottom" Style="{StaticResource NotesTabOnly}">
                             <ui:ToggleSwitch Content="{loc:Text Students_StudentPage_ShowArchived}"
+                                             AutomationProperties.AutomationId="Student.ShowArchived"
                                              IsChecked="{Binding ViewModel.ShowArchivedNotes}"/>
                         </Grid>
                     </WrapPanel>
@@ -175,9 +190,9 @@
                                           Margin="0,4,0,0"
                                           DataContext="{Binding ViewModel.YearLock}"/>
 
-                    <TabControl x:Name="DetailTabs" Grid.Row="2" Margin="0,16,0,0">
+                    <TabControl x:Name="DetailTabs" AutomationProperties.AutomationId="Student.Tabs" Grid.Row="2" Margin="0,16,0,0">
                         <!-- Grades tab -->
-                        <TabItem Header="{loc:Text Students_StudentPage_Grades_Tab}" AutomationProperties.Name="{loc:Text Students_StudentPage_Grades_Tab}">
+                        <TabItem AutomationProperties.AutomationId="Student.Tab.Grades" Header="{loc:Text Students_StudentPage_Grades_Tab}" AutomationProperties.Name="{loc:Text Students_StudentPage_Grades_Tab}">
                             <ScrollViewer x:Name="GradesScroller" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                                 <StackPanel Margin="0,16,8,0">
                                     <!-- Editor: one inline panel for add and edit -->
@@ -199,7 +214,9 @@
                                                 <ComboBox HorizontalAlignment="Stretch"
                                                           AutomationProperties.Name="{loc:Text Students_StudentPage_Assessment_Header}"
                                                           ItemsSource="{Binding ViewModel.Grades.AssessmentChoices}"
+                                                          AutomationProperties.AutomationId="Student.Grade.Assessment"
                                                           SelectedItem="{Binding ViewModel.Grades.SelectedAssessment}"
+                                                          ItemContainerStyle="{StaticResource Ng.ComboBoxItem.DisplayText}"
                                                           DisplayMemberPath="DisplayText"/>
                                             </HeaderedContentControl>
                                             <HeaderedContentControl Header="{loc:Text Students_StudentPage_Assessment_Header}"
@@ -214,6 +231,7 @@
                                                                     Style="{StaticResource Ng.FormField}">
                                                 <ui:TextBox AutomationProperties.Name="{loc:Text Students_StudentPage_Grade_Header}"
                                                             PlaceholderText="{loc:Text Students_StudentPage_Grade_Placeholder}"
+                                                            AutomationProperties.AutomationId="Student.Grade.Value"
                                                             Text="{Binding ViewModel.Grades.GradeText, UpdateSourceTrigger=PropertyChanged}"/>
                                             </HeaderedContentControl>
 
@@ -223,6 +241,7 @@
                                                 <Grid HorizontalAlignment="Left" Style="{StaticResource DateLockedWhenReadOnly}">
                                                     <DatePicker MinWidth="160"
                                                                 AutomationProperties.Name="{loc:Text Students_StudentPage_Date_Header}"
+                                                                AutomationProperties.AutomationId="Student.Grade.Date"
                                                                 SelectedDate="{Binding ViewModel.Grades.GradeDate}"/>
                                                 </Grid>
                                             </HeaderedContentControl>
@@ -232,6 +251,7 @@
                                                                     Visibility="{Binding ViewModel.Grades.ShowLabelField, Converter={StaticResource BooleanToVisibilityConverter}}">
                                                 <ui:TextBox AutomationProperties.Name="{loc:Text Students_StudentPage_Label_Header}"
                                                             PlaceholderText="{loc:Text Students_StudentPage_Label_Placeholder}"
+                                                            AutomationProperties.AutomationId="Student.Grade.Label"
                                                             Text="{Binding ViewModel.Grades.GradeLabel, UpdateSourceTrigger=PropertyChanged}"/>
                                             </HeaderedContentControl>
 
@@ -241,6 +261,7 @@
                                                 <ui:TextBox Style="{StaticResource Ng.TextBox.Multiline}"
                                                             AutomationProperties.Name="{loc:Text Students_StudentPage_Comment_Header}"
                                                             PlaceholderText="{loc:Text Students_StudentPage_Comment_Placeholder}"
+                                                            AutomationProperties.AutomationId="Student.Grade.Comment"
                                                             Text="{Binding ViewModel.Grades.GradeComment, UpdateSourceTrigger=PropertyChanged}"/>
                                             </HeaderedContentControl>
 
@@ -256,11 +277,13 @@
                                                            Content="{loc:Text Students_StudentPage_SaveGrade}"
                                                            Appearance="Primary"
                                                            Icon="{ui:SymbolIcon Save24}"
+                                                           AutomationProperties.AutomationId="Student.Grade.Save"
                                                            Command="{Binding ViewModel.Grades.SaveGradeCommand}"/>
                                                 <ui:Button Margin="{StaticResource Ng.Margin.ActionItem}"
                                                            Content="{loc:Text Common_Cancel}"
                                                            Icon="{ui:SymbolIcon Dismiss24}"
                                                            ToolTip="{loc:Text Students_StudentPage_CancelGrade_Tooltip}"
+                                                           AutomationProperties.AutomationId="Student.Grade.Cancel"
                                                            Command="{Binding ViewModel.Grades.CancelGradeCommand}"/>
                                             </WrapPanel>
                                         </ds:FormPanel>
@@ -279,13 +302,15 @@
                                                     Visibility="{Binding ViewModel.Grades.HasNoSubjects, Converter={StaticResource BooleanToVisibilityConverter}}"/>
 
                                     <!-- Subjects. Grades and averages use tabular figures so the digits line up. -->
-                                    <ItemsControl AutomationProperties.Name="{loc:Text Students_StudentPage_Grades_List_A11y}"
+                                    <ItemsControl AutomationProperties.AutomationId="Student.Grades.List"
+                                                  AutomationProperties.Name="{loc:Text Students_StudentPage_Grades_List_A11y}"
                                                   IsTabStop="False"
                                                   Typography.NumeralAlignment="Tabular"
                                                   ItemsSource="{Binding ViewModel.Grades.Subjects}">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate DataType="{x:Type students:StudentSubjectRow}">
-                                                <StackPanel Margin="{StaticResource Ng.Margin.Section}">
+                                                <StackPanel Margin="{StaticResource Ng.Margin.Section}"
+                                                            AutomationProperties.Name="{Binding AutomationName}">
                                                     <Grid>
                                                         <Grid.ColumnDefinitions>
                                                             <ColumnDefinition Width="Auto"/>
@@ -342,7 +367,8 @@
                                                                   ItemsSource="{Binding Buckets}">
                                                         <ItemsControl.ItemTemplate>
                                                             <DataTemplate DataType="{x:Type students:StudentBucketRow}">
-                                                                <StackPanel Margin="{StaticResource Ng.Margin.Block}">
+                                                                <StackPanel Margin="{StaticResource Ng.Margin.Block}"
+                                                                            AutomationProperties.Name="{Binding AutomationName}">
                                                                     <Grid>
                                                                         <Grid.ColumnDefinitions>
                                                                             <ColumnDefinition Width="*"/>
@@ -453,7 +479,7 @@
                         </TabItem>
 
                         <!-- Notes tab -->
-                        <TabItem Header="{loc:Text Students_StudentPage_Notes_Tab}" AutomationProperties.Name="{loc:Text Students_StudentPage_Notes_Tab}">
+                        <TabItem AutomationProperties.AutomationId="Student.Tab.Notes" Header="{loc:Text Students_StudentPage_Notes_Tab}" AutomationProperties.Name="{loc:Text Students_StudentPage_Notes_Tab}">
                             <Grid>
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="Auto"/>
@@ -469,6 +495,7 @@
                                                Icon="{ui:SymbolIcon ArrowDownload24}"
                                                ToolTip="{loc:Text Students_StudentPage_ExportNotes_Tooltip}"
                                                AutomationProperties.Name="{loc:Text Students_StudentPage_ExportNotes_A11y}"
+                                               AutomationProperties.AutomationId="Student.Notes.Export"
                                                Command="{Binding ViewModel.ExportNotesCommand}"/>
                                 </WrapPanel>
 
@@ -482,6 +509,7 @@
                                                     MaxLength="{x:Static notes:NoteService.MaxTextLength}"
                                                     AutomationProperties.Name="{Binding ViewModel.NoteEditorLabel}"
                                                     PlaceholderText="{loc:Text Students_StudentPage_Note_Placeholder}"
+                                                    AutomationProperties.AutomationId="Student.Note.Text"
                                                     Text="{Binding ViewModel.NoteText, UpdateSourceTrigger=PropertyChanged}"/>
                                     </HeaderedContentControl>
                                     <WrapPanel Margin="{StaticResource Ng.Margin.Related}">
@@ -489,18 +517,21 @@
                                                    Content="{loc:Text Students_StudentPage_AddNote}"
                                                    Appearance="Primary"
                                                    Icon="{ui:SymbolIcon Add24}"
+                                                   AutomationProperties.AutomationId="Student.Note.Add"
                                                    Command="{Binding ViewModel.AddNoteCommand}"
                                                    Visibility="{Binding ViewModel.IsEditingNote, Converter={StaticResource InverseBooleanToVisibilityConverter}}"/>
                                         <ui:Button Margin="{StaticResource Ng.Margin.ActionItem}"
                                                    Content="{loc:Text Students_StudentPage_SaveNote}"
                                                    Appearance="Primary"
                                                    Icon="{ui:SymbolIcon Save24}"
+                                                   AutomationProperties.AutomationId="Student.Note.Save"
                                                    Command="{Binding ViewModel.SaveNoteCommand}"
                                                    Visibility="{Binding ViewModel.IsEditingNote, Converter={StaticResource BooleanToVisibilityConverter}}"/>
                                         <ui:Button Margin="{StaticResource Ng.Margin.ActionItem}"
                                                    Content="{loc:Text Common_Cancel}"
                                                    Icon="{ui:SymbolIcon Dismiss24}"
                                                    ToolTip="{loc:Text Students_StudentPage_CancelNote_Tooltip}"
+                                                   AutomationProperties.AutomationId="Student.Note.Cancel"
                                                    Command="{Binding ViewModel.CancelEditNoteCommand}"
                                                    Visibility="{Binding ViewModel.CanDiscardNoteInput, Converter={StaticResource BooleanToVisibilityConverter}}"/>
                                     </WrapPanel>
@@ -515,6 +546,8 @@
                                 <!-- Notes list -->
                                 <ui:ListView Grid.Row="3"
                                              AutomationProperties.Name="{loc:Text Students_StudentPage_Notes_Tab}"
+                                             ItemContainerStyle="{StaticResource NoteListItemStyle}"
+                                             AutomationProperties.AutomationId="Student.Notes.List"
                                              ItemsSource="{Binding ViewModel.Notes}"
                                              ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                                              VirtualizingPanel.IsVirtualizing="True"

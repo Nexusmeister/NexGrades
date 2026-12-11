@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.IO;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
 
@@ -11,9 +10,9 @@ namespace NexGrades.App.Tests.Composition;
 /// </summary>
 public static partial class DesignSystemRulesTests
 {
-    private static readonly XNamespace _presentation = "http://schemas.microsoft.com/winfx/2006/xaml/presentation";
-    private static readonly XNamespace _xaml = "http://schemas.microsoft.com/winfx/2006/xaml";
-    private static readonly XNamespace _wpfUi = "http://schemas.lepo.co/wpfui/2022/xaml";
+    private static readonly XNamespace _presentation = XamlSources.Presentation;
+    private static readonly XNamespace _xaml = XamlSources.Xaml;
+    private static readonly XNamespace _wpfUi = XamlSources.WpfUi;
 
     private static readonly HashSet<string> _viewRoots = ["Page", "UserControl", "ContentDialog", "FluentWindow"];
 
@@ -26,7 +25,7 @@ public static partial class DesignSystemRulesTests
         var offenders = new List<string>();
         var views = 0;
 
-        foreach (var (path, doc) in LoadXamlFiles())
+        foreach (var (path, doc) in XamlSources.Load())
         {
             if (!IsView(doc))
             {
@@ -50,7 +49,7 @@ public static partial class DesignSystemRulesTests
     [Fact]
     public static void SpacingValues_AreMultiplesOfFour_InAllXamlFiles()
     {
-        var offenders = FindSpacingOffenders(LoadXamlFiles());
+        var offenders = FindSpacingOffenders(XamlSources.Load());
 
         Assert.True(offenders.Count == 0, string.Join(Environment.NewLine, offenders));
     }
@@ -58,7 +57,7 @@ public static partial class DesignSystemRulesTests
     [Fact]
     public static void XamlSources_HaveNoHexColours()
     {
-        var offenders = FindHexColourOffenders(LoadXamlFiles());
+        var offenders = FindHexColourOffenders(XamlSources.Load());
 
         Assert.True(offenders.Count == 0, string.Join(Environment.NewLine, offenders));
     }
@@ -66,7 +65,7 @@ public static partial class DesignSystemRulesTests
     [Fact]
     public static void NgDataGridRowStyle_IsBasedOn_WpfUiDefaultDataGridRowStyle()
     {
-        var style = LoadXamlFiles()
+        var style = XamlSources.Load()
             .SelectMany(f => f.Document.Descendants())
             .SingleOrDefault(e => e.Name.LocalName == "Style" && (string?)e.Attribute(_xaml + "Key") == "Ng.DataGridRow");
 
@@ -130,9 +129,7 @@ public static partial class DesignSystemRulesTests
         Assert.Empty(FindHexColourOffenders([("clean.xaml", doc)]));
     }
 
-    private static XDocument Parse(string body) =>
-        XDocument.Parse(
-            $"""<Root xmlns="{_presentation}" xmlns:x="{_xaml}" xmlns:ui="{_wpfUi}">{body}</Root>""");
+    private static XDocument Parse(string body) => XamlSources.Parse(body);
 
     private static bool IsView(XDocument doc) =>
         doc.Root is { } root
@@ -195,20 +192,5 @@ public static partial class DesignSystemRulesTests
         }
 
         return offenders;
-    }
-
-    private static List<(string Path, XDocument Document)> LoadXamlFiles()
-    {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir is not null && !Directory.Exists(Path.Combine(dir.FullName, "NexGrades.App")))
-        {
-            dir = dir.Parent;
-        }
-
-        Assert.NotNull(dir);
-        return [.. Directory.EnumerateFiles(Path.Combine(dir.FullName, "NexGrades.App"), "*.xaml", SearchOption.AllDirectories)
-            .Where(p => !p.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase)
-                && !p.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase))
-            .Select(p => (Path.GetRelativePath(dir.FullName, p), XDocument.Load(p)))];
     }
 }

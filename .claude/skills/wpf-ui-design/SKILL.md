@@ -121,3 +121,5 @@ The UI is in English and German. The keys, files and culture rules are in
   and Cancel has `IsCancel="True"`.
 - Icon-only buttons need `AutomationProperties.Name` and a `ToolTip`.
 - Don't convey meaning through color alone.
+- Row and item names, the `_A11y_Format` keys, the automation id scheme and the known limits are in
+  [design system](../../../docs/domain/design-system.md#accessibility).

@@ -28,6 +28,7 @@
                         TabIndex="0"
                         DisplayDateEnd="{Binding DisplayDateEnd, Mode=OneWay}"
                         AutomationProperties.Name="{loc:Text Students_ExportDialog_From_A11y}"
+                        AutomationProperties.AutomationId="Dialog.ExportNotes.From"
                         SelectedDate="{Binding From}" />
         </HeaderedContentControl>
 
@@ -37,12 +38,14 @@
                         TabIndex="1"
                         DisplayDateEnd="{Binding DisplayDateEnd, Mode=OneWay}"
                         AutomationProperties.Name="{loc:Text Students_ExportDialog_To_A11y}"
+                        AutomationProperties.AutomationId="Dialog.ExportNotes.To"
                         SelectedDate="{Binding To}" />
         </HeaderedContentControl>
 
         <CheckBox Margin="{StaticResource Ng.Margin.Block}"
                   TabIndex="2"
                   Content="{loc:Text Students_ExportDialog_IncludeArchived}"
+                  AutomationProperties.AutomationId="Dialog.ExportNotes.IncludeArchived"
                   IsChecked="{Binding IncludeArchived}" />
 
         <ui:TextBlock FontTypography="Caption"

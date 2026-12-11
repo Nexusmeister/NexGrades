@@ -37,11 +37,13 @@
                        IsDefault="True"
                        Content="{loc:Text Common_Save}"
                        Icon="{ui:SymbolIcon Save24}"
+                       AutomationProperties.AutomationId="Subject.Save"
                        Command="{Binding ViewModel.SaveCommand}" />
             <ui:Button Margin="{StaticResource Ng.Margin.ActionItem}"
                        IsCancel="True"
                        Content="{loc:Text Common_Cancel}"
                        Icon="{ui:SymbolIcon Dismiss24}"
+                       AutomationProperties.AutomationId="Subject.Cancel"
                        Command="{Binding ViewModel.CancelCommand}" />
         </WrapPanel>
 
@@ -54,6 +56,7 @@
                                 PlaceholderText="{loc:Text Subjects_DetailPage_Name_Header}"
                                 PlaceholderEnabled="True"
                                 AutomationProperties.Name="{loc:Text Subjects_DetailPage_Name_Header}"
+                                AutomationProperties.AutomationId="Subject.Name"
                                 MaxLength="{Binding ViewModel.MaxNameLength, Mode=OneTime}"
                                 Text="{Binding ViewModel.Name, UpdateSourceTrigger=PropertyChanged}" />
                 </HeaderedContentControl>
@@ -63,6 +66,7 @@
                                 PlaceholderText="{loc:Text Subjects_DetailPage_ShortCode_Placeholder}"
                                 PlaceholderEnabled="True"
                                 AutomationProperties.Name="{loc:Text Subjects_DetailPage_ShortCode_Header}"
+                                AutomationProperties.AutomationId="Subject.ShortCode"
                                 MaxLength="{Binding ViewModel.MaxShortCodeLength, Mode=OneTime}"
                                 Text="{Binding ViewModel.ShortCode, UpdateSourceTrigger=PropertyChanged}" />
                 </HeaderedContentControl>
@@ -95,11 +99,14 @@
                         <Border Grid.Column="2" Width="144" />
                     </Grid>
 
-                    <ItemsControl ItemsSource="{Binding ViewModel.Templates}"
+                    <ItemsControl AutomationProperties.AutomationId="Subject.Buckets.List"
+                                  AutomationProperties.Name="{loc:Text Subjects_DetailPage_Templates_Header}"
+                                  ItemsSource="{Binding ViewModel.Templates}"
                                   KeyboardNavigation.TabNavigation="Continue">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Grid Margin="{StaticResource Ng.Margin.Related}">
+                                <Grid Margin="{StaticResource Ng.Margin.Related}"
+                                      AutomationProperties.Name="{Binding Name}">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="Auto" />
@@ -145,6 +152,7 @@
                     <ui:Button Margin="{StaticResource Ng.Margin.Block}"
                                Content="{loc:Text Subjects_DetailPage_Templates_Add}"
                                Icon="{ui:SymbolIcon Add24}"
+                               AutomationProperties.AutomationId="Subject.Buckets.Add"
                                Command="{Binding ViewModel.AddTemplateCommand}" />
 
                     <ui:TextBlock Text="{Binding ViewModel.WeightTotalText}"
@@ -160,10 +168,13 @@
                         <ui:TextBlock FontTypography="BodyStrong"
                                       Text="{loc:Text Subjects_DetailPage_Templates_Archived_Header}"
                                       Margin="{StaticResource Ng.Margin.Related}" />
-                        <ItemsControl ItemsSource="{Binding ViewModel.ArchivedTemplates}">
+                        <ItemsControl AutomationProperties.AutomationId="Subject.Buckets.ArchivedList"
+                                  AutomationProperties.Name="{loc:Text Subjects_DetailPage_Templates_Archived_Header}"
+                                  ItemsSource="{Binding ViewModel.ArchivedTemplates}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Grid Margin="{StaticResource Ng.Margin.Related}">
+                                    <Grid Margin="{StaticResource Ng.Margin.Related}"
+                                      AutomationProperties.Name="{Binding Name}">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="*" />
                                             <ColumnDefinition Width="Auto" />

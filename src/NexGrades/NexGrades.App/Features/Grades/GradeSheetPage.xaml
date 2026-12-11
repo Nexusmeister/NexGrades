@@ -24,6 +24,16 @@
         <Style x:Key="GradeSheetCellBase" TargetType="DataGridCell">
             <Setter Property="Padding" Value="{StaticResource Ng.Padding.Cell}"/>
             <Setter Property="MinHeight" Value="{StaticResource Ng.Size.RowHeight}"/>
+            <Setter Property="AutomationProperties.Name" Value="{Binding AutomationName}"/>
+        </Style>
+
+        <!-- Names each row after its student and each column header after its assessment; otherwise a screen reader reads
+             the record's type name. -->
+        <Style x:Key="GradeSheetRowStyle" TargetType="DataGridRow" BasedOn="{StaticResource Ng.DataGridRow}">
+            <Setter Property="AutomationProperties.Name" Value="{Binding AutomationName}"/>
+        </Style>
+        <Style x:Key="GradeSheetColumnHeaderStyle" TargetType="DataGridColumnHeader" BasedOn="{StaticResource DefaultUiDataGridColumnHeaderStyle}">
+            <Setter Property="AutomationProperties.Name" Value="{Binding RelativeSource={RelativeSource Self}, Path=Content.AutomationName}"/>
         </Style>
 
         <!-- The displayed text of every cell. DataGridTextColumn applies its own text margin otherwise, which is what made
@@ -265,12 +275,14 @@
                        Icon="{ui:SymbolIcon ArrowLeft24}"
                        ToolTip="{loc:Text Grades_GradeSheet_Back_Tooltip}"
                        AutomationProperties.Name="{loc:Text Grades_GradeSheet_Back_A11y}"
+                       AutomationProperties.AutomationId="GradeSheet.Back"
                        Command="{Binding ViewModel.BackCommand}"/>
             <ui:ToggleSwitch Margin="{StaticResource Ng.Margin.ActionItem}"
                              VerticalAlignment="Center"
                              Content="{loc:Text Grades_GradeSheet_ShowVoided}"
                              ToolTip="{loc:Text Grades_GradeSheet_ShowVoided_Tooltip}"
                              AutomationProperties.Name="{loc:Text Grades_GradeSheet_ShowVoided}"
+                             AutomationProperties.AutomationId="GradeSheet.ShowVoided"
                              IsChecked="{Binding ViewModel.ShowVoidedGrades}"
                              Visibility="{Binding ViewModel.HasSheet, Converter={StaticResource BooleanToVisibilityConverter}}"/>
             <ui:ProgressRing IsIndeterminate="True"
@@ -325,6 +337,9 @@
                          HorizontalScrollBarVisibility="Auto"
                          VerticalScrollBarVisibility="Auto"
                          AutomationProperties.Name="{loc:Text Grades_GradeSheet_Grid_A11y}"
+                         RowStyle="{StaticResource GradeSheetRowStyle}"
+                         ColumnHeaderStyle="{StaticResource GradeSheetColumnHeaderStyle}"
+                         AutomationProperties.AutomationId="GradeSheet.Grid"
                          ItemsSource="{Binding ViewModel.Rows}"
                          grades:DataGridColumnsBehavior.Columns="{Binding ViewModel.Columns}"
                          grades:DataGridColumnsBehavior.SelectedCell="{Binding ViewModel.SelectedCell, Mode=OneWayToSource}"/>
@@ -342,6 +357,7 @@
                   Margin="0,16,0,0"
                   IsExpanded="True"
                   Header="{loc:Text Grades_GradeSheet_Details_Header}"
+                  AutomationProperties.AutomationId="GradeSheet.Details"
                   AutomationProperties.Name="{loc:Text Grades_GradeSheet_Details_Header}"
                   Visibility="{Binding ViewModel.HasSheet, Converter={StaticResource BooleanToVisibilityConverter}}">
             <ScrollViewer MaxHeight="220"
@@ -362,6 +378,7 @@
                                                             Margin="{StaticResource Ng.Margin.Related}"
                                                             Style="{StaticResource Ng.FormField}">
                                         <DatePicker AutomationProperties.Name="{loc:Text Grades_Detail_Date_A11y}"
+                                                    AutomationProperties.AutomationId="GradeSheet.Detail.Date"
                                                     SelectedDate="{Binding ViewModel.DetailDate}"/>
                                     </HeaderedContentControl>
                                     <HeaderedContentControl Header="{loc:Text Grades_Detail_Label_Header}"
@@ -370,6 +387,7 @@
                                         <ui:TextBox MaxLength="{x:Static domainGrades:GradeService.MaxLabelLength}"
                                                     AutomationProperties.Name="{loc:Text Grades_Detail_Label_A11y}"
                                                     PlaceholderText="{loc:Text Grades_Detail_Label_Placeholder}"
+                                                    AutomationProperties.AutomationId="GradeSheet.Detail.Label"
                                                     Text="{Binding ViewModel.DetailLabel, UpdateSourceTrigger=PropertyChanged}"/>
                                     </HeaderedContentControl>
                                     <HeaderedContentControl Header="{loc:Text Grades_Detail_Comment_Header}"
@@ -378,6 +396,7 @@
                                         <ui:TextBox Style="{StaticResource Ng.TextBox.Multiline}"
                                                     MaxLength="{x:Static domainGrades:GradeService.MaxCommentLength}"
                                                     AutomationProperties.Name="{loc:Text Grades_Detail_Comment_A11y}"
+                                                    AutomationProperties.AutomationId="GradeSheet.Detail.Comment"
                                                     Text="{Binding ViewModel.DetailComment, UpdateSourceTrigger=PropertyChanged}"/>
                                     </HeaderedContentControl>
                                 </StackPanel>
@@ -387,17 +406,20 @@
                                            Content="{loc:Text Grades_Detail_Save}"
                                            Appearance="Primary"
                                            Icon="{ui:SymbolIcon Save24}"
+                                           AutomationProperties.AutomationId="GradeSheet.Detail.Save"
                                            Command="{Binding ViewModel.SaveDetailCommand}"/>
                                 <ui:Button Margin="{StaticResource Ng.Margin.ActionItem}"
                                            Content="{loc:Text Grades_Detail_Discard}"
                                            Icon="{ui:SymbolIcon Dismiss24}"
                                            ToolTip="{loc:Text Grades_Detail_Discard_Tooltip}"
+                                           AutomationProperties.AutomationId="GradeSheet.Detail.Discard"
                                            Command="{Binding ViewModel.DiscardDetailCommand}"/>
                             </WrapPanel>
                             <ui:Button Content="{loc:Text Grades_Detail_Void}"
                                        Icon="{ui:SymbolIcon DismissCircle24}"
                                        ToolTip="{loc:Text Grades_Detail_Void_Tooltip}"
                                        AutomationProperties.Name="{loc:Text Grades_Detail_Void}"
+                                       AutomationProperties.AutomationId="GradeSheet.Detail.Void"
                                        Command="{Binding ViewModel.VoidGradeCommand}"/>
                         </StackPanel>
                     </ui:Card>
@@ -425,6 +447,7 @@
                                 <ui:Button Content="{loc:Text Grades_Voided_Restore}"
                                            Appearance="Primary"
                                            Icon="{ui:SymbolIcon ArrowUndo24}"
+                                           AutomationProperties.AutomationId="GradeSheet.Voided.Restore"
                                            Command="{Binding ViewModel.RestoreGradeCommand}"/>
                             </StackPanel>
                         </HeaderedContentControl>
@@ -442,12 +465,14 @@
                                                         Style="{StaticResource Ng.FormField}">
                                     <ui:TextBox MaxLength="{x:Static domainGrades:AssessmentService.MaxTitleLength}"
                                                 AutomationProperties.Name="{loc:Text Grades_EditAssessment_Title_A11y}"
+                                                AutomationProperties.AutomationId="GradeSheet.EditAssessment.Title"
                                                 Text="{Binding ViewModel.EditAssessmentTitle, UpdateSourceTrigger=PropertyChanged}"/>
                                 </HeaderedContentControl>
                                 <HeaderedContentControl Header="{loc:Text Grades_Date_Header}"
                                                         Margin="{StaticResource Ng.Margin.Related}"
                                                         Style="{StaticResource Ng.FormField}">
                                     <DatePicker AutomationProperties.Name="{loc:Text Grades_EditAssessment_Date_A11y}"
+                                                AutomationProperties.AutomationId="GradeSheet.EditAssessment.Date"
                                                 SelectedDate="{Binding ViewModel.EditAssessmentDate}"/>
                                 </HeaderedContentControl>
                                 <ui:TextBlock Margin="{StaticResource Ng.Margin.Related}"
@@ -460,10 +485,12 @@
                                                Content="{loc:Text Grades_EditAssessment_Save}"
                                                Appearance="Primary"
                                                Icon="{ui:SymbolIcon Save24}"
+                                               AutomationProperties.AutomationId="GradeSheet.EditAssessment.Save"
                                                Command="{Binding ViewModel.SaveAssessmentEditCommand}"/>
                                     <ui:Button Margin="{StaticResource Ng.Margin.ActionItem}"
                                                Content="{loc:Text Common_Cancel}"
                                                Icon="{ui:SymbolIcon Dismiss24}"
+                                               AutomationProperties.AutomationId="GradeSheet.EditAssessment.Cancel"
                                                Command="{Binding ViewModel.CancelEditAssessmentCommand}"/>
                                 </WrapPanel>
                             </StackPanel>
@@ -484,6 +511,8 @@
                                                   AutomationProperties.Name="{loc:Text Grades_AddAssessment_Category_A11y}"
                                                   ItemsSource="{Binding ViewModel.Buckets}"
                                                   DisplayMemberPath="Name"
+                                                  ItemContainerStyle="{StaticResource Ng.ComboBoxItem.Name}"
+                                                  AutomationProperties.AutomationId="GradeSheet.AddAssessment.Category"
                                                   SelectedItem="{Binding ViewModel.NewAssessmentBucket}"/>
                                     </HeaderedContentControl>
                                     <HeaderedContentControl Header="{loc:Text Grades_Title_Header}"
@@ -492,12 +521,14 @@
                                         <ui:TextBox MaxLength="{x:Static domainGrades:AssessmentService.MaxTitleLength}"
                                                     AutomationProperties.Name="{loc:Text Grades_AddAssessment_Title_A11y}"
                                                     PlaceholderText="{loc:Text Grades_AddAssessment_Title_Placeholder}"
+                                                    AutomationProperties.AutomationId="GradeSheet.AddAssessment.Title"
                                                     Text="{Binding ViewModel.NewAssessmentTitle, UpdateSourceTrigger=PropertyChanged}"/>
                                     </HeaderedContentControl>
                                     <HeaderedContentControl Header="{loc:Text Grades_Date_Header}"
                                                             Margin="{StaticResource Ng.Margin.Related}"
                                                             Style="{StaticResource Ng.FormField}">
                                         <DatePicker AutomationProperties.Name="{loc:Text Grades_AddAssessment_Date_A11y}"
+                                                    AutomationProperties.AutomationId="GradeSheet.AddAssessment.Date"
                                                     SelectedDate="{Binding ViewModel.NewAssessmentDate}"/>
                                     </HeaderedContentControl>
                                     <ui:TextBlock Margin="{StaticResource Ng.Margin.Related}"
@@ -508,6 +539,7 @@
                                     <ui:Button Content="{loc:Text Grades_AddAssessment_Header}"
                                                Appearance="Primary"
                                                Icon="{ui:SymbolIcon Add24}"
+                                               AutomationProperties.AutomationId="GradeSheet.AddAssessment.Add"
                                                Command="{Binding ViewModel.AddAssessmentCommand}"/>
                                 </StackPanel>
                             </HeaderedContentControl>
@@ -519,11 +551,14 @@
                         <HeaderedContentControl Header="{loc:Text Grades_Assessments_Header}"
                                                 Margin="0"
                                                 Style="{StaticResource Ng.Section}">
-                            <ItemsControl ItemsSource="{Binding ViewModel.Columns}"
+                            <ItemsControl AutomationProperties.AutomationId="GradeSheet.Assessments"
+                                          AutomationProperties.Name="{loc:Text Grades_Assessments_Header}"
+                                          ItemsSource="{Binding ViewModel.Columns}"
                                           KeyboardNavigation.TabNavigation="Continue">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate DataType="{x:Type grades:GradeSheetColumn}">
-                                        <Grid Margin="{StaticResource Ng.Margin.Tight}" Style="{StaticResource AssessmentColumnsOnlyStyle}">
+                                        <Grid Margin="{StaticResource Ng.Margin.Tight}" Style="{StaticResource AssessmentColumnsOnlyStyle}"
+                                              AutomationProperties.Name="{Binding AutomationName}">
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="*"/>
                                                 <ColumnDefinition Width="Auto"/>

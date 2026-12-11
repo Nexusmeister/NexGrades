@@ -108,4 +108,5 @@
   <data name="Grades_FinalCell_Override_Description_Format" xml:space="preserve"><value>Diese Zeugnisnote ist manuell festgelegt (Vorschlag {0}).</value><comment>{0} is the proposed final grade.</comment></data>
   <data name="Grades_FinalCell_OverrideNoProposal_Description" xml:space="preserve"><value>Diese Zeugnisnote ist manuell festgelegt. Es gibt noch keinen Vorschlag.</value></data>
   <data name="Grades_FinalCell_NoOverride_Description" xml:space="preserve"><value>Keine Überschreibung. Der Vorschlag wird verwendet.</value></data>
+  <data name="Grades_Column_Assessment_A11y_Format" xml:space="preserve"><value>{0}, vom {1}</value><comment>{0} is the assessment title, {1} is its date.</comment></data>
 </root>

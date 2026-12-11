@@ -29,6 +29,9 @@ public sealed class StudentBucketRow
     /// <summary>The bucket name.</summary>
     public string Name { get; }
 
+    /// <summary>Screen reader name of the bucket's group: the bucket name.</summary>
+    public string AutomationName => Name;
+
     /// <summary>Whether the student is exempt from the subject; exempt students cannot get new grades.</summary>
     public bool IsExempt { get; }
 
