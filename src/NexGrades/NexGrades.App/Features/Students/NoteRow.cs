@@ -1,3 +1,5 @@
+using NexGrades.App.Localization;
+
 namespace NexGrades.App.Features.Students;
 
 /// <summary>
@@ -18,4 +20,20 @@ public sealed record NoteRow(
     string CreatedOnDisplay,
     string? EditedOnDisplay,
     bool IsArchived,
-    string? ArchivedOnDisplay);
+    string? ArchivedOnDisplay)
+{
+    private const int AutomationNameTextLength = 60;
+
+    /// <summary>
+    /// Screen reader name of the row: the creation time and the start of the text. The text is pupil data, so this is
+    /// for the UI only and must never be logged.
+    /// </summary>
+    public string AutomationName
+    {
+        get
+        {
+            var excerpt = Text.Length > AutomationNameTextLength ? Text[..AutomationNameTextLength].TrimEnd() + "…" : Text;
+            return TextResources.Format("Students_StudentPage_Note_A11y_Format", CreatedOnDisplay, excerpt);
+        }
+    }
+}

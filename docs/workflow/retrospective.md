@@ -37,6 +37,20 @@ of paying for the same mistake again.
 
 ## Entries
 
+### 2026-12-11: PR #327 (issue #311) Accessibility: UI Automation names and ids
+
+- **Cost and friction:** no CI fix rounds. One review round (reviewer, sonnet) with no blockers or majors; the
+  reviewer found minors only. The stale-UIA-tree bug turned out to be our own view model replacing the subjects
+  collection after a joined-date save. Sleep-based waiting rounds in the orchestrator returned instantly, so the
+  waiting needs real date-checked loops. About 6 role-agent runs: architect, csharp-coder, ui-designer, tester,
+  docs-writer (sonnet and haiku) and reviewer (sonnet).
+- **Lessons:**
+  - Probe real UI Automation peers in a throwaway test before building a custom peer: the designer found the
+    cell-name fallback unnecessary.
+  - A view-model reload after a small edit should not rebuild unrelated collections.
+  - WPF-UI `NavigationViewItem` has `SelectionItem` but no `Invoke`, tracked in #328.
+- **Repeat check:** none.
+
 ### 2026-12-11: PR #326 (issue #314) Class edit: name and Save stay enabled for a rolled-forward class and fail with a generic message
 
 - **Cost and friction:** no CI fix rounds. One review round (reviewer, sonnet) with no blockers or majors and three

@@ -47,11 +47,13 @@
                        IsDefault="True"
                        Content="{loc:Text Common_Save}"
                        Icon="{ui:SymbolIcon Save24}"
+                       AutomationProperties.AutomationId="Class.Buckets.Save"
                        Command="{Binding ViewModel.SaveCommand}" />
             <ui:Button Margin="{StaticResource Ng.Margin.ActionItem}"
                        IsCancel="True"
                        Content="{loc:Text Common_Cancel}"
                        Icon="{ui:SymbolIcon Dismiss24}"
+                       AutomationProperties.AutomationId="Class.Buckets.Cancel"
                        Command="{Binding ViewModel.CancelCommand}" />
             <ui:ProgressRing IsIndeterminate="True"
                              Margin="{StaticResource Ng.Margin.ActionItem}"
@@ -87,11 +89,14 @@
                     <Border Grid.Column="2" Width="144" />
                 </Grid>
 
-                <ItemsControl ItemsSource="{Binding ViewModel.Buckets}"
+                <ItemsControl AutomationProperties.AutomationId="Class.Buckets.List"
+                              AutomationProperties.Name="{loc:Text Subjects_DetailPage_Templates_Header}"
+                              ItemsSource="{Binding ViewModel.Buckets}"
                               KeyboardNavigation.TabNavigation="Continue">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <Grid Margin="{StaticResource Ng.Margin.Related}">
+                            <Grid Margin="{StaticResource Ng.Margin.Related}"
+                                  AutomationProperties.Name="{Binding Name}">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
@@ -149,6 +154,7 @@
                 <ui:Button Margin="{StaticResource Ng.Margin.Block}"
                            Content="{loc:Text Subjects_DetailPage_Templates_Add}"
                            Icon="{ui:SymbolIcon Add24}"
+                           AutomationProperties.AutomationId="Class.Buckets.Add"
                            Command="{Binding ViewModel.AddBucketCommand}" />
 
                 <ui:TextBlock Text="{Binding ViewModel.WeightTotalText}"
@@ -166,10 +172,13 @@
                     <ui:TextBlock FontTypography="BodyStrong"
                                   Text="{loc:Text Subjects_DetailPage_Templates_Archived_Header}"
                                   Margin="{StaticResource Ng.Margin.Related}" />
-                    <ItemsControl ItemsSource="{Binding ViewModel.ArchivedBuckets}">
+                    <ItemsControl AutomationProperties.AutomationId="Class.Buckets.ArchivedList"
+                              AutomationProperties.Name="{loc:Text Subjects_DetailPage_Templates_Archived_Header}"
+                              ItemsSource="{Binding ViewModel.ArchivedBuckets}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Grid Margin="{StaticResource Ng.Margin.Related}">
+                                <Grid Margin="{StaticResource Ng.Margin.Related}"
+                                  AutomationProperties.Name="{Binding Name}">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="Auto" />

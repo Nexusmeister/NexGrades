@@ -68,6 +68,7 @@
                         <StackPanel>
                             <ui:TextBox ClearButtonEnabled="True"
                                         AutomationProperties.Name="{loc:Text Onboarding_Class_Name}"
+                                        AutomationProperties.AutomationId="Onboarding.Class.Name"
                                         Text="{Binding ViewModel.ClassName, UpdateSourceTrigger=PropertyChanged}" />
                             <ui:TextBlock Margin="{StaticResource Ng.Margin.Tight}"
                                           FontTypography="Caption"
@@ -95,6 +96,7 @@
                             <ui:TextBox ClearButtonEnabled="True"
                                         IsEnabled="{Binding ViewModel.CanEditSubject}"
                                         AutomationProperties.Name="{loc:Text Onboarding_Subject_Name}"
+                                        AutomationProperties.AutomationId="Onboarding.Subject.Name"
                                         Text="{Binding ViewModel.SubjectName, UpdateSourceTrigger=PropertyChanged}" />
                             <ui:TextBlock Margin="{StaticResource Ng.Margin.Tight}"
                                           FontTypography="Caption"
@@ -111,6 +113,7 @@
                             <ui:TextBox ClearButtonEnabled="True"
                                         IsEnabled="{Binding ViewModel.CanEditSubject}"
                                         AutomationProperties.Name="{loc:Text Onboarding_Subject_ShortCode}"
+                                        AutomationProperties.AutomationId="Onboarding.Subject.ShortCode"
                                         Text="{Binding ViewModel.SubjectShortCode, UpdateSourceTrigger=PropertyChanged}" />
                             <ui:TextBlock Margin="{StaticResource Ng.Margin.Tight}"
                                           FontTypography="Caption"
@@ -141,6 +144,7 @@
                         <StackPanel>
                             <ui:TextBox ClearButtonEnabled="True"
                                         AutomationProperties.Name="{loc:Text Onboarding_Student_FirstName}"
+                                        AutomationProperties.AutomationId="Onboarding.Student.FirstName"
                                         Text="{Binding ViewModel.StudentFirstName, UpdateSourceTrigger=PropertyChanged}" />
                             <ui:TextBlock Margin="{StaticResource Ng.Margin.Tight}"
                                           FontTypography="Caption"
@@ -156,6 +160,7 @@
                         <StackPanel>
                             <ui:TextBox ClearButtonEnabled="True"
                                         AutomationProperties.Name="{loc:Text Onboarding_Student_LastName}"
+                                        AutomationProperties.AutomationId="Onboarding.Student.LastName"
                                         Text="{Binding ViewModel.StudentLastName, UpdateSourceTrigger=PropertyChanged}" />
                             <ui:TextBlock Margin="{StaticResource Ng.Margin.Tight}"
                                           FontTypography="Caption"
@@ -202,6 +207,7 @@
                        IsDefault="True"
                        Content="{loc:Text Onboarding_Welcome_Start}"
                        AutomationProperties.Name="{loc:Text Onboarding_Welcome_Start}"
+                       AutomationProperties.AutomationId="Onboarding.Start"
                        Command="{Binding ViewModel.StartCommand}"
                        Visibility="{Binding ViewModel.IsWelcomeStep, Converter={StaticResource BooleanToVisibilityConverter}}" />
             <ui:Button Margin="{StaticResource Ng.Margin.ActionItem}"
@@ -209,6 +215,7 @@
                        IsDefault="True"
                        Content="{loc:Text Onboarding_Actions_Next}"
                        AutomationProperties.Name="{loc:Text Onboarding_Actions_Next}"
+                       AutomationProperties.AutomationId="Onboarding.Next"
                        Command="{Binding ViewModel.ContinueCommand}"
                        Visibility="{Binding ViewModel.IsSchoolYearStep, Converter={StaticResource BooleanToVisibilityConverter}}" />
             <ui:Button Margin="{StaticResource Ng.Margin.ActionItem}"
@@ -216,6 +223,7 @@
                        IsDefault="True"
                        Content="{loc:Text Onboarding_Class_Create}"
                        AutomationProperties.Name="{loc:Text Onboarding_Class_Create}"
+                       AutomationProperties.AutomationId="Onboarding.Class.Create"
                        Command="{Binding ViewModel.CreateClassCommand}"
                        Visibility="{Binding ViewModel.IsClassStep, Converter={StaticResource BooleanToVisibilityConverter}}" />
             <ui:Button Margin="{StaticResource Ng.Margin.ActionItem}"
@@ -223,6 +231,7 @@
                        IsDefault="True"
                        Content="{loc:Text Onboarding_Subject_Create}"
                        AutomationProperties.Name="{loc:Text Onboarding_Subject_Create}"
+                       AutomationProperties.AutomationId="Onboarding.Subject.Create"
                        Command="{Binding ViewModel.CreateSubjectCommand}"
                        Visibility="{Binding ViewModel.IsSubjectStep, Converter={StaticResource BooleanToVisibilityConverter}}" />
             <ui:Button Margin="{StaticResource Ng.Margin.ActionItem}"
@@ -230,6 +239,7 @@
                        IsDefault="True"
                        Content="{loc:Text Onboarding_Student_Create}"
                        AutomationProperties.Name="{loc:Text Onboarding_Student_Create}"
+                       AutomationProperties.AutomationId="Onboarding.Student.Create"
                        Command="{Binding ViewModel.CreateStudentCommand}"
                        Visibility="{Binding ViewModel.IsStudentStep, Converter={StaticResource BooleanToVisibilityConverter}}" />
             <ui:Button Margin="{StaticResource Ng.Margin.ActionItem}"
@@ -237,22 +247,26 @@
                        IsDefault="True"
                        Content="{loc:Text Onboarding_Done_Finish}"
                        AutomationProperties.Name="{loc:Text Onboarding_Done_Finish}"
+                       AutomationProperties.AutomationId="Onboarding.Finish"
                        Command="{Binding ViewModel.FinishCommand}"
                        Visibility="{Binding ViewModel.IsDoneStep, Converter={StaticResource BooleanToVisibilityConverter}}" />
             <ui:Button Margin="{StaticResource Ng.Margin.ActionItem}"
                        Content="{loc:Text Onboarding_Done_OpenClass}"
                        AutomationProperties.Name="{loc:Text Onboarding_Done_OpenClass}"
+                       AutomationProperties.AutomationId="Onboarding.OpenClass"
                        Command="{Binding ViewModel.OpenClassCommand}"
                        Visibility="{Binding ViewModel.IsDoneStep, Converter={StaticResource BooleanToVisibilityConverter}}" />
             <ui:Button Margin="{StaticResource Ng.Margin.ActionItem}"
                        Content="{loc:Text Onboarding_Done_OpenGradeSheet}"
                        AutomationProperties.Name="{loc:Text Onboarding_Done_OpenGradeSheet}"
+                       AutomationProperties.AutomationId="Onboarding.OpenGradeSheet"
                        Command="{Binding ViewModel.OpenGradeSheetCommand}"
                        Visibility="{Binding ViewModel.IsDoneStep, Converter={StaticResource BooleanToVisibilityConverter}}" />
             <ui:Button Margin="{StaticResource Ng.Margin.ActionItem}"
                        Content="{loc:Text Onboarding_Actions_Skip}"
                        AutomationProperties.Name="{loc:Text Onboarding_Actions_Skip}"
                        ToolTip="{loc:Text Onboarding_Actions_Skip_Tooltip}"
+                       AutomationProperties.AutomationId="Onboarding.Skip"
                        Command="{Binding ViewModel.SkipStepCommand}"
                        Visibility="{Binding ViewModel.CanSkip, Converter={StaticResource BooleanToVisibilityConverter}}" />
             <ui:Button Margin="{StaticResource Ng.Margin.ActionItem}"
@@ -260,6 +274,7 @@
                        Content="{loc:Text Onboarding_Actions_Close}"
                        AutomationProperties.Name="{loc:Text Onboarding_Actions_Close}"
                        ToolTip="{loc:Text Onboarding_Actions_Close_Tooltip}"
+                       AutomationProperties.AutomationId="Onboarding.Close"
                        Command="{Binding ViewModel.CloseCommand}"
                        Visibility="{Binding ViewModel.IsDoneStep, Converter={StaticResource InverseBooleanToVisibilityConverter}}" />
             <ui:ProgressRing Width="20"

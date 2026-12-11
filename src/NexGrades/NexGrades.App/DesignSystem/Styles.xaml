@@ -231,4 +231,18 @@
     <Style x:Key="Ng.Icon.Critical" TargetType="ui:SymbolIcon">
         <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
     </Style>
+
+    <!-- Combo box item containers: without a name, a screen reader reads the record's type name and its properties. Each
+         style names the item after the property its row type shows, so no row type needs a ToString override. -->
+    <Style x:Key="Ng.ComboBoxItem.Label" TargetType="ComboBoxItem" BasedOn="{StaticResource DefaultComboBoxItemStyle}">
+        <Setter Property="AutomationProperties.Name" Value="{Binding Label}" />
+    </Style>
+
+    <Style x:Key="Ng.ComboBoxItem.Name" TargetType="ComboBoxItem" BasedOn="{StaticResource DefaultComboBoxItemStyle}">
+        <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
+    </Style>
+
+    <Style x:Key="Ng.ComboBoxItem.DisplayText" TargetType="ComboBoxItem" BasedOn="{StaticResource DefaultComboBoxItemStyle}">
+        <Setter Property="AutomationProperties.Name" Value="{Binding DisplayText}" />
+    </Style>
 </ResourceDictionary>

@@ -31,6 +31,7 @@
         <CheckBox Margin="0,16,0,0"
                   Content="{loc:Text Settings_ResetDatabase_Dialog_Acknowledge}"
                   AutomationProperties.Name="{loc:Text Settings_ResetDatabase_Dialog_Acknowledge}"
+                  AutomationProperties.AutomationId="Dialog.ResetDatabase.Confirm"
                   IsChecked="{Binding IsConfirmed, Mode=TwoWay}" />
     </StackPanel>
 </ui:ContentDialog>

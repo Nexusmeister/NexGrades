@@ -23,6 +23,14 @@
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary Source="/NexGrades.App;component/DesignSystem/DesignSystem.xaml" />
             </ResourceDictionary.MergedDictionaries>
+
+            <!-- Names each row and cell after the student; otherwise a screen reader reads the record's type name. -->
+            <Style x:Key="StudentRowStyle" TargetType="DataGridRow" BasedOn="{StaticResource Ng.DataGridRow}">
+                <Setter Property="AutomationProperties.Name" Value="{Binding AutomationName}" />
+            </Style>
+            <Style x:Key="StudentCellStyle" TargetType="DataGridCell" BasedOn="{StaticResource DefaultUiDataGridCellStyle}">
+                <Setter Property="AutomationProperties.Name" Value="{Binding AutomationName}" />
+            </Style>
         </ResourceDictionary>
     </Page.Resources>
 
@@ -40,10 +48,12 @@
 
         <WrapPanel Grid.Row="1" Style="{StaticResource Ng.ActionBar}">
             <ui:Button Margin="{StaticResource Ng.Margin.ActionItem}" Appearance="Primary"
+                       AutomationProperties.AutomationId="Students.Add"
                        Content="{loc:Text Students_Overview_Add}"
                        Icon="{ui:SymbolIcon Add24}"
                        Command="{Binding ViewModel.AddStudentCommand}" />
             <ui:Button Margin="{StaticResource Ng.Margin.ActionItem}"
+                       AutomationProperties.AutomationId="Students.Edit"
                        Content="{loc:Text Students_Overview_Edit}"
                        Icon="{ui:SymbolIcon Edit24}"
                        Command="{Binding ViewModel.EditStudentCommand}" />
@@ -56,6 +66,10 @@
 
         <ui:DataGrid Grid.Row="3"
                      Style="{StaticResource Ng.DataGrid}"
+                     RowStyle="{StaticResource StudentRowStyle}"
+                     CellStyle="{StaticResource StudentCellStyle}"
+                     AutomationProperties.AutomationId="Students.Grid"
+                     AutomationProperties.Name="{loc:Text Students_Overview_Title}"
                      ItemsSource="{Binding ViewModel.Students}"
                      SelectedItem="{Binding ViewModel.SelectedStudent, Mode=TwoWay}"
                      MouseDoubleClick="OnStudentsGridMouseDoubleClick">

@@ -24,6 +24,14 @@
                 <ResourceDictionary Source="/NexGrades.App;component/DesignSystem/DesignSystem.xaml" />
             </ResourceDictionary.MergedDictionaries>
 
+            <!-- Names each row and cell after the class; otherwise a screen reader reads the record's type name. -->
+            <Style x:Key="ClassRowStyle" TargetType="DataGridRow" BasedOn="{StaticResource Ng.DataGridRow}">
+                <Setter Property="AutomationProperties.Name" Value="{Binding AutomationName}" />
+            </Style>
+            <Style x:Key="ClassCellStyle" TargetType="DataGridCell" BasedOn="{StaticResource DefaultUiDataGridCellStyle}">
+                <Setter Property="AutomationProperties.Name" Value="{Binding AutomationName}" />
+            </Style>
+
             <!-- Year label followed by its localized status, e.g. "2026/27 (Active)". -->
             <DataTemplate x:Key="SchoolYearChoiceTemplate">
                 <StackPanel Orientation="Horizontal">
@@ -65,10 +73,12 @@
 
         <WrapPanel Grid.Row="1" Style="{StaticResource Ng.ActionBar}">
             <ui:Button Margin="{StaticResource Ng.Margin.ActionItem}" Appearance="Primary"
+                       AutomationProperties.AutomationId="Classes.Add"
                        Content="{loc:Text Classes_Overview_Add}"
                        Icon="{ui:SymbolIcon Add24}"
                        Command="{Binding ViewModel.AddClassCommand}" />
             <ui:Button Margin="{StaticResource Ng.Margin.ActionItem}"
+                       AutomationProperties.AutomationId="Classes.Edit"
                        Content="{loc:Text Classes_Overview_Edit}"
                        Icon="{ui:SymbolIcon Edit24}"
                        Command="{Binding ViewModel.EditClassCommand}" />
@@ -76,12 +86,15 @@
                                     Margin="{StaticResource Ng.Margin.ActionItem}"
                                     Style="{StaticResource Ng.FormField}">
                 <ComboBox MinWidth="200"
+                          AutomationProperties.AutomationId="Classes.SchoolYear"
                           AutomationProperties.Name="{loc:Text Classes_Overview_SchoolYear}"
                           ItemsSource="{Binding ViewModel.Years}"
                           SelectedItem="{Binding ViewModel.SelectedYear, Mode=TwoWay}"
+                          ItemContainerStyle="{StaticResource Ng.ComboBoxItem.Label}"
                           ItemTemplate="{StaticResource SchoolYearChoiceTemplate}" />
             </HeaderedContentControl>
             <ui:ToggleSwitch Margin="{StaticResource Ng.Margin.ActionItem}"
+                             AutomationProperties.AutomationId="Classes.ShowInactive"
                              VerticalAlignment="Center"
                              Content="{loc:Text Classes_Overview_ShowInactive}"
                              IsChecked="{Binding ViewModel.ShowInactiveClasses, Mode=TwoWay}" />
@@ -94,6 +107,10 @@
 
         <ui:DataGrid Grid.Row="3"
                      Style="{StaticResource Ng.DataGrid}"
+                     RowStyle="{StaticResource ClassRowStyle}"
+                     CellStyle="{StaticResource ClassCellStyle}"
+                     AutomationProperties.AutomationId="Classes.Grid"
+                     AutomationProperties.Name="{loc:Text Classes_Overview_Title}"
                      ItemsSource="{Binding ViewModel.Classes}"
                      SelectedItem="{Binding ViewModel.SelectedClass}">
             <ui:DataGrid.Columns>

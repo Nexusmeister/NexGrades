@@ -1,3 +1,5 @@
+using NexGrades.App.Localization;
+
 namespace NexGrades.App.Features.Classes;
 
 /// <summary>A student on a class roster; <paramref name="Period"/> is pre-formatted for the current UI culture.</summary>
@@ -10,4 +12,11 @@ namespace NexGrades.App.Features.Classes;
 /// for a student who is still enrolled.
 /// </param>
 public sealed record ClassStudentRow(
-    int StudentId, string FullName, string Period, DateTime JoinedOn, DateTime LatestJoinedOn);
+    int StudentId, string FullName, string Period, DateTime JoinedOn, DateTime LatestJoinedOn)
+{
+    /// <summary>Screen reader name of the row: the student's name and the enrollment period.</summary>
+    public string AutomationName => TextResources.Format("Classes_ClassPage_Student_A11y_Format", FullName, Period);
+
+    /// <summary>Screen reader name of the row's edit-joined-date button, which names the student.</summary>
+    public string EditJoinedOnAutomationName => TextResources.Format("Classes_ClassPage_JoinedOn_Edit_Row_A11y_Format", FullName);
+}

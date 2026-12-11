@@ -28,6 +28,9 @@ public sealed class StudentSubjectRow
     /// <summary>The subject name.</summary>
     public string SubjectName { get; }
 
+    /// <summary>Screen reader name of the subject's group: the subject name.</summary>
+    public string AutomationName => SubjectName;
+
     /// <summary>Whether the student is exempt from the subject: no averages, and no grades can be added.</summary>
     public bool IsExempt { get; }
 

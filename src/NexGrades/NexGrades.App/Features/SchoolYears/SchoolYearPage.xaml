@@ -22,7 +22,8 @@
 
         <!-- One row of the readiness lists: the finding and, when it links somewhere, an Open button. -->
         <DataTemplate x:Key="ReadinessItemTemplate" DataType="{x:Type schoolYears:ReadinessItemRow}">
-            <Grid Margin="0,4">
+            <Grid Margin="0,4"
+                  AutomationProperties.Name="{Binding Text}">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/>
@@ -57,6 +58,7 @@
         <!-- One class of the classes step. -->
         <DataTemplate x:Key="ClassRowTemplate" DataType="{x:Type schoolYears:ClassChoiceRow}">
             <Border Margin="{StaticResource Ng.Margin.Related}"
+                    AutomationProperties.Name="{Binding Name}"
                     Style="{StaticResource Ng.Surface.Item}">
                 <StackPanel>
                     <Grid>
@@ -148,7 +150,8 @@
         <DataTemplate x:Key="ClosedYearRowTemplate" DataType="{x:Type yearLock:YearLockViewModel}">
             <!-- A wrapping row: in a narrow window the close date, state and button move to the next line
                  instead of being cut off, so nothing clips and nothing overlaps at any width. -->
-            <WrapPanel Margin="0,4">
+            <WrapPanel Margin="0,4"
+                       AutomationProperties.Name="{Binding Label}">
                 <ui:TextBlock MinWidth="80"
                               VerticalAlignment="Center"
                               Margin="{StaticResource Ng.Margin.InlineGap}"
@@ -309,6 +312,7 @@
                                    Icon="{ui:SymbolIcon Edit24}"
                                    ToolTip="{loc:Text SchoolYears_Overview_EditNextYear_Tooltip}"
                                    AutomationProperties.Name="{loc:Text SchoolYears_Overview_EditNextYear_Tooltip}"
+                                   AutomationProperties.AutomationId="SchoolYear.EditNextYear"
                                    Command="{Binding ViewModel.EditNextYearCommand}"/>
                     </StackPanel>
                 </ui:Card>
@@ -324,7 +328,8 @@
                         <ContentControl Content="{loc:Text SchoolYears_Closed_LoadFailed}"
                                         Style="{StaticResource Ng.EmptyState}"
                                         Visibility="{Binding ViewModel.ClosedYears.LoadFailed, Converter={StaticResource BooleanToVisibilityConverter}}"/>
-                        <ItemsControl AutomationProperties.Name="{loc:Text SchoolYears_Closed_Header}"
+                        <ItemsControl AutomationProperties.AutomationId="SchoolYear.ClosedYears.List"
+                                      AutomationProperties.Name="{loc:Text SchoolYears_Closed_Header}"
                                       ItemsSource="{Binding ViewModel.ClosedYears.Years}"
                                       ItemTemplate="{StaticResource ClosedYearRowTemplate}"
                                       KeyboardNavigation.TabNavigation="Continue"/>
@@ -340,14 +345,17 @@
                                       Text="{loc:Text SchoolYears_NextYear_Header}"/>
                         <HeaderedContentControl Header="{loc:Text SchoolYears_NextYear_Label_Header}" Style="{StaticResource Ng.FormField}">
                             <ui:TextBox AutomationProperties.Name="{loc:Text SchoolYears_NextYear_Label_A11y}"
+                                        AutomationProperties.AutomationId="SchoolYear.NextYear.Label"
                                         Text="{Binding ViewModel.NextYearLabel, UpdateSourceTrigger=PropertyChanged}"/>
                         </HeaderedContentControl>
                         <HeaderedContentControl Header="{loc:Text SchoolYears_NextYear_First_Header}" Style="{StaticResource Ng.FormField}">
                             <DatePicker AutomationProperties.Name="{loc:Text SchoolYears_NextYear_First_A11y}"
+                                        AutomationProperties.AutomationId="SchoolYear.NextYear.First"
                                         SelectedDate="{Binding ViewModel.NextYearStart}"/>
                         </HeaderedContentControl>
                         <HeaderedContentControl Header="{loc:Text SchoolYears_NextYear_Last_Header}" Margin="0" Style="{StaticResource Ng.FormField}">
                             <DatePicker AutomationProperties.Name="{loc:Text SchoolYears_NextYear_Last_A11y}"
+                                        AutomationProperties.AutomationId="SchoolYear.NextYear.Last"
                                         SelectedDate="{Binding ViewModel.NextYearEnd}"/>
                         </HeaderedContentControl>
                         <ui:TextBlock Margin="{StaticResource Ng.Margin.Block}"
@@ -369,7 +377,9 @@
                 <ui:Card Style="{StaticResource Ng.Card}" Visibility="{Binding ViewModel.IsClassesStep, Converter={StaticResource BooleanToVisibilityConverter}}">
                     <StackPanel>
                         <ui:TextBlock FontTypography="BodyStrong" Margin="{StaticResource Ng.Margin.Related}" Text="{loc:Text SchoolYears_Classes_Header}"/>
-                        <ItemsControl ItemsSource="{Binding ViewModel.Classes}"
+                        <ItemsControl AutomationProperties.AutomationId="SchoolYear.Classes.List"
+                                      AutomationProperties.Name="{loc:Text SchoolYears_Classes_Header}"
+                                      ItemsSource="{Binding ViewModel.Classes}"
                                       ItemTemplate="{StaticResource ClassRowTemplate}"
                                       KeyboardNavigation.TabNavigation="Continue"/>
                     </StackPanel>
@@ -385,6 +395,8 @@
                                     Message="{loc:Text SchoolYears_Readiness_Blocking_Message}"
                                     Visibility="{Binding ViewModel.HasBlockingItems, Converter={StaticResource BooleanToVisibilityConverter}}"/>
                         <ItemsControl Margin="0,8,0,0"
+                                      AutomationProperties.AutomationId="SchoolYear.Readiness.BlockingList"
+                                      AutomationProperties.Name="{loc:Text SchoolYears_Readiness_Blocking_Title}"
                                       ItemsSource="{Binding ViewModel.BlockingItems}"
                                       ItemTemplate="{StaticResource ReadinessItemTemplate}"/>
 
@@ -396,11 +408,14 @@
                                     Message="{loc:Text SchoolYears_Readiness_Warning_Message}"
                                     Visibility="{Binding ViewModel.HasWarningItems, Converter={StaticResource BooleanToVisibilityConverter}}"/>
                         <ItemsControl Margin="0,8,0,0"
+                                      AutomationProperties.AutomationId="SchoolYear.Readiness.WarningList"
+                                      AutomationProperties.Name="{loc:Text SchoolYears_Readiness_Warning_Title}"
                                       ItemsSource="{Binding ViewModel.WarningItems}"
                                       ItemTemplate="{StaticResource ReadinessItemTemplate}"/>
                         <CheckBox Margin="0,8,0,0"
                                   Content="{loc:Text SchoolYears_Readiness_Acknowledge}"
                                   AutomationProperties.Name="{loc:Text SchoolYears_Readiness_Acknowledge}"
+                                  AutomationProperties.AutomationId="SchoolYear.Readiness.Acknowledge"
                                   IsChecked="{Binding ViewModel.AreWarningsAcknowledged, Mode=TwoWay}"
                                   Visibility="{Binding ViewModel.HasWarningItems, Converter={StaticResource BooleanToVisibilityConverter}}"/>
 
@@ -472,6 +487,7 @@
                            Appearance="Primary"
                            IsDefault="True"
                            Icon="{ui:SymbolIcon CalendarCancel24}"
+                           AutomationProperties.AutomationId="SchoolYear.Start"
                            Command="{Binding ViewModel.StartCommand}"/>
             </WrapPanel>
 
@@ -483,6 +499,7 @@
                            Appearance="Primary"
                            IsDefault="True"
                            Icon="{ui:SymbolIcon CalendarAdd24}"
+                           AutomationProperties.AutomationId="SchoolYear.NextYear.Create"
                            Command="{Binding ViewModel.CreateNextYearCommand}"
                            Visibility="{Binding ViewModel.IsNextYearCreated, Converter={StaticResource InverseBooleanToVisibilityConverter}}"/>
                 <ui:Button Margin="{StaticResource Ng.Margin.ActionItem}"
@@ -490,16 +507,19 @@
                            Appearance="Primary"
                            IsDefault="True"
                            Icon="{ui:SymbolIcon Save24}"
+                           AutomationProperties.AutomationId="SchoolYear.NextYear.Save"
                            Command="{Binding ViewModel.SaveNextYearCommand}"
                            Visibility="{Binding ViewModel.IsNextYearCreated, Converter={StaticResource BooleanToVisibilityConverter}}"/>
                 <ui:Button Margin="{StaticResource Ng.Margin.ActionItem}"
                            Content="{loc:Text SchoolYears_Action_Continue}"
                            Icon="{ui:SymbolIcon ArrowRight24}"
+                           AutomationProperties.AutomationId="SchoolYear.NextYear.Continue"
                            Command="{Binding ViewModel.ContinueToClassesCommand}"
                            Visibility="{Binding ViewModel.IsNextYearCreated, Converter={StaticResource BooleanToVisibilityConverter}}"/>
                 <ui:Button Margin="{StaticResource Ng.Margin.ActionItem}"
                            Content="{loc:Text Common_Back}"
                            Icon="{ui:SymbolIcon ArrowLeft24}"
+                           AutomationProperties.AutomationId="SchoolYear.NextYear.Back"
                            Command="{Binding ViewModel.BackCommand}"/>
             </WrapPanel>
 
@@ -511,14 +531,17 @@
                            Appearance="Primary"
                            Icon="{ui:SymbolIcon Checkmark24}"
                            ToolTip="{loc:Text SchoolYears_Action_Apply_Tooltip}"
+                           AutomationProperties.AutomationId="SchoolYear.Classes.Apply"
                            Command="{Binding ViewModel.ApplyClassChoicesCommand}"/>
                 <ui:Button Margin="{StaticResource Ng.Margin.ActionItem}"
                            Content="{loc:Text SchoolYears_Action_Continue}"
                            Icon="{ui:SymbolIcon ArrowRight24}"
+                           AutomationProperties.AutomationId="SchoolYear.Classes.Continue"
                            Command="{Binding ViewModel.ContinueToReadinessCommand}"/>
                 <ui:Button Margin="{StaticResource Ng.Margin.ActionItem}"
                            Content="{loc:Text Common_Back}"
                            Icon="{ui:SymbolIcon ArrowLeft24}"
+                           AutomationProperties.AutomationId="SchoolYear.Classes.Back"
                            Command="{Binding ViewModel.BackCommand}"/>
             </WrapPanel>
 
@@ -530,10 +553,12 @@
                            Appearance="Primary"
                            IsDefault="True"
                            Icon="{ui:SymbolIcon ArrowRight24}"
+                           AutomationProperties.AutomationId="SchoolYear.Readiness.Continue"
                            Command="{Binding ViewModel.ContinueToConfirmCommand}"/>
                 <ui:Button Margin="{StaticResource Ng.Margin.ActionItem}"
                            Content="{loc:Text Common_Back}"
                            Icon="{ui:SymbolIcon ArrowLeft24}"
+                           AutomationProperties.AutomationId="SchoolYear.Readiness.Back"
                            Command="{Binding ViewModel.BackCommand}"/>
             </WrapPanel>
 
@@ -544,10 +569,12 @@
                            Content="{loc:Text SchoolYears_Action_Close}"
                            Appearance="Primary"
                            Icon="{ui:SymbolIcon LockClosed24}"
+                           AutomationProperties.AutomationId="SchoolYear.Confirm.Close"
                            Command="{Binding ViewModel.RunCloseCommand}"/>
                 <ui:Button Margin="{StaticResource Ng.Margin.ActionItem}"
                            Content="{loc:Text Common_Back}"
                            Icon="{ui:SymbolIcon ArrowLeft24}"
+                           AutomationProperties.AutomationId="SchoolYear.Confirm.Back"
                            Command="{Binding ViewModel.BackCommand}"/>
             </WrapPanel>
 
@@ -559,6 +586,7 @@
                            Appearance="Primary"
                            IsDefault="True"
                            Icon="{ui:SymbolIcon HatGraduation24}"
+                           AutomationProperties.AutomationId="SchoolYear.Result.GoToClasses"
                            Command="{Binding ViewModel.GoToClassesCommand}"/>
             </WrapPanel>
         </Grid>

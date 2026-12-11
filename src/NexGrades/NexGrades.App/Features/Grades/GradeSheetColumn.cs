@@ -1,4 +1,5 @@
 using System.Globalization;
+using NexGrades.App.Localization;
 
 namespace NexGrades.App.Features.Grades;
 
@@ -77,6 +78,14 @@ public sealed class GradeSheetColumn
         Kind == GradeSheetColumnKind.FinalGrade
             ? string.Create(CultureInfo.InvariantCulture, $"{nameof(GradeSheetRow.FinalGrade)}.{propertyName}")
             : CellPath(propertyName);
+
+    /// <summary>
+    /// Screen reader name of the column header: for an assessment its title and date, otherwise the header text.
+    /// </summary>
+    public string AutomationName =>
+        Kind == GradeSheetColumnKind.Assessment && SubHeader.Length > 0
+            ? TextResources.Format("Grades_Column_Assessment_A11y_Format", Header, SubHeader)
+            : Header;
 
     /// <summary>True for the final grade column; its header shows the "Type 1–6 to override" hint.</summary>
     public bool IsFinalGrade => Kind == GradeSheetColumnKind.FinalGrade;

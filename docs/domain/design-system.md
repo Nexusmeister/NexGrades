@@ -354,6 +354,42 @@ the student page have.
 - **Confirmation.** A content dialog. Leaving a page with unsaved input uses the shared dialog in
   [navigation and leave guards](navigation-and-leave-guards.md).
 
+## Accessibility
+
+Screen reader names and automation ids are part of each view. `AccessibilityRulesTests` and `AutomationNameTests`
+check the rules below (see [Tests and checks](#tests-and-checks)).
+
+- **Every list is named.** Each `DataGrid`, `ListView` and `ListBox` has an `AutomationProperties.Name` that is a
+  `{loc:Text}` key or a binding. A literal name fails `AccessibilityRulesTests`.
+- **Every row is named after its record.** A row or cell gets its name from a computed `AutomationName` property on
+  its row type, bound in a per-grid `RowStyle` or `CellStyle`. That style is based on `Ng.DataGridRow`, which stays
+  generic (it only sets the row margin). The row types with `AutomationName` are `ClassRow`, `ClassStudentRow`,
+  `StudentRow`, `NoteRow`, `GradeSheetRow`, `GradeSheetColumn`, `StudentSubjectRow`, `StudentBucketRow` and
+  `SubjectRow`. `BucketTemplateRow` instead has one name per control (`NameAutomationName`, `WeightAutomationName`,
+  and so on), because its row holds several buttons.
+- **Do not name rows with `ToString`.** A record's default `ToString` prints every property, pupil data included.
+  No row type overrides it; the name is computed in `AutomationName`.
+- **Combo box items** get their name from the shared `ItemContainerStyle`s in `DesignSystem/Styles.xaml`:
+  `Ng.ComboBoxItem.Label` (binds `Label`), `Ng.ComboBoxItem.Name` (`Name`) and `Ng.ComboBoxItem.DisplayText`
+  (`DisplayText`). Pick the one that matches the property the item shows.
+- **A name of several parts is one resource key.** Put the whole phrase in one `..._A11y_Format` key with
+  placeholders and read it with `TextResources.Format`, so German can word it differently. Do not join pieces in
+  code. Each key exists in English and German.
+- **Automation ids are fixed literals.** Set them as literal strings in XAML, never bound and never inside a
+  `DataTemplate`, where they would repeat for every item. Each id is unique within its file and has the form
+  `<Area>.<Control>`: PascalCase segments separated by dots, matching `^[A-Z][A-Za-z0-9]*(\.[A-Z][A-Za-z0-9]*)+$`,
+  for example `Class.Save` or `GradeSheet.Detail.Save`. The areas in use are `Nav`, `Shell`, `Home`, `Onboarding`,
+  `Students`, `Student`, `Classes`, `Class`, `Subjects`, `Subject`, `GradeSheet`, `SchoolYear`, `Settings`,
+  `YearLock`, and `Dialog.<Name>` for dialogs. The navigation items are `Nav.Home`, `Nav.Students`, `Nav.Classes`,
+  `Nav.Subjects`, `Nav.SchoolYear` and `Nav.Settings`; the search box is `Nav.Search` (`MainWindow.xaml`).
+- **Keep item collections in place.** A reload that replaces an item collection rebuilds its containers, and the UI
+  Automation tree goes stale with them. After a joined date save on the class page, the roster reload also replaced
+  the subjects, which rebuilt their `ItemsControl`. `ClassViewModel.ReloadRosterAsync` now reloads only the
+  students, and it replaces only the changed rows when the same students stay in the same order.
+- **Known limit: navigation items.** The WPF-UI 4.3.0 `NavigationViewItem` automation peer implements
+  `SelectionItem`, so a screen reader can select an item through the same path as a click, but it does not implement
+  `Invoke`. The App adds no custom item for this. A follow-up issue, #328, tracks it upstream.
+
 ## Tests and checks
 
 | Check | What it enforces |
@@ -362,6 +398,8 @@ the student page have.
 | `XamlSourceRulesTests` (`NexGrades.App.Tests/Composition`) | Scans every App XAML file. It fails for a style that sets `Visibility` on a `ui:TextBlock`, for a literal text attribute (`Content`, `Text`, `ToolTip` and the like) or a `StringFormat` with literal text, and for a page title that equals its class name or looks like an identifier. It fails if no `ui:TextBlock` or no `{loc:Text}` is found, so the rule cannot pass without checking anything. It also fails for a file with an `IsDefault` or `IsCancel` button that has a `TextBox` whose `Text` binding lacks `UpdateSourceTrigger=PropertyChanged` (Enter and Escape would act on a stale value). |
 | `ResourceKeyUsageTests` (`NexGrades.App.Tests/Localization`) | Scans the App's XAML and C# sources. It fails for a key that a source refers to but the neutral resx of its area does not have (a typo), for a key in a neutral resx that no source uses, and for literal UI text in the C# properties and `Show` arguments it lists. See [UI text and localization](ui-text-and-localization.md#tests). |
 | `DesignSystemRulesTests` (`NexGrades.App.Tests/Composition`) | Scans every App XAML file outside `obj` and `bin`. It fails for three rules: a view (`Page`, `UserControl`, `ContentDialog` or `FluentWindow` root) that does not merge `DesignSystem.xaml` in its resources; a `Margin` or `Padding`, as an attribute, a setter or a `Thickness` resource, whose value is not a multiple of 4; and a hex colour in any attribute value or text. A markup extension such as `{StaticResource ...}` is not checked for spacing. Its test `NgDataGridRowStyle_IsBasedOn_WpfUiDefaultDataGridRowStyle` fails when `Ng.DataGridRow` is not based on `DefaultDataGridRowStyle`. |
+| `AccessibilityRulesTests` (`NexGrades.App.Tests/Composition`) | Scans every App XAML file. It fails for a `DataGrid`, `ListView` or `ListBox` without a `{loc:Text}` or bound `AutomationProperties.Name`, and for an automation id that is not a literal of the shape in [Accessibility](#accessibility), is repeated in its file, or sits inside a `DataTemplate`. It fails if it finds fewer than 7 list controls or 40 ids, so it cannot pass without checking anything. It also requires the six navigation ids. |
+| `AutomationNameTests` (`NexGrades.App.Tests/Features`) | Checks the `AutomationName` of the row types in English and German, including the fallbacks (a student without a class, an assessment without a date). It fails for a record dump (braces or `Id=`) in a name. |
 | `GradeSheetColumnHeaderTemplateTests` | The "Type 1–6 to override" hint shows only on the final grade column. |
 
 `DesignSystemRulesTests` does not check which tokens a view uses, which brushes or named colours it uses, or any

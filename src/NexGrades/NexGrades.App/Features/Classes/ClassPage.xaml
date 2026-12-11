@@ -18,6 +18,14 @@
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary Source="/NexGrades.App;component/DesignSystem/DesignSystem.xaml" />
             </ResourceDictionary.MergedDictionaries>
+
+            <!-- Names each row and cell after the student and the enrollment period; otherwise a screen reader reads the record's type name. -->
+            <Style x:Key="ClassStudentRowStyle" TargetType="DataGridRow" BasedOn="{StaticResource Ng.DataGridRow}">
+                <Setter Property="AutomationProperties.Name" Value="{Binding AutomationName}" />
+            </Style>
+            <Style x:Key="ClassStudentCellStyle" TargetType="DataGridCell" BasedOn="{StaticResource DefaultUiDataGridCellStyle}">
+                <Setter Property="AutomationProperties.Name" Value="{Binding AutomationName}" />
+            </Style>
         </ResourceDictionary>
     </Page.Resources>
 
@@ -43,11 +51,13 @@
                        IsDefault="True"
                        Content="{loc:Text Common_Save}"
                        Icon="{ui:SymbolIcon Save24}"
+                       AutomationProperties.AutomationId="Class.Save"
                        Command="{Binding ViewModel.SaveClassCommand}" />
             <ui:Button Margin="{StaticResource Ng.Margin.ActionItem}"
                        IsCancel="True"
                        Content="{loc:Text Common_Cancel}"
                        Icon="{ui:SymbolIcon Dismiss24}"
+                       AutomationProperties.AutomationId="Class.Cancel"
                        Command="{Binding ViewModel.CancelCommand}" />
         </WrapPanel>
 
@@ -58,6 +68,7 @@
                                             Margin="{StaticResource Ng.Margin.Related}"
                                             Style="{StaticResource Ng.FormField}">
                         <ui:TextBox ClearButtonEnabled="{Binding ViewModel.IsNameEditable}"
+                                    AutomationProperties.AutomationId="Class.Name"
                                     IsReadOnly="{Binding ViewModel.IsNameReadOnly}"
                                     PlaceholderText="{loc:Text Classes_ClassPage_Name_Placeholder}"
                                     PlaceholderEnabled="True"
@@ -101,7 +112,8 @@
                                 <HeaderedContentControl Header="{loc:Text Classes_ClassPage_Joined_Header}"
                                                         Margin="{StaticResource Ng.Margin.Related}"
                                                         Style="{StaticResource Ng.FormField}">
-                                    <DatePicker AutomationProperties.Name="{loc:Text Classes_ClassPage_Joined_Header}"
+                                    <DatePicker AutomationProperties.AutomationId="Class.JoinedOn.Date"
+                                                AutomationProperties.Name="{loc:Text Classes_ClassPage_Joined_Header}"
                                                 DisplayDateStart="{Binding ViewModel.EarliestJoinedOn}"
                                                 DisplayDateEnd="{Binding ViewModel.EditingJoinedStudent.LatestJoinedOn}"
                                                 SelectedDate="{Binding ViewModel.JoinedOnInput, Mode=TwoWay}" />
@@ -116,15 +128,20 @@
                                                Appearance="Primary"
                                                Content="{loc:Text Classes_ClassPage_JoinedOn_Save}"
                                                Icon="{ui:SymbolIcon Save24}"
+                                               AutomationProperties.AutomationId="Class.JoinedOn.Save"
                                                Command="{Binding ViewModel.SaveJoinedOnCommand}" />
                                     <ui:Button Margin="{StaticResource Ng.Margin.ActionItem}"
                                                Content="{loc:Text Classes_ClassPage_JoinedOn_Cancel}"
                                                Icon="{ui:SymbolIcon Dismiss24}"
+                                               AutomationProperties.AutomationId="Class.JoinedOn.Cancel"
                                                Command="{Binding ViewModel.CancelEditJoinedOnCommand}" />
                                 </WrapPanel>
                             </StackPanel>
                         </ui:Card>
-                        <ui:DataGrid ItemsSource="{Binding ViewModel.ActiveStudents}"
+                        <ui:DataGrid AutomationProperties.AutomationId="Class.ActiveGrid"
+                                     RowStyle="{StaticResource ClassStudentRowStyle}"
+                                     CellStyle="{StaticResource ClassStudentCellStyle}"
+                                     ItemsSource="{Binding ViewModel.ActiveStudents}"
                                      Style="{StaticResource Ng.DataGrid}"
                                      HorizontalAlignment="Left"
                                      MaxHeight="360"
@@ -138,7 +155,7 @@
                                             <ui:Button Appearance="Transparent"
                                                        Icon="{ui:SymbolIcon Edit24}"
                                                        ToolTip="{loc:Text Classes_ClassPage_JoinedOn_Edit_Tooltip}"
-                                                       AutomationProperties.Name="{loc:Text Classes_ClassPage_JoinedOn_Edit_A11y}"
+                                                       AutomationProperties.Name="{Binding EditJoinedOnAutomationName}"
                                                        Command="{Binding DataContext.ViewModel.BeginEditJoinedOnCommand, RelativeSource={RelativeSource AncestorType=Page}}"
                                                        CommandParameter="{Binding}" />
                                         </DataTemplate>
@@ -150,7 +167,10 @@
                             <ui:TextBlock FontTypography="BodyStrong"
                                           Text="{loc:Text Classes_ClassPage_Left_Header}"
                                           Margin="0,16,0,8" />
-                            <ui:DataGrid ItemsSource="{Binding ViewModel.LeftStudents}"
+                            <ui:DataGrid AutomationProperties.AutomationId="Class.LeftGrid"
+                                         RowStyle="{StaticResource ClassStudentRowStyle}"
+                                         CellStyle="{StaticResource ClassStudentCellStyle}"
+                                         ItemsSource="{Binding ViewModel.LeftStudents}"
                                          Style="{StaticResource Ng.DataGrid}"
                                          HorizontalAlignment="Left"
                                          MaxHeight="240"
@@ -164,7 +184,7 @@
                                                 <ui:Button Appearance="Transparent"
                                                            Icon="{ui:SymbolIcon Edit24}"
                                                            ToolTip="{loc:Text Classes_ClassPage_JoinedOn_Edit_Tooltip}"
-                                                           AutomationProperties.Name="{loc:Text Classes_ClassPage_JoinedOn_Edit_A11y}"
+                                                           AutomationProperties.Name="{Binding EditJoinedOnAutomationName}"
                                                            Command="{Binding DataContext.ViewModel.BeginEditJoinedOnCommand, RelativeSource={RelativeSource AncestorType=Page}}"
                                                            CommandParameter="{Binding}" />
                                             </DataTemplate>
@@ -189,6 +209,7 @@
                                    Content="{loc:Text Classes_ClassPage_AssignSubjects}"
                                    Icon="{ui:SymbolIcon Add24}"
                                    ToolTip="{loc:Text Classes_ClassPage_AssignSubjects_Tooltip}"
+                                   AutomationProperties.AutomationId="Class.AssignSubjects"
                                    Command="{Binding ViewModel.AssignSubjectsCommand}"
                                    Visibility="{Binding ViewModel.ShowSubjectActions, Converter={StaticResource BooleanToVisibilityConverter}}" />
                         <ui:TextBlock Margin="{StaticResource Ng.Margin.Related}"
@@ -202,7 +223,8 @@
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
                                     <!-- Name above the buttons: long labels (German) wrap instead of clipping. -->
-                                    <StackPanel Margin="{StaticResource Ng.Margin.Related}">
+                                    <StackPanel Margin="{StaticResource Ng.Margin.Related}"
+                                                AutomationProperties.Name="{Binding SubjectName}">
                                         <ui:TextBlock Margin="{StaticResource Ng.Margin.Tight}"
                                                       TextWrapping="Wrap"
                                                       Text="{Binding SubjectName}" />

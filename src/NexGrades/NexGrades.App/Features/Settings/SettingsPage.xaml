@@ -42,6 +42,7 @@
                     </ui:CardControl.Header>
                     <StackPanel Orientation="Vertical">
                         <ui:Button HorizontalAlignment="Right"
+                                   AutomationProperties.AutomationId="Settings.SaveLocation.Select"
                                    Command="{Binding ViewModel.OpenFolderCommand}"
                                    Content="{loc:Text Settings_SaveLocation_Select}" />
                         <StackPanel Margin="0,8,0,0"
@@ -64,6 +65,7 @@
                                Icon="{ui:SymbolIcon FolderOpen24}"
                                AutomationProperties.Name="{loc:Text Settings_Logs_Open}"
                                ToolTip="{loc:Text Settings_Logs_Open_Tooltip}"
+                               AutomationProperties.AutomationId="Settings.Logs.Open"
                                Command="{Binding ViewModel.OpenLogFolderCommand}" />
                 </ui:CardControl>
 
@@ -77,8 +79,10 @@
                     <ComboBox MinWidth="160"
                               AutomationProperties.Name="{loc:Text Settings_Theme_Header}"
                               ItemsSource="{Binding ViewModel.Appearance.Options}"
+                              ItemContainerStyle="{StaticResource Ng.ComboBoxItem.Label}"
                               DisplayMemberPath="Label"
                               SelectedValuePath="Value"
+                              AutomationProperties.AutomationId="Settings.Theme"
                               SelectedValue="{Binding ViewModel.Appearance.SelectedTheme, Mode=TwoWay}" />
                 </ui:CardControl>
 
@@ -94,8 +98,10 @@
                                   HorizontalAlignment="Right"
                                   AutomationProperties.Name="{loc:Text Settings_Language_Header}"
                                   ItemsSource="{Binding ViewModel.Language.Options}"
+                                  ItemContainerStyle="{StaticResource Ng.ComboBoxItem.Label}"
                                   DisplayMemberPath="Label"
                                   SelectedValuePath="Value"
+                                  AutomationProperties.AutomationId="Settings.Language"
                                   SelectedValue="{Binding ViewModel.Language.SelectedLanguage, Mode=TwoWay}" />
                         <StackPanel Margin="0,8,0,0"
                                     Visibility="{Binding ViewModel.Language.IsRestartPending, Converter={StaticResource BooleanToVisibilityConverter}}">
@@ -110,6 +116,7 @@
                                        Appearance="Primary"
                                        AutomationProperties.Name="{loc:Text Settings_Updates_RestartNow}"
                                        ToolTip="{loc:Text Settings_Language_RestartNow_Tooltip}"
+                                       AutomationProperties.AutomationId="Settings.Language.RestartNow"
                                        Command="{Binding ViewModel.Language.RestartNowCommand}" />
                         </StackPanel>
                     </StackPanel>
@@ -125,6 +132,7 @@
                     <ui:Button Content="{loc:Text Settings_Onboarding_Start}"
                                AutomationProperties.Name="{loc:Text Settings_Onboarding_Start}"
                                ToolTip="{loc:Text Settings_Onboarding_Start_Tooltip}"
+                               AutomationProperties.AutomationId="Settings.Onboarding.Start"
                                Command="{Binding ViewModel.StartOnboardingCommand}" />
                 </ui:CardControl>
 
@@ -139,10 +147,12 @@
                                 IsEnabled="{Binding ViewModel.Updates.IsUpdaterAvailable}">
                         <ui:ToggleSwitch Content="{loc:Text Settings_Updates_AutoCheck}"
                                          AutomationProperties.Name="{loc:Text Settings_Updates_AutoCheck}"
+                                         AutomationProperties.AutomationId="Settings.Updates.AutoCheck"
                                          IsChecked="{Binding ViewModel.Updates.AutoCheckForUpdates, Mode=TwoWay}" />
                         <ui:ToggleSwitch Content="{loc:Text Settings_Updates_Beta}"
                                          Margin="0,8,0,0"
                                          AutomationProperties.Name="{loc:Text Settings_Updates_Beta}"
+                                         AutomationProperties.AutomationId="Settings.Updates.Beta"
                                          IsChecked="{Binding ViewModel.Updates.ReceiveBetaUpdates, Mode=TwoWay}" />
                         <ui:TextBlock FontTypography="Caption"
                                       Foreground="{DynamicResource Ng.Brush.TextSecondary}"
@@ -156,6 +166,7 @@
                                        Icon="{ui:SymbolIcon ArrowSync24}"
                                        AutomationProperties.Name="{loc:Text Settings_Updates_CheckNow}"
                                        ToolTip="{loc:Text Settings_Updates_CheckNow_Tooltip}"
+                                       AutomationProperties.AutomationId="Settings.Updates.CheckNow"
                                        Command="{Binding ViewModel.Updates.CheckNowCommand}" />
                             <ui:ProgressRing IsIndeterminate="True"
                                              Width="20"
@@ -175,6 +186,7 @@
                                    Appearance="Primary"
                                    AutomationProperties.Name="{loc:Text Settings_Updates_RestartNow}"
                                    ToolTip="{loc:Text Settings_Updates_RestartNow_Tooltip}"
+                                   AutomationProperties.AutomationId="Settings.Updates.RestartNow"
                                    Command="{Binding ViewModel.Updates.RestartNowCommand}"
                                    Visibility="{Binding ViewModel.Updates.IsReadyToInstall, Converter={StaticResource BooleanToVisibilityConverter}}" />
                     </StackPanel>
@@ -190,6 +202,7 @@
                     <ui:Button Content="{loc:Text Settings_Reset_Button}"
                                AutomationProperties.Name="{loc:Text Settings_Reset_Button}"
                                ToolTip="{loc:Text Settings_Reset_Tooltip}"
+                               AutomationProperties.AutomationId="Settings.Reset"
                                Command="{Binding ViewModel.ResetSettingsCommand}" />
                 </ui:CardControl>
 
@@ -206,6 +219,7 @@
                                        Appearance="Danger"
                                        Content="{loc:Text Settings_ResetDatabase_Button}"
                                        AutomationProperties.Name="{loc:Text Settings_ResetDatabase_Button}"
+                                       AutomationProperties.AutomationId="Settings.ResetDatabase"
                                        Command="{Binding ViewModel.Database.ResetDatabaseCommand}" />
                             <StackPanel Margin="0,8,0,0"
                                         HorizontalAlignment="Right"

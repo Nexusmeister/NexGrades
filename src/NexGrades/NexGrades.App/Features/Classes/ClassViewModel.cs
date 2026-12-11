@@ -62,6 +62,7 @@ public partial class ClassViewModel(
     private int? _editingClassInstanceId;
     private int _loadVersion;
     private int _subjectsVersion;
+    private int _rosterVersion;
     private readonly LeaveGuard _leaveGuard = new(contentDialogService);
     private string _loadedName = string.Empty;
 
@@ -349,6 +350,29 @@ public partial class ClassViewModel(
     /// <summary>Loads the roster and the subjects of the class; a superseded run assigns nothing.</summary>
     private async Task LoadRosterAsync(AppDbContext db, int id, int version)
     {
+        await LoadStudentsAsync(db, id, version);
+        if (version != _loadVersion)
+        {
+            return;
+        }
+
+        var subjectsVersion = ++_subjectsVersion;
+        var subjects = await subjectAssignment.GetClassSubjectsAsync(id);
+        if (version != _loadVersion || subjectsVersion != _subjectsVersion)
+        {
+            return;
+        }
+
+        ApplySubjects(subjects);
+    }
+
+    /// <summary>
+    /// Loads the student lists and the school year bounds of the class. The newest read wins, and a run for a page load
+    /// that was superseded assigns nothing. Rows that did not change keep their place, so the lists are not rebuilt.
+    /// </summary>
+    private async Task LoadStudentsAsync(AppDbContext db, int id, int version)
+    {
+        var rosterVersion = ++_rosterVersion;
         var year = await db.ClassInstances.AsNoTracking()
             .Where(ci => ci.Id == id)
             .Select(ci => new { ci.SchoolYear.StartDate, ci.SchoolYear.EndDate })
@@ -358,7 +382,7 @@ public partial class ClassViewModel(
             .OrderBy(e => e.Student.LastName).ThenBy(e => e.Student.FirstName)
             .Select(e => new { e.StudentId, e.Student.FirstName, e.Student.LastName, e.JoinedOn, e.LeftOn })
             .ToListAsync();
-        if (version != _loadVersion)
+        if (version != _loadVersion || rosterVersion != _rosterVersion)
         {
             return;
         }
@@ -375,19 +399,33 @@ public partial class ClassViewModel(
             left is { } l2 ? l2.Date.AddDays(-1) : year.EndDate.Date);
 
         EarliestJoinedOn = year.StartDate.Date;
-        ActiveStudents = enrollments.Where(e => e.LeftOn is null)
-            .Select(e => ToRow(e.FirstName, e.LastName, e.StudentId, e.JoinedOn, null)).ToObservableCollection();
-        LeftStudents = enrollments.Where(e => e.LeftOn is not null)
-            .Select(e => ToRow(e.FirstName, e.LastName, e.StudentId, e.JoinedOn, e.LeftOn)).ToObservableCollection();
+        ActiveStudents = Synchronize(ActiveStudents, [.. enrollments.Where(e => e.LeftOn is null)
+            .Select(e => ToRow(e.FirstName, e.LastName, e.StudentId, e.JoinedOn, null))]);
+        LeftStudents = Synchronize(LeftStudents, [.. enrollments.Where(e => e.LeftOn is not null)
+            .Select(e => ToRow(e.FirstName, e.LastName, e.StudentId, e.JoinedOn, e.LeftOn))]);
+    }
 
-        var subjectsVersion = ++_subjectsVersion;
-        var subjects = await subjectAssignment.GetClassSubjectsAsync(id);
-        if (version != _loadVersion || subjectsVersion != _subjectsVersion)
+    /// <summary>
+    /// Brings <paramref name="current"/> to <paramref name="next"/>. When the same students are listed in the same
+    /// order, only the changed rows are replaced in place, so the list control keeps its items and its accessibility
+    /// tree stays valid; otherwise a new collection is returned.
+    /// </summary>
+    private static ObservableCollection<ClassStudentRow> Synchronize(ObservableCollection<ClassStudentRow> current, List<ClassStudentRow> next)
+    {
+        if (current.Count != next.Count || !current.Select(r => r.StudentId).SequenceEqual(next.Select(r => r.StudentId)))
         {
-            return;
+            return next.ToObservableCollection();
         }
 
-        ApplySubjects(subjects);
+        for (var i = 0; i < next.Count; i++)
+        {
+            if (current[i] != next[i])
+            {
+                current[i] = next[i];
+            }
+        }
+
+        return current;
     }
 
     /// <summary>
@@ -543,16 +581,18 @@ public partial class ClassViewModel(
     }
 
     /// <summary>
-    /// Reads the roster again after a joined date change. It replaces only the student lists, so it needs no
-    /// unsaved-input prompt; a failed read leaves the lists as they were and a superseded run assigns nothing.
+    /// Reads the student lists again after a joined date change. It touches neither the subjects, which a joined date
+    /// does not change (rebuilding them would invalidate the accessibility tree), nor the typed name, so it needs no
+    /// unsaved-input prompt. A failed read leaves the lists as they were, and a run for a page that is no longer shown
+    /// assigns nothing.
     /// </summary>
     private async Task ReloadRosterAsync(int classInstanceId, CancellationToken cancellationToken)
     {
-        var version = ++_loadVersion;
+        var version = _loadVersion;
         try
         {
             await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken);
-            await LoadRosterAsync(db, classInstanceId, version);
+            await LoadStudentsAsync(db, classInstanceId, version);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {

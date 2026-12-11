@@ -66,6 +66,9 @@ public sealed partial class GradeSheetRow : ObservableObject
     /// <summary>The name for the frozen column, as "Last, First".</summary>
     public string StudentName { get; }
 
+    /// <summary>Screen reader name of the row: the student's name.</summary>
+    public string AutomationName => StudentName;
+
     /// <summary>True when the student is exempt from the subject: the row is shown disabled, without averages.</summary>
     public bool IsExempt { get; }
 
