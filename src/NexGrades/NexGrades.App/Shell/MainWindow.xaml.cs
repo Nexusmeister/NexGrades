@@ -55,7 +55,7 @@ public partial class MainWindow : INavigationWindow
 
     private void OnNavigated(NavigationView sender, NavigatedEventArgs args)
     {
-        _pageNavigator.SetCurrent((args.Page as FrameworkElement)?.DataContext as ViewModel);
+        _pageNavigator.OnNavigated(args.Page);
 
         if (_navigationStart == 0)
         {
