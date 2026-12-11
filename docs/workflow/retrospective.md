@@ -37,6 +37,19 @@ of paying for the same mistake again.
 
 ## Entries
 
+### 2026-12-11: PR #325 (issue #321) School year page secondary text
+
+- **Cost and friction:** no CI fix rounds and no denied actions. One reviewer pass (sonnet) at 01ecc04 gave no
+  findings. The issue said "roughly 13" occurrences; the page has 12, found by Grep before the edit. Waits on
+  background sleeps returned at once in this harness, so the run waited on agent notifications instead. About 4
+  role-agent runs: ui-designer (sonnet) 1, reviewer (sonnet) 1, docs-writer (haiku) 1. No architect or tester, since
+  the change is a mechanical attribute swap.
+- **Lessons:**
+  - For a mechanical swap, count the target occurrences in the file first, and put the real count in the issue
+    rather than the estimate.
+  - Do not rely on background sleep timers for waiting: wait on notifications, or poll the check runs.
+- **Repeat check:** PR #322 (background sleep waits returned instantly).
+
 ### 2026-12-10: PR #322 (issue #309) Light theme secondary text legibility
 
 - **Cost and friction:** no CI fix rounds and no denied actions. The issue's stated cause, a wrong resource, was
