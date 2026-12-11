@@ -127,6 +127,7 @@ GradeBucket, Assessment, Grade, FinalGrade, SubjectParticipation, Note, Teacher,
 - A ClassGroup is the persistent cohort and carries no grades.
 - A rename between years (5A → 6A) is a new ClassInstance row, never an update of a historic one.
 - Renaming an Active instance changes `Name` in place; a rolled-forward or archived one is refused.
+- The class page shows a rolled-forward or archived class's name read-only and disables the rename.
 - A new or changed class name is at most 20 characters (`ClassService.MaxNameLength`). A longer name that
   is already stored, such as one rolled forward unchanged, stays valid and can be saved unchanged.
 - `RolloverService.GetClassRolloverStatesAsync` lets a partly finished rollover resume from database state alone.

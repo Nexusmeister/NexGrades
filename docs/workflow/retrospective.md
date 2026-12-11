@@ -37,6 +37,39 @@ of paying for the same mistake again.
 
 ## Entries
 
+### 2026-12-11: PR #326 (issue #314) Class edit: name and Save stay enabled for a rolled-forward class and fail with a generic message
+
+- **Cost and friction:** no CI fix rounds. One review round (reviewer, sonnet) with no blockers or majors and three
+  out-of-scope minors, all recorded as no action. A test owned by the tester broke when the planned exception
+  subtype was added, and the tester fixed it. csharp-coder split a method to satisfy MA0051 instead of suppressing
+  the analyzer. One unrelated App test, `UpdateSettingsViewModelTests` (the toggle snackbar), failed once and passed
+  on rerun. Role-agent runs: architect, csharp-coder, ui-designer, tester and reviewer (sonnet), and docs-writer
+  (haiku) twice, one of them for this entry. Merging `origin/dev` before the push touched App XAML, so the smoke
+  start was repeated at the head.
+- **Lessons:**
+  - When a planned exception subtype is added, have the architect list the existing tests that match the base
+    type, so the tester updates them in the same run.
+  - Brief csharp-coder to split a method that reaches MA0051, not to suppress the analyzer.
+  - After a merge of `origin/dev` that touches App code, repeat the smoke start at the merged head before the push.
+  - Name an unrelated test that fails once, with its rerun result, in the handback.
+- **Repeat check:** the MA0051 lesson repeats PR #235 and PR #280, so it goes to the lead under the Escalation rule.
+  The exception-test lesson is new. The merge-then-smoke lesson is related to PR #276 and PR #278 (smoke start at two
+  commits), but it is a different lesson. The flaky-test lesson is related to PR #319 (one App test run failed once),
+  but that cause was an overlapping format run, so it is a different lesson.
+
+### 2026-12-11: PR #325 (issue #321) School year page secondary text
+
+- **Cost and friction:** no CI fix rounds and no denied actions. One reviewer pass (sonnet) at 01ecc04 gave no
+  findings. The issue said "roughly 13" occurrences; the page has 12, found by Grep before the edit. Waits on
+  background sleeps returned at once in this harness, so the run waited on agent notifications instead. About 4
+  role-agent runs: ui-designer (sonnet) 1, reviewer (sonnet) 1, docs-writer (haiku) 1. No architect or tester, since
+  the change is a mechanical attribute swap.
+- **Lessons:**
+  - For a mechanical swap, count the target occurrences in the file first, and put the real count in the issue
+    rather than the estimate.
+  - Do not rely on background sleep timers for waiting: wait on notifications, or poll the check runs.
+- **Repeat check:** PR #322 (background sleep waits returned instantly).
+
 ### 2026-12-11: PR #324 (issue #313, with #306) Keep the UI culture set during startup
 
 - **Cost and friction:** the architect (sonnet) could not confirm the root cause by reading the code. The coder
