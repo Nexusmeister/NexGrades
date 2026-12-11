@@ -37,6 +37,26 @@ of paying for the same mistake again.
 
 ## Entries
 
+### 2026-12-11: PR #333 (issue #332) Classes page snackbar icon: SymbolRegular.Info32 rendered as the letter Y
+
+- **Cost and friction:** no CI fix round. A tester run was cut off by a usage limit. A fresh tester resumed from the
+  worktree state, and the orchestrator ran the mutation check and the CI-equivalent checks itself. No test covered the
+  snackbar icon sizes before this PR. One review round at 85080dc gave "Ready to merge" with no blockers or majors
+  and one in-scope naming minor: the scan test was named for snackbar icons but scanned every icon. It was fixed by a
+  rename commit, and the re-review at 7c56a25 gave "Ready to merge". A shared-helper duplication minor was recorded as
+  no action. Role-agent runs: 6, all on sonnet except docs-writer (haiku). No architect, because the lead skipped it
+  for a mechanical change.
+- **Lessons:**
+  - Pin an icon rule with a source-scanning test (here, every `SymbolRegular` ends in 24) when a symbol size is
+    wrong, so a bad icon fails a test instead of rendering a letter.
+  - After a usage-limit cut-off, check the worktree, then let a fresh run resume from it; the orchestrator can run
+    the mutation check and CI-equivalent checks itself.
+  - Name a scan test for the full scope it checks.
+- **Repeat check:** the usage-limit cut-off repeats PR #219, #272, #278, #281, #291, #293, #316, #320 and #323, so
+  the lead decides under the Escalation rule. The worktree-check lesson repeats PR #323 (check the worktree before
+  re-running a role), so the lead should weigh it under the same rule. The icon-rule test and the naming lesson are
+  new.
+
 ### 2026-12-11: PR #330 (issue #329) Grade sheet cells: UIA name should identify the column, not only the student
 
 - **Cost and friction:** no CI fix rounds. Two review rounds. The first (reviewer, sonnet) gave no blockers or
