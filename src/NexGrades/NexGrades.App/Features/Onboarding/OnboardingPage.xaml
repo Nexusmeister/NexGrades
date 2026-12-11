@@ -121,7 +121,7 @@
                         </StackPanel>
                     </HeaderedContentControl>
                     <ui:TextBlock FontTypography="Caption"
-                                  Appearance="Secondary"
+                                  Foreground="{DynamicResource Ng.Brush.TextSecondary}"
                                   TextWrapping="Wrap"
                                   Text="{loc:Text Onboarding_Subject_BucketNote}" />
                 </ds:FormPanel>

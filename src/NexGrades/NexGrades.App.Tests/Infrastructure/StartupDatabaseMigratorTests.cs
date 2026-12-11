@@ -1,4 +1,5 @@
 using System.IO;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
@@ -9,6 +10,7 @@ using NexGrades.App.Logging;
 using NexGrades.App.Tests.TestSupport;
 using NexGrades.Data;
 using NexGrades.Data.Services;
+using NexGrades.Domain.Exceptions;
 using NexGrades.Domain.Maintenance;
 
 namespace NexGrades.App.Tests.Infrastructure;
@@ -33,13 +35,13 @@ public sealed class StartupDatabaseMigratorTests : IDisposable
 
     private string BackupDirectory => Path.Combine(_folder.Path, "backups");
 
-    private StartupDatabaseMigrator Create(string? backupDirectory, bool isOverride = false)
+    private StartupDatabaseMigrator Create(string? backupDirectory, bool isOverride = false, IDatabaseIntegrityCheck? integrityCheck = null)
     {
         var factory = new OptionsFactory(_options);
         return new StartupDatabaseMigrator(
             new DatabaseResetService(new DatabaseBackupService(factory, new TestClock(new DateTime(2026, 11, 15, 10, 30, 0)), NullLogger<DatabaseBackupService>.Instance), NullLogger<DatabaseResetService>.Instance),
             new DatabaseMigrationService(factory, NullLogger<DatabaseMigrationService>.Instance),
-            new DatabaseBackupService(factory, new TestClock(new DateTime(2026, 11, 15, 10, 30, 0)), NullLogger<DatabaseBackupService>.Instance),
+            new DatabaseBackupService(factory, new TestClock(new DateTime(2026, 11, 15, 10, 30, 0)), NullLogger<DatabaseBackupService>.Instance, integrityCheck),
             new DatabaseBackupLocation(backupDirectory),
             new DatabaseLocation($"Data Source={_databasePath}", isOverride),
             _settings,
@@ -238,6 +240,37 @@ public sealed class StartupDatabaseMigratorTests : IDisposable
 
         Assert.Contains(_loggers.Entries, e => e.Category == StartupDiagnostics.LocalOnlyCategory && e.Message.Contains(BackupDirectory, StringComparison.OrdinalIgnoreCase));
         Assert.DoesNotContain(_loggers.Entries, e => e.Category != StartupDiagnostics.LocalOnlyCategory && e.Message.Contains(_folder.Path, StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public async Task RunAsync_ThrowsBackupFailedAndMigratesNothing_WhenTheBackupFailsItsIntegrityCheck()
+    {
+        MigrateTo(EarlierMigration);
+        _settings.Current = new UserSettings { LastRunVersion = "0.1.0" };
+        _ = Directory.CreateDirectory(BackupDirectory);
+        var earlier = new[] { "app-20260101-080000-v0.0.9.db", "app-20260102-080000-v0.0.9.db" };
+        foreach (var name in earlier)
+        {
+            await File.WriteAllTextAsync(Path.Combine(BackupDirectory, name), "x");
+        }
+
+        var before = await CountMigrationsAsync();
+
+        var thrown = await Assert.ThrowsAsync<DatabaseBackupFailedException>(() => Create(BackupDirectory, integrityCheck: new RejectingIntegrityCheck()).RunAsync());
+
+        _ = Assert.IsType<InvariantViolationException>(thrown.InnerException);
+        Assert.Equal(before, await CountMigrationsAsync());
+        Assert.True(before.Pending > 0);
+        Assert.True(File.Exists(_databasePath));
+        Assert.Equal(earlier, Directory.EnumerateFiles(BackupDirectory, "*.db").Select(Path.GetFileName).Order(StringComparer.Ordinal).ToArray());
+        Assert.False(File.Exists(Path.Combine(BackupDirectory, "app-20261115-103000-v0.1.0.db")));
+        Assert.Equal("0.1.0", _settings.Current.LastRunVersion);
+        Assert.Equal(0, _settings.UpdateCalls);
+    }
+
+    private sealed class RejectingIntegrityCheck : IDatabaseIntegrityCheck
+    {
+        public Task<bool> IsIntactAsync(SqliteConnection connection, CancellationToken cancellationToken = default) => Task.FromResult(false);
     }
 
     private sealed class OptionsFactory(DbContextOptions<AppDbContext> options) : IDbContextFactory<AppDbContext>

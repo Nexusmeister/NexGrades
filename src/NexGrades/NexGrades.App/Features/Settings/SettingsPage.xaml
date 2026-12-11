@@ -145,7 +145,7 @@
                                          AutomationProperties.Name="{loc:Text Settings_Updates_Beta}"
                                          IsChecked="{Binding ViewModel.Updates.ReceiveBetaUpdates, Mode=TwoWay}" />
                         <ui:TextBlock FontTypography="Caption"
-                                      Appearance="Secondary"
+                                      Foreground="{DynamicResource Ng.Brush.TextSecondary}"
                                       TextWrapping="Wrap"
                                       MaxWidth="320"
                                       HorizontalAlignment="Left"
@@ -223,7 +223,7 @@
                         <ui:TextBlock MaxWidth="320"
                                       HorizontalAlignment="Right"
                                       FontTypography="Caption"
-                                      Appearance="Secondary"
+                                      Foreground="{DynamicResource Ng.Brush.TextSecondary}"
                                       TextWrapping="Wrap"
                                       Text="{loc:Text Settings_ResetDatabase_Unavailable}"
                                       Visibility="{Binding ViewModel.Database.IsAvailable, Converter={StaticResource InverseBooleanToVisibilityConverter}}" />

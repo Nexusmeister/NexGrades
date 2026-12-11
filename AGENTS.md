@@ -191,13 +191,14 @@ GradeBucket, Assessment, Grade, FinalGrade, SubjectParticipation, Note, Teacher,
 - `StartupDatabaseMigrator` first applies a reset scheduled by `DatabaseResetService`, before anything opens the
   database file. Pending migrations are then applied at startup by `DatabaseMigrationService`, which the migrator
   calls; the migrator takes the backup described below first when one is needed. Then
-  `SchoolYearService.EnsureActiveYearAsync` bootstraps an Active school year if none exists. `App.xaml.cs` calls the
-  migrator and then `EnsureActiveYearAsync`, in that order.
-- `Program.Main` runs `VelopackApp.Build().Run()` before `App` is created; it handles the installer's hook arguments
-  and returns on a normal start.
+  `SchoolYearService.EnsureActiveYearAsync` bootstraps an Active school year if none exists. `StartupSequence` (run by
+  `App.OnStartup` with `HostStartupSteps`) calls the migrator and then `EnsureActiveYearAsync`, in that order.
+- `Program.Main` hands its arguments to `Program.Start`, which runs `VelopackApp.Build().Run()` before `App` is
+  created. It handles the installer's hook arguments and returns on a normal start.
 - A startup failure at any step (host creation, configuration, database path, applying a scheduled reset,
   pre-migration backup, migration, host start) is logged at Critical, shown once in a message box, and ends the
-  process with exit code 1 (`StartupFailureHandler`, called from `App.OnStartup`).
+  process with exit code 1 (`StartupFailureHandler`, reached through `HostStartupSteps.ReportFailure` when
+  `StartupSequence` catches the failure).
 - Log files go to `IAppDataPaths.LogDirectory` in every environment, and the database override does not move them.
 
 **First-start onboarding** ([page](docs/domain/onboarding.md)):
@@ -219,7 +220,8 @@ GradeBucket, Assessment, Grade, FinalGrade, SubjectParticipation, Note, Teacher,
 - `AppThemeService` applies the saved theme before the main window shows, and `Settings:FilePath` (environment
   variable `Settings__FilePath`) moves only `settings.json`, for screenshots and tests.
 - Before a migration of an existing database, `DatabaseBackupService` makes a backup that must pass
-  `PRAGMA quick_check`; a failed backup stops startup before anything is migrated. Nothing restores a backup
+  the integrity check (`IDatabaseIntegrityCheck`, by default `SqliteQuickCheck`, which runs
+  `PRAGMA quick_check`); a failed backup stops startup before anything is migrated. Nothing restores a backup
   automatically. Backups hold pupil data, like the database (see `docs/decisions/0001-encryption-at-rest.md`).
 - A database reset goes through `DatabaseResetCoordinator` (App) and `DatabaseResetService` (Domain): it always makes
   a verified backup first and writes a marker that the next start applies. The start that applies it sets
@@ -311,6 +313,10 @@ particular:
   source view model. The target view model reads it by overriding
   `protected override Task OnNavigatedToAsync(object? parameter)`. The parameter is `null` when the page is opened
   without one (an Add flow), so reset to the add state. Do not add per-page singleton "request" or mailbox objects.
+  Back navigation (`INavigationService.GoBack`, the back button, Alt+Left) also goes through `PageNavigator`, via
+  `GuardedNavigationView.GoBack`. `PageNavigator` keeps a history of the view model types and parameters of the pages
+  left, so a transient page that is returned to gets its parameter again in `OnNavigatedToAsync`. View models must call
+  `INavigationService.GoBack`, never the base `NavigationView.GoBack`, which skips that history and the guard.
   `PageLifetimeTests` in `NexGrades.App.Tests` enforces this. It finds pages by implementing
   `INavigableView<TViewModel>`, so a new page must implement it to be checked. It asserts that each page and its view
   model share a lifetime, that the navigation roots in its `_rootPages` set are singletons, and that every other page

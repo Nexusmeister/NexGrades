@@ -32,7 +32,7 @@
         <StackPanel Grid.Row="0">
             <HeaderedContentControl Header="{Binding ViewModel.Title}"
                                     Style="{StaticResource Ng.PageHeader}" />
-            <ui:TextBlock Appearance="Secondary"
+            <ui:TextBlock Foreground="{DynamicResource Ng.Brush.TextSecondary}"
                           TextWrapping="Wrap"
                           Text="{Binding ViewModel.SchoolYearLabel}" />
         </StackPanel>
@@ -65,7 +65,7 @@
             <ds:FormPanel Style="{StaticResource Ng.FormPanel}">
                 <ui:TextBlock Text="{loc:Text Classes_BucketsPage_Intro}"
                               FontTypography="Caption"
-                              Appearance="Secondary"
+                              Foreground="{DynamicResource Ng.Brush.TextSecondary}"
                               TextWrapping="Wrap"
                               Margin="{StaticResource Ng.Margin.Related}" />
 
@@ -156,7 +156,7 @@
                               TextWrapping="Wrap"
                               Margin="{StaticResource Ng.Margin.Related}" />
                 <ui:TextBlock FontTypography="Caption"
-                              Appearance="Secondary"
+                              Foreground="{DynamicResource Ng.Brush.TextSecondary}"
                               TextWrapping="Wrap"
                               Margin="{StaticResource Ng.Margin.Related}"
                               Text="{Binding ViewModel.IssueText}"
@@ -182,7 +182,7 @@
                                                   Text="{Binding Name}" />
                                     <ui:TextBlock Grid.Column="1"
                                                   VerticalAlignment="Center"
-                                                  Appearance="Secondary"
+                                                  Foreground="{DynamicResource Ng.Brush.TextSecondary}"
                                                   Margin="{StaticResource Ng.Margin.InlineGap}"
                                                   Text="{Binding WeightText, StringFormat={loc:Text Subjects_DetailPage_Templates_Weight_Format}}" />
                                     <ui:Button Grid.Column="2"

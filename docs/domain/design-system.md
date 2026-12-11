@@ -129,7 +129,7 @@ them:
 | `Body` | Text, form labels (`Ng.FormField`), empty-state messages (`Ng.EmptyState`), note text and dates | `Ng.FormField`, `Ng.EmptyState` |
 | `Caption` | Hints, validation messages, metadata, setting descriptions (`Ng.SettingHeader`) and grade sheet column sub-headers | `StudentPage` validation text |
 
-Secondary text sets `Appearance="Secondary"`. This is the usual look of a hint or metadata. The page title uses the
+Secondary text sets `Foreground="{DynamicResource Ng.Brush.TextSecondary}"` (not `Appearance="Secondary"`, whose light-theme colour is too faint for small text: 6.2:1 on a white card, against 9.0:1 for this brush; in the dark theme both pass). This is the usual look of a hint or metadata. The page title uses the
 primary colour.
 
 ### Tabular figures
@@ -157,7 +157,7 @@ All colours are theme brushes, used through `DynamicResource`. No XAML file in t
 | Meaning | Brush | Also shown by |
 |---|---|---|
 | Default text | `TextFillColorPrimaryBrush` | Nothing extra |
-| Hints and metadata | `TextFillColorSecondaryBrush` | The `Caption` step |
+| Hints and metadata | `Ng.Brush.TextSecondary` (`TextFillColorPrimary` at 80%) | The `Caption` step |
 | Disabled, voided, not enrolled or exempt | `TextFillColorDisabledBrush` with `SubtleFillColorSecondaryBrush` as the cell fill | A symbol (`Subtract16`, `Prohibited16`, `DismissCircle16`), italic text for a row of an exempt or left student, the "Voided" caption, and the 0.6 opacity of a voided grade on the student page |
 | Error | `SystemFillColorCriticalBrush` | A 2-pixel border and an `ErrorCircle16` symbol on an invalid grade cell. The cell tooltip gives the reason. |
 | Caution | `SystemFillColorCautionBrush` | The "Exempt" badge on the student page. `Ng.Icon.Caution` colours a `Warning24` icon in front of a failed close on the school year page. |
@@ -228,7 +228,7 @@ rows, and the content always sits in the `*` row. See [Known gaps](#known-gaps).
 ```
 
 `PageHeader` takes an optional caption in its `Content`. The grade sheet uses it for the school year, as a
-`ui:TextBlock` with `FontTypography="Body"` and `Appearance="Secondary"`. A header without a caption passes no
+`ui:TextBlock` with `FontTypography="Body"` and `Foreground="{DynamicResource Ng.Brush.TextSecondary}"`. A header without a caption passes no
 content.
 
 ## Shared styles

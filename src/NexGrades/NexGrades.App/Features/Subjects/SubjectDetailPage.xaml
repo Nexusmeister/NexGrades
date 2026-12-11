@@ -73,7 +73,7 @@
                 <ds:FormPanel Style="{StaticResource Ng.FormPanel}">
                     <ui:TextBlock Text="{loc:Text Subjects_DetailPage_Templates_Intro}"
                                   FontTypography="Caption"
-                                  Appearance="Secondary"
+                                  Foreground="{DynamicResource Ng.Brush.TextSecondary}"
                                   TextWrapping="Wrap"
                                   Margin="{StaticResource Ng.Margin.Related}" />
 
@@ -176,7 +176,7 @@
                                                       Text="{Binding Name}" />
                                         <ui:TextBlock Grid.Column="1"
                                                       VerticalAlignment="Center"
-                                                      Appearance="Secondary"
+                                                      Foreground="{DynamicResource Ng.Brush.TextSecondary}"
                                                       Margin="{StaticResource Ng.Margin.InlineGap}"
                                                       Text="{Binding WeightText, StringFormat={loc:Text Subjects_DetailPage_Templates_Weight_Format}}" />
                                         <ui:Button Grid.Column="2"

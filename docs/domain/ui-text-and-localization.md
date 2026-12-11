@@ -136,13 +136,16 @@ Further rules:
 
 ## Startup order
 
-`App.xaml.cs` (`OnStartup`) sets the language before anything shows text or formats a date:
+`StartupSequence` (run by `App.OnStartup` through `HostStartupSteps`) sets the language before anything shows text or
+formats a date:
 
 1. The host is created (logging, crash handlers, telemetry services, the services and the database registration).
 2. The startup lines are logged and the telemetry listeners are created.
 3. `AppLanguageService.InitializeAsync` reads the saved setting and resolves the cultures. It never throws: an
    unreadable file means the System setting.
-4. `UiCultureApplier.Apply` records the cultures and applies them to the process (see below).
+4. `UiCultureApplier.Apply` records the cultures and applies them to the process. The step is synchronous, because
+   `CultureInfo.Current*` is async-local: a change made inside an async method is reverted when that method returns
+   (see below).
 5. The legacy database is relocated, the database is backed up and migrated, the Active year is bootstrapped, the
    theme is applied and the host starts.
 
@@ -280,7 +283,10 @@ infinitive for buttons, the quotation marks and the spacing before `%`, and it l
 - `NexGrades.App/Features/SchoolYears/ReadinessItemText.cs`
 - `NexGrades.App/Infrastructure/UserSettings.cs`
 - `NexGrades.App/Infrastructure/StartupFailureHandler.cs`
-- `NexGrades.App/App.xaml.cs`
+- `NexGrades.App/App.xaml.cs` (`OnStartup`)
+- `NexGrades.App/Infrastructure/StartupSequence.cs`
+- `NexGrades.App/Infrastructure/IStartupSteps.cs`
+- `NexGrades.App/Infrastructure/HostStartupSteps.cs`
 - `NexGrades.App/Features/Export/SubjectOverviewExcelWriter.cs`
 - `NexGrades.App/Features/Export/NoteExcelWriter.cs`
 - `NexGrades.App.Tests/Localization/`

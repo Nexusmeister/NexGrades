@@ -40,4 +40,9 @@
 
     <!-- Same face as WPF-UI's ContentControlThemeFontFamily; a token so views never repeat the name. -->
     <FontFamily x:Key="Ng.FontFamily">Segoe UI Variable Text, Segoe UI</FontFamily>
+
+    <!-- Secondary text (descriptions, hints, metadata) instead of Appearance="Secondary". WPF-UI's TextFillColorSecondaryBrush
+         is 62% black in the light theme, which thin Caption text renders too faintly to read on a white card. This is the
+         primary text colour at 80% opacity, so it still follows the theme: contrast is well above 4.5:1 in both themes. -->
+    <SolidColorBrush x:Key="Ng.Brush.TextSecondary" Color="{DynamicResource TextFillColorPrimary}" Opacity="0.8" />
 </ResourceDictionary>

@@ -62,6 +62,47 @@ of paying for the same mistake again.
   change). The confirm-by-behaviour lesson is related to PR #257 (check a hypothesis against the evidence before
   fixing) and PR #246, but it is new.
 
+### 2026-12-10: PR #322 (issue #309) Light theme secondary text legibility
+
+- **Cost and friction:** no CI fix rounds and no denied actions. The issue's stated cause, a wrong resource, was
+  wrong: WPF-UI's Secondary text brush already passes WCAG AA contrast on paper. The real problem was thin 12px
+  text. The fix is a darker `Ng.Brush.TextSecondary` at 0.8 opacity, found by measuring the contrast ratio and the
+  rendered pixels. One review round (reviewer, sonnet) gave no blockers or majors and two minors, both no action:
+  icons still use `TextFillColorSecondaryBrush`, and `ui:Badge` Secondary is not text. `SchoolYearPage` was left
+  out, because the parallel PR #315 edits it; it moves to follow-up #321. Sleep-based waits returned instantly in
+  this harness and cost many wasted calls. About 4 role-agent runs: ui-designer (sonnet) 1, reviewer (sonnet) 1,
+  docs-writer (haiku) 1, plus the orchestrator.
+- **Lessons:**
+  - Measure a contrast report on the rendered pixels as well as the resource value before choosing a fix; a value
+    that passes on paper can still fail on thin text.
+  - When a parallel open PR edits a page, move that page to a follow-up issue that names the PR it waits on.
+  - In this harness, wait for agent notifications instead of counted sleeps.
+- **Repeat check:** the measure-first lesson is close to PR #257 (check a UI hypothesis against the reported
+  screenshots before fixing), so the lead should weigh it under the Escalation rule. The parallel-PR lesson is new.
+  The wait lesson repeats PR #196, #219, #226, #233, #234, #238, #240, #255, #257, #262, #266, #269, #272 and #318;
+  it is already a rule in `.claude/agents/issue-orchestrator.md`, so no new escalation.
+
+### 2026-12-10: PR #323 (issue #303) Make startup order, Velopack hook and backup integrity check testable
+
+- **Cost and friction:** the work was interrupted twice by the account usage limit. The architect run and then a
+  tester run were cut off and resumed, with no work lost. The tester's first run created all tests before it was
+  cut off, so a second tester run only verified and mutation-checked them. csharp-coder left two `LoggerMessage`
+  methods in `App.xaml.cs` unused after an extraction. docs-writer found them, not the coder, and a follow-up agent
+  run fixed them. Merging `origin/dev` conflicted once in `docs/workflow/test-audit.md` (F1 closed by PR #302, F2
+  and F3 closed here), and the conflict was resolved by hand. Review was opus, one round, with no blockers or majors
+  and four minors left as no action: the column placement of a test-audit table, the real `HostStartupSteps` tested
+  only on a host-creation failure, a culture test without a real yield, and the doc comment of an optional
+  constructor parameter. About 11 role-agent runs: architect (opus), reviewer (opus), csharp-coder and tester
+  (sonnet), and docs-writer and the small coder fixes (haiku).
+- **Lessons:**
+  - Tell csharp-coder to remove members that an extraction leaves unused.
+  - After a rate-limit cut-off, check the worktree before re-running a role.
+  - Keep fixes to `docs/workflow/test-audit.md` rows in the same docs run as the code that closes them.
+- **Repeat check:** the usage-limit cut-off repeats PR #219, #272, #278, #281, #291, #293, #316 and #320, so the lead
+  decides under the Escalation rule. The check-before-re-run lesson is close to PR #281 and PR #291 (commit the
+  worktree before a long wait, so a cut-off loses nothing), so the lead should weigh it under the same rule. The
+  unused-member lesson and the test-audit row lesson are new.
+
 ### 2026-12-10: PR #320 (issue #315) School year page: closed-on date no longer clipped by the lock icon
 
 - **Cost and friction:** the first ui-designer run was cut off by a usage limit after one XAML edit, and it was
@@ -81,6 +122,29 @@ of paying for the same mistake again.
   under the Escalation rule. The narrow-width lesson is new. The trade-off lesson is new. The wait lesson repeats PR
   #196, #219, #226, #233, #234, #238, #240, #255, #257, #262, #266, #269 and #272; it is already a rule in
   `.claude/agents/issue-orchestrator.md`, so no new escalation.
+
+### 2026-12-10: PR #319 (issue #307) Keep the page parameter on back navigation
+
+- **Cost and friction:** the first csharp-coder run was cut off by a usage limit and was re-run once. One review
+  round found no blockers or majors, only minors: an unbounded navigation history, undocumented assumptions, missing
+  tests for plain `Navigate`, the back button and a refused back, and a missing `AGENTS.md` note. The minors in
+  scope were fixed in one more round, and a second review at the new SHA followed. The coder could have capped the
+  history, and the tester could have covered those paths on the first run. Two cosmetic minors were left as no
+  action. No CI fix round so far. The sandbox denied the tester a mutation check, and it was not retried. One full
+  App test run failed once (1 failure, partial count) while a format run overlapped in the same worktree; two clean
+  reruns passed (1286 tests). Role-agent runs: csharp-coder (sonnet) 3, one of them cut off, tester (sonnet) 1,
+  docs-writer (haiku) 2 and reviewer (sonnet) 2. No architect.
+- **Lessons:**
+  - Brief the csharp-coder with every path a change touches (plain navigate, the back button, a refused back), and
+    cap any history it keeps by design.
+  - Do not run `dotnet format` and `dotnet test` at the same time in one worktree; run them one after the other.
+  - Report a denied mutation check to the lead; do not retry it in another form.
+- **Repeat check:** the usage-limit cut-off repeats PR #219, #272, #278, #281, #291 and #293, so the lead decides
+  under the Escalation rule. The missing-path lesson is close to PR #212 and PR #238 (a test must reach the guard it
+  names), so the lead should weigh it under the same rule. The overlapping-run failure is related to PR #228 and
+  PR #235 (parallel builds in one worktree), but it was a flaky test run, not a build artifact. The denied-check
+  lesson repeats PR #262, PR #290 and PR #291 (report a denial, do not work around it), so it goes to the lead under
+  the Escalation rule. The unbounded-history finding is new.
 
 ### 2026-12-10: PR #318 (issue #302) Remove unused AverageService
 

@@ -14,8 +14,8 @@ public static class UiCultureApplier
 
     /// <summary>
     /// Applies the cultures to the process, synchronously, before any window exists. The
-    /// <c>CultureInfo.DefaultThreadCurrent*</c> values are essential: <c>App.OnStartup</c> is an <c>async void</c>
-    /// method, and the thread culture is an async-local value that is reset to the default after an <c>await</c>, so
+    /// <c>CultureInfo.DefaultThreadCurrent*</c> values are essential: the startup sequence is asynchronous,
+    /// and the thread culture is an async-local value that is reset to the default after an <c>await</c>, so
     /// setting only <c>CurrentCulture</c> would be lost as soon as startup resumes. They also give every thread pool
     /// and new thread the same cultures. The WPF <see cref="FrameworkElement.LanguageProperty"/> default is replaced
     /// once per process, so XAML bindings format in the format culture instead of en-US; the registration can only
