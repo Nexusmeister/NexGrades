@@ -7,13 +7,13 @@ namespace NexGrades.App.Tests.Composition;
 /// Scans the App's C# sources for icons that are not the 24 size. The 32 and 20 sizes of a
 /// <c>SymbolRegular</c> render as a letter in a snackbar, so code uses the *24 glyphs only.
 /// </summary>
-public static partial class SnackbarIconRulesTests
+public static partial class AppIconRulesTests
 {
     [GeneratedRegex(@"SymbolRegular\.(?<name>\w+)", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000)]
     private static partial Regex IconPattern();
 
     [Fact]
-    public static void SnackbarIcons_Use24Size_InAppCode()
+    public static void AppIcons_Use24Size_InAppCode()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         while (dir is not null && !Directory.Exists(Path.Combine(dir.FullName, "NexGrades.App")))
