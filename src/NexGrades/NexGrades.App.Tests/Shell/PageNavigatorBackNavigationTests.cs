@@ -249,7 +249,7 @@ public sealed class PageNavigatorBackNavigationTests
             // Runs the cleanup at once, like the shell does once the navigation callbacks have finished.
             Navigator = new PageNavigator(Service, NullLogger<PageNavigator>.Instance, _ => { });
             Navigation.Guard = Navigator;
-            Navigation.Navigated += (_, args) => Navigator.SetCurrent((args.Page as FrameworkElement)?.DataContext as ViewModel);
+            Navigation.Navigated += (_, args) => Navigator.OnNavigated(args.Page);
         }
 
         public List<object?> Received { get; } = [];
@@ -301,7 +301,7 @@ public sealed class PageNavigatorBackNavigationTests
         public DetailPage(RecordingViewModel viewModel)
         {
             ViewModel = viewModel;
-            DataContext = viewModel;
+            DataContext = this;
         }
 
         public RecordingViewModel ViewModel { get; }
@@ -312,7 +312,7 @@ public sealed class PageNavigatorBackNavigationTests
         public SubPage(RecordingViewModel2 viewModel)
         {
             ViewModel = viewModel;
-            DataContext = viewModel;
+            DataContext = this;
         }
 
         public RecordingViewModel2 ViewModel { get; }
