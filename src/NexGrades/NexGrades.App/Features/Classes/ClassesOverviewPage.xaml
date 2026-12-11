@@ -29,7 +29,7 @@
                 <StackPanel Orientation="Horizontal">
                     <TextBlock Text="{Binding Label}" />
                     <TextBlock Margin="8,0,0,0"
-                               Foreground="{DynamicResource TextFillColorSecondaryBrush}">
+                               Foreground="{DynamicResource Ng.Brush.TextSecondary}">
                         <TextBlock.Style>
                             <Style TargetType="TextBlock">
                                 <Style.Triggers>

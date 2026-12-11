@@ -41,7 +41,7 @@ Use only `FontTypography` values and don't set `FontSize` by hand:
 - `Body` for text
 - `Caption` for hints and metadata
 
-Secondary text uses `Appearance="Secondary"`. The step each element uses, and the tabular figures for numbers,
+Secondary text uses `Foreground="{DynamicResource Ng.Brush.TextSecondary}"`, not `Appearance="Secondary"` (too faint in the light theme). The step each element uses, and the tabular figures for numbers,
 are in [design system](../../../docs/domain/design-system.md).
 
 ## Controls
@@ -67,7 +67,7 @@ for confirmation in a dialog that says what happens and that it can be undone.
 
 - The colour role of each state (error, voided, exempt, closed year, focus) is in [design system](../../../docs/domain/design-system.md).
 - Use theme brushes only, through `DynamicResource`: `TextFillColorPrimaryBrush`,
-  `TextFillColorSecondaryBrush`, `CardBackgroundFillColorDefaultBrush`, `ControlStrokeColorDefaultBrush`,
+  `Ng.Brush.TextSecondary`, `CardBackgroundFillColorDefaultBrush`, `ControlStrokeColorDefaultBrush`,
   `SystemFillColorCriticalBrush` and so on. No hex colors.
 - Never use color as the only signal (e.g. for failing grades); pair it with text or an icon.
 

@@ -29,7 +29,7 @@
                                       TextTrimming="CharacterEllipsis" />
                         <ContentPresenter x:Name="Caption"
                                           Margin="{StaticResource Ng.Margin.Tight}"
-                                          TextElement.Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                          TextElement.Foreground="{DynamicResource Ng.Brush.TextSecondary}" />
                     </StackPanel>
                     <ControlTemplate.Triggers>
                         <Trigger Property="Content" Value="{x:Null}">
@@ -117,7 +117,7 @@
                 <ControlTemplate TargetType="ContentControl">
                     <ui:TextBlock Text="{TemplateBinding Content}"
                                   FontTypography="Body"
-                                  Appearance="Secondary"
+                                  Foreground="{DynamicResource Ng.Brush.TextSecondary}"
                                   TextWrapping="Wrap" />
                 </ControlTemplate>
             </Setter.Value>
@@ -209,7 +209,7 @@
                         <ui:TextBlock x:Name="Description"
                                       Text="{TemplateBinding Content}"
                                       FontTypography="Caption"
-                                      Appearance="Secondary"
+                                      Foreground="{DynamicResource Ng.Brush.TextSecondary}"
                                       TextWrapping="Wrap" />
                     </StackPanel>
                     <ControlTemplate.Triggers>

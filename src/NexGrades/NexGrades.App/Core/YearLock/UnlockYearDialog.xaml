@@ -51,7 +51,7 @@
 
         <!-- Why Unlock was refused -->
         <ui:TextBlock FontTypography="Caption"
-                      Appearance="Secondary"
+                      Foreground="{DynamicResource Ng.Brush.TextSecondary}"
                       TextWrapping="Wrap"
                       Text="{Binding ValidationMessage}"
                       Visibility="{Binding HasValidationMessage, Converter={StaticResource BooleanToVisibilityConverter}}" />

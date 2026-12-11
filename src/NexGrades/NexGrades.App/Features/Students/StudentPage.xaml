@@ -124,7 +124,7 @@
 
                     <!-- Why Save is disabled -->
                     <ui:TextBlock FontTypography="Caption"
-                                  Appearance="Secondary"
+                                  Foreground="{DynamicResource Ng.Brush.TextSecondary}"
                                   TextWrapping="Wrap"
                                   Text="{Binding ViewModel.StudentValidationMessage}"
                                   Visibility="{Binding ViewModel.HasStudentValidationMessage, Converter={StaticResource BooleanToVisibilityConverter}}"/>
@@ -190,7 +190,7 @@
                                                           Text="{Binding ViewModel.Grades.EditorTitle}"/>
                                             <ui:TextBlock Margin="{StaticResource Ng.Margin.Block}"
                                                           FontTypography="Caption"
-                                                          Appearance="Secondary"
+                                                          Foreground="{DynamicResource Ng.Brush.TextSecondary}"
                                                           Text="{Binding ViewModel.Grades.EditorBucketName}"/>
 
                                             <HeaderedContentControl Header="{loc:Text Students_StudentPage_Assessment_Header}"
@@ -246,7 +246,7 @@
 
                                             <!-- Why Save is disabled -->
                                             <ui:TextBlock FontTypography="Caption"
-                                                          Appearance="Secondary"
+                                                          Foreground="{DynamicResource Ng.Brush.TextSecondary}"
                                                           TextWrapping="Wrap"
                                                           Text="{Binding ViewModel.Grades.GradeValidationMessage}"
                                                           Visibility="{Binding ViewModel.Grades.HasGradeValidationMessage, Converter={StaticResource BooleanToVisibilityConverter}}"/>
@@ -354,10 +354,10 @@
                                                                                           Text="{Binding Name}"/>
                                                                             <ui:TextBlock Margin="0,0,16,0"
                                                                                           FontTypography="Caption"
-                                                                                          Appearance="Secondary"
+                                                                                          Foreground="{DynamicResource Ng.Brush.TextSecondary}"
                                                                                           Text="{Binding WeightText}"/>
                                                                             <ui:TextBlock FontTypography="Caption"
-                                                                                          Appearance="Secondary"
+                                                                                          Foreground="{DynamicResource Ng.Brush.TextSecondary}"
                                                                                           Text="{Binding AverageText, StringFormat={loc:Text Students_StudentPage_Average_Format}}"/>
                                                                         </WrapPanel>
                                                                         <ui:Button Grid.Column="1"
@@ -400,7 +400,7 @@
                                                                                                           Text="{Binding Label}"
                                                                                                           Visibility="{Binding Label, Converter={StaticResource NonEmptyStringToVisibilityConverter}}"/>
                                                                                             <ui:TextBlock FontTypography="Caption"
-                                                                                                          Appearance="Secondary"
+                                                                                                          Foreground="{DynamicResource Ng.Brush.TextSecondary}"
                                                                                                           TextWrapping="Wrap"
                                                                                                           Text="{Binding Comment}"
                                                                                                           Visibility="{Binding Comment, Converter={StaticResource NonEmptyStringToVisibilityConverter}}"/>
@@ -534,13 +534,13 @@
                                                                   TextWrapping="Wrap"
                                                                   Text="{Binding Text}"/>
                                                     <ui:TextBlock FontTypography="Caption"
-                                                                  Appearance="Secondary"
+                                                                  Foreground="{DynamicResource Ng.Brush.TextSecondary}"
                                                                   Text="{Binding CreatedOnDisplay}"/>
                                                     <ui:TextBlock FontTypography="Caption"
-                                                                  Appearance="Secondary"
+                                                                  Foreground="{DynamicResource Ng.Brush.TextSecondary}"
                                                                   Text="{Binding EditedOnDisplay}"/>
                                                     <ui:TextBlock FontTypography="Caption"
-                                                                  Appearance="Secondary"
+                                                                  Foreground="{DynamicResource Ng.Brush.TextSecondary}"
                                                                   Text="{Binding ArchivedOnDisplay}"/>
                                                 </StackPanel>
 
