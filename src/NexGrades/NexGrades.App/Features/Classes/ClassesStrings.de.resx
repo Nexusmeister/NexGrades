@@ -38,7 +38,12 @@
   <data name="Classes_ClassPage_Create_ClosedYear" xml:space="preserve"><value>Die Klasse konnte nicht angelegt werden, weil das Schuljahr abgeschlossen ist.</value></data>
   <data name="Classes_ClassPage_Rename_ClosedYear" xml:space="preserve"><value>Die Klasse konnte nicht umbenannt werden, weil ihr Schuljahr abgeschlossen ist.</value></data>
   <data name="Classes_ClassPage_Create_Failed_Format" xml:space="preserve"><value>Die Klasse konnte nicht angelegt werden. Geben Sie einen Namen mit höchstens {0} Zeichen ein und stellen Sie sicher, dass es ein aktives Schuljahr gibt.</value><comment>{0} is the maximum number of characters of a class name.</comment></data>
-  <data name="Classes_ClassPage_Rename_Failed_Format" xml:space="preserve"><value>Die Klasse konnte nicht umbenannt werden. Geben Sie einen Namen mit höchstens {0} Zeichen ein und kontrollieren Sie, ob die Klasse nicht bereits in das nächste Schuljahr übernommen oder archiviert wurde.</value><comment>{0} is the maximum number of characters of a class name.</comment></data>
+  <data name="Classes_ClassPage_Rename_Failed_Format" xml:space="preserve"><value>Die Klasse konnte nicht umbenannt werden. Geben Sie einen Namen mit höchstens {0} Zeichen ein.</value><comment>{0} is the maximum number of characters of a class name.</comment></data>
+  <data name="Classes_ClassPage_Rename_RolledForward" xml:space="preserve"><value>Die Klasse konnte nicht umbenannt werden, weil sie übernommen wurde. Benennen Sie stattdessen die aktuelle Klasse um.</value></data>
+  <data name="Classes_ClassPage_Rename_Archived" xml:space="preserve"><value>Die Klasse konnte nicht umbenannt werden, weil sie archiviert wurde.</value></data>
+  <data name="Classes_ClassPage_Name_ReadOnly_RolledForward_Format" xml:space="preserve"><value>Diese Klasse wurde in {0} übernommen. Benennen Sie stattdessen die aktuelle Klasse um.</value><comment>{0} is the name of the class it was rolled forward to.</comment></data>
+  <data name="Classes_ClassPage_Name_ReadOnly_RolledForwardNoSuccessor" xml:space="preserve"><value>Diese Klasse wurde übernommen. Benennen Sie stattdessen die aktuelle Klasse um.</value></data>
+  <data name="Classes_ClassPage_Name_ReadOnly_Archived" xml:space="preserve"><value>Diese Klasse wurde archiviert und behält ihren Namen.</value></data>
   <data name="Classes_ClassPage_Saved" xml:space="preserve"><value>Die Klasse wurde gespeichert.</value></data>
   <data name="Classes_ClassPage_AssignSubjects" xml:space="preserve"><value>Fächer zuordnen ...</value></data>
   <data name="Classes_ClassPage_AssignSubjects_Tooltip" xml:space="preserve"><value>Fächer auswählen, die in dieser Klasse unterrichtet werden</value></data>

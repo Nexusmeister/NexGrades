@@ -99,12 +99,45 @@ public sealed class ClassService(IDbContextFactory<AppDbContext> contextFactory)
         });
 
     /// <summary>
+    /// Reads the status of a class instance and, for a rolled-forward one, the name of its successor, so the class page
+    /// can explain why the name is read-only. The successor is the instance of the same cohort in the earliest later
+    /// school year.
+    /// </summary>
+    /// <exception cref="InvariantViolationException">The class does not exist.</exception>
+    public Task<ClassRenameState> GetRenameStateAsync(int classInstanceId, CancellationToken cancellationToken = default) =>
+        DomainOperation.RunAsync("ClassService.GetRenameState", async () =>
+        {
+            await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
+            var classInstance = await context.ClassInstances
+                .AsNoTracking()
+                .Where(ci => ci.Id == classInstanceId)
+                .Select(ci => new { ci.Status, ci.ClassGroupId, ci.SchoolYear.StartDate })
+                .FirstOrDefaultAsync(cancellationToken)
+                ?? throw new InvariantViolationException($"Class instance {classInstanceId} does not exist.");
+
+            if (classInstance.Status != ClassInstanceStatus.RolledForward)
+            {
+                return new ClassRenameState(classInstance.Status, null);
+            }
+
+            var successorName = await context.ClassInstances
+                .AsNoTracking()
+                .Where(ci => ci.ClassGroupId == classInstance.ClassGroupId && ci.SchoolYear.StartDate > classInstance.StartDate)
+                .OrderBy(ci => ci.SchoolYear.StartDate).ThenBy(ci => ci.Id)
+                .Select(ci => ci.Name)
+                .FirstOrDefaultAsync(cancellationToken);
+
+            return new ClassRenameState(classInstance.Status, successorName);
+        });
+
+    /// <summary>
     /// Renames an Active class instance. The cohort label of its <see cref="ClassGroup"/> is left alone. Saving
     /// the same name is a no-op, even if that name is longer than <see cref="MaxNameLength"/>.
     /// </summary>
     /// <exception cref="InvariantViolationException">
-    /// The name is empty, the class does not exist, the name changes and is longer than <see cref="MaxNameLength"/>, or it is no longer Active (rolled forward or archived).
+    /// The name is empty, the class does not exist, or the name changes and is longer than <see cref="MaxNameLength"/>.
     /// </exception>
+    /// <exception cref="ClassNotRenamableException">The class is no longer Active (rolled forward or archived).</exception>
     /// <exception cref="ClosedYearException">The class's school year is closed and not unlocked.</exception>
     public Task RenameClassAsync(int classInstanceId, string newName, CancellationToken cancellationToken = default) =>
         DomainOperation.RunAsync("ClassService.RenameClass", async () =>
@@ -119,9 +152,7 @@ public sealed class ClassService(IDbContextFactory<AppDbContext> contextFactory)
 
             if (classInstance.Status != ClassInstanceStatus.Active)
             {
-                throw new InvariantViolationException(
-                    $"Class instance {classInstanceId} is {classInstance.Status}; " +
-                    "a rolled-forward or archived class keeps its historic name.");
+                throw new ClassNotRenamableException(classInstanceId, classInstance.Status);
             }
 
             if (classInstance.Name == trimmedName)

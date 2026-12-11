@@ -27,14 +27,18 @@ students overview asks it before it adds a student (see [Students and enrollment
 historic one.
 
 `ClassService.RenameClassAsync` renames an `Active` instance in place. A rolled-forward or archived instance
-keeps its historic name, so renaming it is refused. The cohort label of the `ClassGroup` is not changed.
+keeps its historic name, so renaming it is refused with `ClassNotRenamableException`. That exception is a subtype of
+`InvariantViolationException` that carries the status, so the UI can word the two cases differently.
+`ClassService.GetRenameStateAsync` returns a `ClassRenameState`: the status and, for a rolled-forward instance, the
+name of its successor, which is the same cohort's instance in the earliest later school year. The class page reads it
+to explain why the name is read-only. The cohort label of the `ClassGroup` is not changed.
 
 An `Active` instance of a Closed year is still renamable by `ClassService`, so the closed-year lock decides. The
-class page shows the shared year lock bar and enables Save only while the class's year (when editing) or the Active
-year (when adding) is writable. Its validity check is separate: Save also needs a valid name. A change of writability
-never clears the typed name. If a save still reaches `ClosedYearAuditInterceptor` and throws `ClosedYearException`,
-the page shows a message and refreshes the lock. An unlocked year accepts the rename and writes audit entries. See
-[Closed-year lock and audit](closed-year-lock-and-audit.md).
+class page shows the shared year lock bar and enables Save only while the name is editable and the class's year (when
+editing) or the Active year (when adding) is writable. Its validity check is separate: Save also needs a valid name. A
+change of writability never clears the typed name. If a save still reaches `ClosedYearAuditInterceptor` and throws
+`ClosedYearException`, the page shows a message and refreshes the lock. An unlocked year accepts the rename and writes
+audit entries. See [Closed-year lock and audit](closed-year-lock-and-audit.md).
 
 A new or changed name is at most 20 characters (`ClassService.MaxNameLength`). This is not a schema limit. A
 longer name that already exists, for example one rolled forward unchanged, stays valid and can be saved unchanged.
@@ -79,6 +83,10 @@ creates a `SubjectInstance` is the subject assignment on the class page (see
 The class page (`ClassViewModel`) edits the name of a class and its subjects. The subjects section is shown for an
 existing class only.
 
+- For a rolled-forward or archived class the name is shown read-only, with a hint, and Save is disabled. The hint names
+  the successor of a rolled-forward class when `GetRenameStateAsync` finds one, and says so without a name otherwise. A
+  save that `ClassService` still refuses with `ClassNotRenamableException` (the class changed after the page loaded)
+  shows a message, reads the status again and keeps the typed name.
 - "Assign subjects…" (German "Fächer zuordnen ...") opens a checklist of the catalogue subjects that are not yet
   assigned to the class. It is `SelectItemsDialog`, the reusable checklist in `Core/SelectItems`, which takes its
   texts from the caller. Confirming needs at least one checked subject, and then all checked subjects are assigned in
@@ -148,7 +156,9 @@ See [Rules by area](../../AGENTS.md#rules-by-area) in `AGENTS.md`.
 - `NexGrades.Data/Entities/ClassGroup.cs`
 - `NexGrades.Data/Entities/ClassInstance.cs`
 - `NexGrades.Data/Entities/Teacher.cs`
-- `NexGrades.Domain/Classes/ClassService.cs`
+- `NexGrades.Domain/Classes/ClassService.cs` (`RenameClassAsync`, `GetRenameStateAsync`)
+- `NexGrades.Domain/Classes/ClassNotRenamableException.cs`
+- `NexGrades.Domain/Classes/ClassRenameState.cs`
 - `NexGrades.Domain/Classes/RolloverService.cs`
 - `NexGrades.Domain/Classes/ClassRolloverState.cs`
 - `NexGrades.Domain/Subjects/SubjectAssignmentService.cs`

@@ -37,6 +37,26 @@ of paying for the same mistake again.
 
 ## Entries
 
+### 2026-12-11: PR #326 (issue #314) Class edit: name and Save stay enabled for a rolled-forward class and fail with a generic message
+
+- **Cost and friction:** no CI fix rounds. One review round (reviewer, sonnet) with no blockers or majors and three
+  out-of-scope minors, all recorded as no action. A test owned by the tester broke when the planned exception
+  subtype was added, and the tester fixed it. csharp-coder split a method to satisfy MA0051 instead of suppressing
+  the analyzer. One unrelated App test, `UpdateSettingsViewModelTests` (the toggle snackbar), failed once and passed
+  on rerun. Role-agent runs: architect, csharp-coder, ui-designer, tester and reviewer (sonnet), and docs-writer
+  (haiku) twice, one of them for this entry. Merging `origin/dev` before the push touched App XAML, so the smoke
+  start was repeated at the head.
+- **Lessons:**
+  - When a planned exception subtype is added, have the architect list the existing tests that match the base
+    type, so the tester updates them in the same run.
+  - Brief csharp-coder to split a method that reaches MA0051, not to suppress the analyzer.
+  - After a merge of `origin/dev` that touches App code, repeat the smoke start at the merged head before the push.
+  - Name an unrelated test that fails once, with its rerun result, in the handback.
+- **Repeat check:** the MA0051 lesson repeats PR #235 and PR #280, so it goes to the lead under the Escalation rule.
+  The exception-test lesson is new. The merge-then-smoke lesson is related to PR #276 and PR #278 (smoke start at two
+  commits), but it is a different lesson. The flaky-test lesson is related to PR #319 (one App test run failed once),
+  but that cause was an overlapping format run, so it is a different lesson.
+
 ### 2026-12-11: PR #325 (issue #321) School year page secondary text
 
 - **Cost and friction:** no CI fix rounds and no denied actions. One reviewer pass (sonnet) at 01ecc04 gave no

@@ -233,9 +233,11 @@ public class ClassServiceTests
         using var env = new Env();
         var id = await SeedClassAsync(env, classStatus: status);
 
-        await Assert.ThrowsAsync<InvariantViolationException>(() => env.Service.RenameClassAsync(id, "Test 5C"));
+        var exception = await Assert.ThrowsAsync<ClassNotRenamableException>(() => env.Service.RenameClassAsync(id, "Test 5C"));
 
+        Assert.Equal(status, exception.Status);
         Assert.Equal("Test 5A", (await LoadInstanceAsync(env, id)).Name);
+        Assert.Empty(await ClassAuditEntriesAsync(env));
     }
 
     [Fact]
@@ -374,6 +376,113 @@ public class ClassServiceTests
         await env.Service.RenameClassAsync(id, "Test 5C");
 
         Assert.Equal("Test 5C", (await LoadInstanceAsync(env, id)).Name);
+    }
+
+    // ---------- GetRenameStateAsync ----------
+
+    private static async Task<int> SeedInstanceInNewYearAsync(Env env, int groupId, int startYear, string name)
+    {
+        await using var context = env.SeedContext();
+        var year = new SchoolYear
+        {
+            Label = $"{startYear}/{startYear + 1}",
+            StartDate = new DateTime(startYear, 8, 1),
+            EndDate = new DateTime(startYear + 1, 7, 31),
+            Status = SchoolYearStatus.Planned,
+        };
+        var instance = new ClassInstance { ClassGroupId = groupId, SchoolYear = year, Name = name };
+        context.AddRange(year, instance);
+        await context.SaveChangesAsync();
+        return instance.Id;
+    }
+
+    private static async Task<int> GroupIdOfAsync(Env env, int classId) =>
+        (await LoadInstanceAsync(env, classId)).ClassGroupId;
+
+    [Fact]
+    public async Task GetRenameStateAsync_ReturnsActiveWithoutSuccessor_ForActiveInstance()
+    {
+        using var env = new Env();
+        var id = await SeedClassAsync(env);
+        await SeedInstanceInNewYearAsync(env, await GroupIdOfAsync(env, id), 2026, "Test 6A");
+
+        var state = await env.Service.GetRenameStateAsync(id);
+
+        Assert.Equal(ClassInstanceStatus.Active, state.Status);
+        Assert.Null(state.SuccessorName);
+    }
+
+    [Fact]
+    public async Task GetRenameStateAsync_ReturnsSuccessorName_ForRolledForwardInstance()
+    {
+        using var env = new Env();
+        var id = await SeedClassAsync(env, classStatus: ClassInstanceStatus.RolledForward);
+        await SeedInstanceInNewYearAsync(env, await GroupIdOfAsync(env, id), 2026, "Test 6A");
+
+        var state = await env.Service.GetRenameStateAsync(id);
+
+        Assert.Equal(ClassInstanceStatus.RolledForward, state.Status);
+        Assert.Equal("Test 6A", state.SuccessorName);
+    }
+
+    [Fact]
+    public async Task GetRenameStateAsync_ReturnsNullSuccessor_ForRolledForwardInstanceWithoutSuccessor()
+    {
+        using var env = new Env();
+        var id = await SeedClassAsync(env, classStatus: ClassInstanceStatus.RolledForward);
+
+        var state = await env.Service.GetRenameStateAsync(id);
+
+        Assert.Equal(ClassInstanceStatus.RolledForward, state.Status);
+        Assert.Null(state.SuccessorName);
+    }
+
+    [Fact]
+    public async Task GetRenameStateAsync_IgnoresInstanceOfAnotherGroup_ForRolledForwardInstance()
+    {
+        using var env = new Env();
+        var id = await SeedClassAsync(env, classStatus: ClassInstanceStatus.RolledForward);
+        var otherId = await SeedClassAsync(env, name: "Test 7B");
+        await SeedInstanceInNewYearAsync(env, await GroupIdOfAsync(env, otherId), 2026, "Test 8B");
+
+        var state = await env.Service.GetRenameStateAsync(id);
+
+        Assert.Null(state.SuccessorName);
+    }
+
+    [Fact]
+    public async Task GetRenameStateAsync_ReturnsNullSuccessor_ForArchivedInstance()
+    {
+        using var env = new Env();
+        var id = await SeedClassAsync(env, classStatus: ClassInstanceStatus.Archived);
+        await SeedInstanceInNewYearAsync(env, await GroupIdOfAsync(env, id), 2026, "Test 6A");
+
+        var state = await env.Service.GetRenameStateAsync(id);
+
+        Assert.Equal(ClassInstanceStatus.Archived, state.Status);
+        Assert.Null(state.SuccessorName);
+    }
+
+    [Fact]
+    public async Task GetRenameStateAsync_PicksEarliestLaterYear_WhenTwoLaterYearsExist()
+    {
+        using var env = new Env();
+        var id = await SeedClassAsync(env, classStatus: ClassInstanceStatus.RolledForward);
+        var groupId = await GroupIdOfAsync(env, id);
+        await SeedInstanceInNewYearAsync(env, groupId, 2027, "Test 7A");
+        await SeedInstanceInNewYearAsync(env, groupId, 2026, "Test 6A");
+
+        var state = await env.Service.GetRenameStateAsync(id);
+
+        Assert.Equal("Test 6A", state.SuccessorName);
+    }
+
+    [Fact]
+    public async Task GetRenameStateAsync_Throws_ForUnknownClass()
+    {
+        using var env = new Env();
+
+        await Assert.ThrowsAsync<InvariantViolationException>(() => env.Service.GetRenameStateAsync(12345));
     }
 
     // ---------- HasActiveClassInActiveYearAsync ----------
