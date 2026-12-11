@@ -388,7 +388,7 @@ check the rules below (see [Tests and checks](#tests-and-checks)).
   students, and it replaces only the changed rows when the same students stay in the same order.
 - **Known limit: navigation items.** The WPF-UI 4.3.0 `NavigationViewItem` automation peer implements
   `SelectionItem`, so a screen reader can select an item through the same path as a click, but it does not implement
-  `Invoke`. The App adds no custom item for this. A follow-up issue tracks it upstream.
+  `Invoke`. The App adds no custom item for this. A follow-up issue, #328, tracks it upstream.
 
 ## Tests and checks
 
