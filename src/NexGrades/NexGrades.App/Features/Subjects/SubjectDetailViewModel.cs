@@ -2,7 +2,6 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Data.Common;
 using System.Diagnostics.CodeAnalysis;
-using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.EntityFrameworkCore;
@@ -208,7 +207,7 @@ public partial class SubjectDetailViewModel : ViewModel
         Templates.Clear();
         ArchivedTemplates.Clear();
 
-        var culture = CultureInfo.CurrentCulture;
+        var culture = TextResources.FormatCulture;
         foreach (var draft in templates)
         {
             var row = BucketTemplateRow.FromDraft(draft, culture);
@@ -302,9 +301,9 @@ public partial class SubjectDetailViewModel : ViewModel
         {
             // The archived row is read-only and save stores LoadedWeight when the typed text is not a number, so show
             // that weight rather than the unreadable text.
-            if (row.LoadedWeight is not null && !row.TryGetWeight(CultureInfo.CurrentCulture, out _))
+            if (row.LoadedWeight is not null && !row.TryGetWeight(TextResources.FormatCulture, out _))
             {
-                row.ResetWeightText(CultureInfo.CurrentCulture);
+                row.ResetWeightText(TextResources.FormatCulture);
             }
 
             row.IsArchived = true;
@@ -360,7 +359,7 @@ public partial class SubjectDetailViewModel : ViewModel
     /// <summary>Recomputes the weight total and the first problem with the categories.</summary>
     private void UpdateTemplateSummary()
     {
-        var formatCulture = CultureInfo.CurrentCulture;
+        var formatCulture = TextResources.FormatCulture;
         var total = 0m;
         foreach (var row in Templates)
         {
@@ -380,8 +379,8 @@ public partial class SubjectDetailViewModel : ViewModel
     /// </summary>
     private string? FindTemplateIssue()
     {
-        var textCulture = CultureInfo.CurrentUICulture;
-        var formatCulture = CultureInfo.CurrentCulture;
+        var textCulture = TextResources.UiCulture;
+        var formatCulture = TextResources.FormatCulture;
         var drafts = TryBuildDrafts(out var invalidWeightPosition);
         if (drafts is null)
         {
@@ -399,7 +398,7 @@ public partial class SubjectDetailViewModel : ViewModel
     /// </summary>
     private List<BucketTemplateDraft>? TryBuildDrafts(out int invalidWeightPosition)
     {
-        var culture = CultureInfo.CurrentCulture;
+        var culture = TextResources.FormatCulture;
         var drafts = new List<BucketTemplateDraft>(Templates.Count + ArchivedTemplates.Count);
         for (var index = 0; index < Templates.Count; index++)
         {

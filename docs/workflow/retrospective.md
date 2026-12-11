@@ -84,6 +84,31 @@ of paying for the same mistake again.
   - Do not rely on background sleep timers for waiting: wait on notifications, or poll the check runs.
 - **Repeat check:** PR #322 (background sleep waits returned instantly).
 
+### 2026-12-11: PR #324 (issue #313, with #306) Keep the UI culture set during startup
+
+- **Cost and friction:** the architect (sonnet) could not confirm the root cause by reading the code. The coder
+  (sonnet) found the mechanism: the culture set in the `async void` `OnStartup` chain is discarded when the
+  dispatcher resumes. The fix sets an explicit process-wide culture. The first coder run was cut off by a usage
+  limit mid-edit, and a second run resumed from the state in the worktree. No CI fix round. One review round
+  (reviewer, sonnet) gave no blockers or majors and four minors, all recorded as no action: a stale test comment,
+  a doc sentence about `Application.Current`, a test name, and an assertion that is skipped when no `Application`
+  exists. The root cause was confirmed by behaviour: UI Automation ran in English on a German Windows, and the
+  step counter now reads in English. The tester (sonnet) found through mutation checks that the dispatcher test
+  still passed with only the text fix, and strengthened it. Role-agent runs: architect (sonnet) 1, csharp-coder
+  (sonnet) 2, tester (sonnet) 1, reviewer (sonnet) 1 and docs-writer (haiku) 2, one of which wrote this entry.
+- **Lessons:**
+  - When the code does not settle a root cause, confirm it by observed behaviour before the fix is briefed, and
+    add a regression test at the layer where the failure happens.
+  - A regression test must fail when the fix is reverted; run the mutation check before the report.
+  - Commit the worktree before a long coder run, so a usage-limit cut loses nothing.
+- **Repeat check:** the usage-limit cut-off repeats PR #219, #272, #278, #281, #291, #293, #316 and #320, so the
+  lead decides under the Escalation rule. The commit-before-a-coder-run lesson repeats PR #281 and PR #291, so it
+  goes to the lead under the Escalation rule. The mutation-check lesson repeats PR #238 and PR #280 (a test must
+  reach the guard it names), so the lead should weigh it under the same rule. The stale comment and stale doc
+  sentence were minors left as no action; they repeat PR #272, #278 and #291 (stale doc sentences after a
+  change). The confirm-by-behaviour lesson is related to PR #257 (check a hypothesis against the evidence before
+  fixing) and PR #246, but it is new.
+
 ### 2026-12-10: PR #322 (issue #309) Light theme secondary text legibility
 
 - **Cost and friction:** no CI fix rounds and no denied actions. The issue's stated cause, a wrong resource, was

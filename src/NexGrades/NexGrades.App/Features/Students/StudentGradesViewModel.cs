@@ -1,5 +1,4 @@
 using System.Collections.ObjectModel;
-using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.EntityFrameworkCore;
@@ -323,7 +322,7 @@ public sealed partial class StudentGradesViewModel(
         EditorBucketName = bucket.Name;
         EditorTitle = TextResources.Text("Students_Grades_Editor_New_Title");
 
-        var culture = CultureInfo.CurrentCulture;
+        var culture = TextResources.FormatCulture;
         var alreadyGraded = bucket.Grades
             .Where(g => g.AssessmentId is not null && !g.IsVoided)
             .Select(g => g.AssessmentId)

@@ -1,7 +1,6 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Data.Common;
-using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.EntityFrameworkCore;
@@ -195,7 +194,7 @@ public partial class ClassSubjectBucketsViewModel(
         Buckets.Clear();
         ArchivedBuckets.Clear();
 
-        var culture = CultureInfo.CurrentCulture;
+        var culture = TextResources.FormatCulture;
         foreach (var bucket in buckets)
         {
             var row = BucketTemplateRow.FromBucket(bucket, culture);
@@ -300,7 +299,7 @@ public partial class ClassSubjectBucketsViewModel(
             // The save keeps an archived bucket's stored weight and ignores a typed one, so show the stored weight.
             if (row.LoadedWeight is not null)
             {
-                row.ResetWeightText(CultureInfo.CurrentCulture);
+                row.ResetWeightText(TextResources.FormatCulture);
             }
 
             row.IsArchived = true;
@@ -370,7 +369,7 @@ public partial class ClassSubjectBucketsViewModel(
     /// <summary>Recomputes the weight total and the first problem with the categories.</summary>
     private void UpdateSummary()
     {
-        var formatCulture = CultureInfo.CurrentCulture;
+        var formatCulture = TextResources.FormatCulture;
         var total = 0m;
         foreach (var row in Buckets)
         {
@@ -390,8 +389,8 @@ public partial class ClassSubjectBucketsViewModel(
     /// </summary>
     private string? FindIssue()
     {
-        var textCulture = CultureInfo.CurrentUICulture;
-        var formatCulture = CultureInfo.CurrentCulture;
+        var textCulture = TextResources.UiCulture;
+        var formatCulture = TextResources.FormatCulture;
         var drafts = TryBuildDrafts(out var invalidWeightPosition);
         if (drafts is null)
         {
@@ -409,7 +408,7 @@ public partial class ClassSubjectBucketsViewModel(
     /// </summary>
     private List<GradeBucketDraft>? TryBuildDrafts(out int invalidWeightPosition)
     {
-        var culture = CultureInfo.CurrentCulture;
+        var culture = TextResources.FormatCulture;
         var drafts = new List<GradeBucketDraft>(Buckets.Count + ArchivedBuckets.Count);
         for (var index = 0; index < Buckets.Count; index++)
         {

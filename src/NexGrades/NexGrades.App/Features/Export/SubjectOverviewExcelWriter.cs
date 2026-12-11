@@ -25,7 +25,7 @@ public sealed class SubjectOverviewExcelWriter
     [SuppressMessage("Performance", "CA1822:Mark members as static", Justification = "Resolved from DI as an instance, like the other exporters' collaborators.")]
     public void Write(SubjectOverviewTable table, Stream output, CultureInfo uiCulture, CultureInfo? formatCulture = null)
     {
-        formatCulture ??= CultureInfo.CurrentCulture;
+        formatCulture ??= TextResources.FormatCulture;
 
         using var workbook = new XLWorkbook();
         var sheet = workbook.Worksheets.Add(

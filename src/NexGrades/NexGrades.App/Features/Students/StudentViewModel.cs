@@ -1,6 +1,5 @@
 using System.Collections.ObjectModel;
 using System.Data.Common;
-using System.Globalization;
 using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -533,7 +532,7 @@ public partial class StudentViewModel(
                 return;
             }
 
-            var path = fileSaveDialog.SelectSaveFile(NoteExporter.SuggestFileName(table, CultureInfo.CurrentUICulture));
+            var path = fileSaveDialog.SelectSaveFile(NoteExporter.SuggestFileName(table, TextResources.UiCulture));
             if (path is null)
             {
                 return;
@@ -788,7 +787,7 @@ public partial class StudentViewModel(
             return;
         }
 
-        var culture = CultureInfo.CurrentCulture;
+        var culture = TextResources.FormatCulture;
         Notes = notes
             .Select(n => new NoteRow(
                 n.Id,

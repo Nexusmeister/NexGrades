@@ -1,5 +1,6 @@
-using System.Globalization;
+
 using System.IO;
+using NexGrades.App.Localization;
 using NexGrades.Domain.Export;
 
 namespace NexGrades.App.Features.Export;
@@ -29,7 +30,7 @@ public sealed class SubjectOverviewExporter(SubjectOverviewExportService exportS
     public async Task ExportAsync(SubjectOverviewTable table, string path, CancellationToken cancellationToken = default)
     {
         using var stream = new MemoryStream();
-        writer.Write(table, stream, CultureInfo.CurrentUICulture, CultureInfo.CurrentCulture);
+        writer.Write(table, stream, TextResources.UiCulture, TextResources.FormatCulture);
 
         await File.WriteAllBytesAsync(path, stream.ToArray(), cancellationToken);
     }

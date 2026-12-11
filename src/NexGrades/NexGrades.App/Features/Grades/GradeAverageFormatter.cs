@@ -1,4 +1,5 @@
-using System.Globalization;
+
+using NexGrades.App.Localization;
 using NexGrades.Domain.Grading;
 
 namespace NexGrades.App.Features.Grades;
@@ -18,7 +19,7 @@ public static class GradeAverageFormatter
     /// <returns>The text to display.</returns>
     public static string Format(decimal? average) =>
         average is { } value
-            ? AverageCalculator.RoundForDisplay(value).ToString("0.00", CultureInfo.CurrentCulture)
+            ? AverageCalculator.RoundForDisplay(value).ToString("0.00", TextResources.FormatCulture)
             : Missing;
 
     /// <summary>
@@ -28,5 +29,5 @@ public static class GradeAverageFormatter
     /// <param name="finalGrade">The final grade, or <see langword="null"/> when there is none.</param>
     /// <returns>The text to display, or an empty string.</returns>
     public static string FormatFinalGrade(decimal? finalGrade) =>
-        finalGrade is { } value ? decimal.Truncate(value).ToString("0", CultureInfo.CurrentCulture) : string.Empty;
+        finalGrade is { } value ? decimal.Truncate(value).ToString("0", TextResources.FormatCulture) : string.Empty;
 }

@@ -111,7 +111,13 @@ public class XamlLoadTests
         }
         finally
         {
-            (view as Window)?.Close();
+            // MainWindow.OnClosed calls Application.Current.Shutdown(), which flags the process-wide Application as
+            // shutting down for good: later tests then fail to load any XAML resource or create a WPF-UI control. The
+            // window was never shown, so leaving it unclosed leaks nothing.
+            if (view is Window window && view is not MainWindow)
+            {
+                window.Close();
+            }
         }
     }
 
