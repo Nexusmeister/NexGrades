@@ -1,8 +1,8 @@
 {
   "sdk": {
-    "version": "11.0.100",
+    "version": "11.0.101",
     "rollForward": "latestFeature",
     "allowPrerelease": false,
-    "errorMessage": "NexGrades needs the .NET 11 SDK (11.0.100 or a later 11.0.x release). Download it from https://dotnet.microsoft.com/download/dotnet/11.0."
+    "errorMessage": "NexGrades needs the .NET 11 SDK (11.0.101 or a later 11.0.x release). Download it from https://dotnet.microsoft.com/download/dotnet/11.0."
   }
 }
