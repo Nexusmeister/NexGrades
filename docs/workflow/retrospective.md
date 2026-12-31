@@ -37,6 +37,15 @@ of paying for the same mistake again.
 
 ## Entries
 
+### 2026-12-31: PR #379 (issues #362 and #328) Sidebar entries for UI Automation clients
+
+- **Cost and friction:** one red CI round. A new keyboard test assumed that the arrow keys move between sidebar entries;
+  they never did. A temporary commit ran the original and the new list in one CI run and showed the same keyboard
+  behaviour in both. A template comparison test also counted read-only state as a setting.
+- **Lessons:** read the decompiled WPF and WPF-UI peers first; they showed the cause and that a fix on the entry alone
+  (#328) would have had no effect. Before a test pins "behaves as before", measure what it did before.
+- **Repeat check:** the "check the running app before building on it" lesson repeats PR #360.
+
 ### 2026-12-31: PR #368 (issue #365) Tree-aware category reads
 
 - **Cost and friction:** one build round after the first App changes (an unresolved XML cref, a missing using in a
