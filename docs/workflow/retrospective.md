@@ -37,7 +37,7 @@ of paying for the same mistake again.
 
 ## Entries
 
-### 2026-12-31: PR #PRNUM (issue #367) School year page: failed loads are logged
+### 2026-12-31: PR #371 (issue #367) School year page: failed loads are logged
 
 - **Cost and friction:** none. One implementing agent without nested roles; `NexGrades.App.Tests` compile on Linux
   but run only in CI. The end-of-year flow's catches also missed `DbException` and `InvalidOperationException`, so a
