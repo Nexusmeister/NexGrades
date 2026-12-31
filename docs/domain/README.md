@@ -85,3 +85,5 @@ per method.
 - [0002: Telemetry and privacy](../decisions/0002-telemetry-and-privacy.md)
 - [0003: Application logging](../decisions/0003-application-logging.md)
 - [0004: Application updates](../decisions/0004-application-updates.md)
+- [0005: Nested grade categories and grade levels](../decisions/0005-nested-grade-categories-and-grade-levels.md)
+  (planned; the owner's confirmation is pending)

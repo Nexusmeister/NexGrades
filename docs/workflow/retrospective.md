@@ -37,6 +37,21 @@ of paying for the same mistake again.
 
 ## Entries
 
+### 2026-12-31: PR #354 (issue #346, also #344 and #345) Design record for nested grade categories and grade levels
+
+- **Cost and friction:** one agent did every role, because nested agents were not available. No code and no UI check.
+  Throwaway tests against copies of the repository settled four questions that reading alone had left open: how EF
+  rebuilds a table for a self-referencing foreign key, what an interrupted rebuild leaves behind, what the current
+  version does with a newer database, and what the audit records for a parent saved together with its child. Three of
+  the answers changed the proposal. One review round: the reviewer repeated the experiments and found one major gap, a
+  rollover in the S5 build that dropped a class's grade level stored by S6, and ten minor points, all settled in the
+  record. The lead moved S2 to S6 to an integration branch until the owner confirms.
+- **Lessons:**
+  - Generate and run a planned migration on seeded data before a design record fixes the schema, and interrupt it once.
+  - Because `dev` is released at every merge, check for each slice what an earlier slice's version does with the data
+    of a later one. Check its writes as well as its reads, and slices without a migration too.
+- **Repeat check:** none found; the lead's check after the merge is authoritative.
+
 ### 2026-12-31: PR #356 (issue #355) Refuse a database from a newer version
 
 - **Cost and friction:** one review round, "Ready to merge" with minors only, all fixed: the message text did not cover
