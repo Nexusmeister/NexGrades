@@ -1,7 +1,9 @@
 using System.Collections.ObjectModel;
+using System.Data.Common;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using NexGrades.App.Core;
 using NexGrades.App.Features.Classes;
 using NexGrades.App.Features.Students;
@@ -32,6 +34,7 @@ namespace NexGrades.App.Features.SchoolYears;
 /// <param name="rolloverService">Reports the state of each class and rolls forward or archives it.</param>
 /// <param name="yearCloseService">Reports readiness and closes the year.</param>
 /// <param name="closedYears">The "Closed school years" section, reloaded on each visit and after a close.</param>
+/// <param name="logger">Records a failed load, without record content.</param>
 public sealed partial class SchoolYearViewModel(
     PageNavigator navigator,
     INavigationService navigation,
@@ -41,7 +44,8 @@ public sealed partial class SchoolYearViewModel(
     SchoolYearService schoolYearService,
     RolloverService rolloverService,
     YearCloseService yearCloseService,
-    ClosedYearsViewModel closedYears) : ViewModel
+    ClosedYearsViewModel closedYears,
+    ILogger<SchoolYearViewModel> logger) : ViewModel
 {
     /// <summary>The closed school years with their unlock controls.</summary>
     public ClosedYearsViewModel ClosedYears { get; } = closedYears;
@@ -245,8 +249,9 @@ public sealed partial class SchoolYearViewModel(
                 await LoadReadinessAsync(active.Id);
             }
         }
-        catch (Exception ex) when (ex is InvariantViolationException or DbUpdateException)
+        catch (Exception ex) when (ex is InvariantViolationException or DbUpdateException or DbException or InvalidOperationException)
         {
+            LogLoadFailed(ex);
             ShowError(TextResources.Text("SchoolYears_LoadFailed"));
         }
         finally
@@ -544,8 +549,9 @@ public sealed partial class SchoolYearViewModel(
                 MergeClassStates(await rolloverService.GetClassRolloverStatesAsync(_activeYear.Id, _nextYear?.Id));
             }
         }
-        catch (Exception ex) when (ex is InvariantViolationException or DbUpdateException)
+        catch (Exception ex) when (ex is InvariantViolationException or DbUpdateException or DbException or InvalidOperationException)
         {
+            LogClassStatesReloadFailed(ex);
             ShowError(TextResources.Text("SchoolYears_Classes_LoadFailed"));
         }
     }
@@ -704,4 +710,10 @@ public sealed partial class SchoolYearViewModel(
 
     private void ShowSuccess(string message) =>
         snackbar.Show(TextResources.Text("Common_Success"), message, ControlAppearance.Success, new SymbolIcon(SymbolRegular.CheckmarkCircle24), TimeSpan.FromSeconds(5));
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Loading the school year page failed.")]
+    private partial void LogLoadFailed(Exception exception);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Reloading the class states of the end-of-year flow failed.")]
+    private partial void LogClassStatesReloadFailed(Exception exception);
 }
