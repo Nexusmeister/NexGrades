@@ -1,8 +1,8 @@
 # 0005: Nested grade categories and grade levels
 
-- Status: Accepted by the project lead under delegation. **The owner's confirmation is pending.** Slices S0 and S1 go
-  to `dev` before it. S2 to S6 are built on an integration branch and wait for it (see [Release plan](#release-plan)
-  and [For the owner](#for-the-owner-decisions-that-are-hard-to-reverse)).
+- Status: Accepted by the project lead under delegation. **The owner's confirmation is pending.** Slice S0 is in `dev`
+  (PR #356), and S1 goes there before the confirmation. S2 to S6 are built on an integration branch and wait for it
+  (see [Release plan](#release-plan) and [For the owner](#for-the-owner-decisions-that-are-hard-to-reverse)).
 - Date: 2026-12-31
 - Issues: #344, #345, #346; prerequisites #355 (slice S0) and #357 (rounding)
 
@@ -197,7 +197,8 @@ Published versions cannot be repaired. Therefore:
 
 ### Release plan
 
-- S0 (#355), the rounding fix (#357) and S1 go to `dev`, in this order. They change no schema.
+- S0 (#355) is in `dev` since 2026-12-31 (PR #356). The rounding fix (#357) and S1 follow there, in this order. None of
+  them changes the schema.
 - S2 to S6 are built on the integration branch `feature/346-nested-buckets`, which starts from `dev` after S1. Each
   slice is a pull request against that branch. The branch reaches `dev` only after the owner has confirmed the points
   in [For the owner](#for-the-owner-decisions-that-are-hard-to-reverse).
@@ -226,7 +227,7 @@ One issue and one pull request each, in this order. "Proposal" gives the number 
 
 | Slice | Content | Proposal | Visible to the teacher | Closes |
 |---|---|---|---|---|
-| S0 | Version fence | new | only on a newer database | |
+| S0 | Version fence (**done**, PR #356) | new | only on a newer database | |
 | S1 | Tree-aware calculation and display, no schema change | S2 | nothing | |
 | S2 | `ParentId` columns, wiring, leaf rule, tree snapshot | S1, part of S5 | nothing | |
 | S3 | Nested editor per class | S4 | yes, complete for a class | |
@@ -248,7 +249,8 @@ Rules for all slices:
 
 ### S0: Version fence
 
-Issue #355, which has the details of the implementation.
+**Done:** issue #355, merged into `dev` with PR #356. The behaviour is described in
+`docs/domain/startup-logging-and-data-paths.md`. This section keeps what was decided.
 
 **Data.** New `DatabaseNewerThanAppException` in `NexGrades.Data/Services/`, sealed, with a constant message and no
 values. `DatabaseMigrationService.RunAsync` reads the applied migrations first and throws it when one of them is not in
@@ -490,6 +492,13 @@ Migration `AddGradeLevels` with two `AddColumn` and nothing else.
   default layout only.
 - `BucketTemplateDetails` gets `bool ArchivedWithLayout = false`. It is set when the level has no active template and
   the row has the latest `ArchivedOn` of that level, that is, when it was archived by the removal of the layout.
+- **A removal archives the stored layout, not the edited one.** When a save leaves a level without an active template,
+  `UpdateSubjectAsync` only sets `ArchivedOn` on the rows of that level that are stored as active. It ignores every
+  other change to that level in the same save (name, weight, order, parent). The rows with `ArchivedWithLayout` are then
+  exactly the layout that was last saved as valid, so restoring them gives a total of 100 in every group. Otherwise a
+  teacher could archive one of two categories by hand, raise the other one to 100, and remove the level in the same
+  save. Both rows would get the same time, and the restored layout would total 150. A row that was archived in an
+  earlier save has an earlier time and stays archived.
 - `SubjectService.CreateSubjectAsync` and `UpdateSubjectAsync` get
   `IReadOnlyList<LevelLayoutDraft>? levelLayouts = null` before the cancellation token. Null leaves the level layouts
   alone, which is what the form sends until S6. Each level is listed once and follows the layout rules, except that all
@@ -506,10 +515,12 @@ S6 would silently drop the level of a class such as `1/2` or `Igel`, and the cla
 built like the one of S2 with a nested layout as seed. Assignment and rollover: level layout, fallback, override
 before name, unknown level, one call for classes of two levels, archived level layout, a subject with only a level
 layout gets the default when it falls back. A restored assignment keeps its buckets. Renaming a class changes no
-bucket. `UpdateSubjectAsync` without `levelLayouts` leaves level templates unchanged. `SchoolYearViewModelTests`:
-rolling `1/2` and `Igel` forward with the stored level 1 stores level 2 on the new classes and copies the layout of
-level 2; a class without a stored level gets none; level 13 stays 13. `SetGradeLevelAsync`: allowed, refused, locked
-and audited.
+bucket. `UpdateSubjectAsync` without `levelLayouts` leaves level templates unchanged. A level with 50 and 50, of which
+one row is archived by hand and the other set to 100 in the save that removes the level: both rows keep 50 and have
+`ArchivedWithLayout`, and restoring them is a valid save. A row archived in an earlier save does not have it.
+`SchoolYearViewModelTests`: rolling `1/2` and `Igel` forward with the stored level 1 stores level 2 on the new classes
+and copies the layout of level 2; a class without a stored level gets none; level 13 stays 13. `SetGradeLevelAsync`:
+allowed, refused, locked and audited.
 
 **Docs.** `subjects-buckets-and-participation.md`, `classes-cohorts-and-rollover.md` (level, name table),
 `docs/domain/README.md` (glossary: BucketTemplate, ClassInstance; `ClassService`).
@@ -518,7 +529,8 @@ and audited.
 
 - **Subject form:** a selector "Default layout" and one entry per level layout in use, with add and remove. The issue
   text names the layout it belongs to. Files: `SubjectDetailViewModel`, `SubjectDetailPage.xaml`.
-  - **Remove** archives all templates of the level. Templates that are not stored yet are dropped.
+  - **Remove** archives all templates of the level. Templates that are not stored yet are dropped, and so are unsaved
+    changes to the level's stored templates when the form is saved (see S5).
   - **Add** depends on whether the level has stored templates. **If it has, the removed layout comes back** as it was:
     the rows with `ArchivedWithLayout` become active again, and nothing is copied from the default layout. A hint says
     so. If it has none, the layout starts as a copy of the active default layout, with new rows. After a removal that
@@ -532,16 +544,19 @@ and audited.
 - **School-year change:** each class shows the level of the new class, prefilled with the suggestion. `Apply`
   refreshes it until the teacher has changed it in the row. Files: `SchoolYearViewModel`, `ClassChoiceRow`, the page.
 
-**Tests.** View-model tests for each point above, including add after a saved removal, after an unsaved one and for a
-new level, `XamlLoadTests`, the German text tests, and a manual UI check.
+**Tests.** View-model tests for each point above, including add after a saved removal, after an unsaved one, after a
+removal in the same save as other changes to the level, and for a new level, `XamlLoadTests`, the German text tests,
+and a manual UI check.
 
 **Docs.** `subjects-buckets-and-participation.md`, `classes-cohorts-and-rollover.md`, `school-year-lifecycle.md`,
 `german-glossary.md`.
 
 ### Edits to `AGENTS.md`
 
-Agents may not change `AGENTS.md` without the owner's OK. These lines become wrong or incomplete, so the lead asks for
-the OK together with the confirmation below. Each edit goes into the pull request of its slice.
+Agents may not change `AGENTS.md` without the owner's OK. These lines become wrong or incomplete. The edits are
+collected in issue #358 and **do not go into the slice pull requests** against the integration branch. After the
+owner's OK, they go into the pull request that takes the integration branch to `dev`, each together with the slice it
+belongs to.
 
 | Slice | Rule today ("Subjects and buckets", unless noted) | Edit |
 |---|---|---|
