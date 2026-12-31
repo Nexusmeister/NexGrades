@@ -52,7 +52,7 @@
     <PackageVersion Include="coverlet.collector" Version="10.1.1" />
     <!-- Static analyzers, referenced for every project from Directory.Build.props. -->
     <PackageVersion Include="Roslynator.Analyzers" Version="5.1.0" />
-    <PackageVersion Include="Meziantou.Analyzer" Version="3.0.358" />
+    <PackageVersion Include="Meziantou.Analyzer" Version="3.0.362" />
     <PackageVersion Include="Microsoft.VisualStudio.Threading.Analyzers" Version="18.13.4" />
     <PackageVersion Include="MinVer" Version="8.0.0" />
     <!-- Velopack installs, updates and packs the app (license MIT). Keep this version equal to the vpk tool version in
