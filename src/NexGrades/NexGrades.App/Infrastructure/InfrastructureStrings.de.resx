@@ -29,4 +29,26 @@ Einzelheiten wurden in den Protokollordner geschrieben:
 {1}</value><comment>{0} is the path of the backup file; {1} is the path of the log folder.</comment></data>
   <data name="Infrastructure_Startup_ResetFailed" xml:space="preserve"><value>NexGrades konnte das Zurücksetzen der Datenbank nicht abschließen. Schließen Sie alle Programme, die die Datenbankdatei verwenden, und starten Sie NexGrades erneut. Die Sicherung, die vor dem Zurücksetzen erstellt wurde, bleibt erhalten.</value></data>
   <data name="Infrastructure_Startup_ResetFailed_WithLogFolder_Format" xml:space="preserve"><value>NexGrades konnte das Zurücksetzen der Datenbank nicht abschließen. Schließen Sie alle Programme, die die Datenbankdatei verwenden, und starten Sie NexGrades erneut. Die Sicherung, die vor dem Zurücksetzen erstellt wurde, bleibt erhalten. Einzelheiten stehen in den Protokolldateien in {0}.</value><comment>{0} is the path of the log folder.</comment></data>
+  <data name="Infrastructure_Startup_DatabaseLocked" xml:space="preserve"><value>NexGrades muss seine Datenbank aktualisieren, aber ein anderes Programm verwendet sie noch. Es wurde nichts geändert. Schließen Sie alle anderen NexGrades-Fenster und warten Sie einen Moment, oder starten Sie den Computer neu. Starten Sie NexGrades danach erneut.</value></data>
+  <data name="Infrastructure_Startup_DatabaseLocked_WithLogFolder_Format" xml:space="preserve"><value>NexGrades muss seine Datenbank aktualisieren, aber ein anderes Programm verwendet sie noch. Es wurde nichts geändert. Schließen Sie alle anderen NexGrades-Fenster und warten Sie einen Moment, oder starten Sie den Computer neu. Starten Sie NexGrades danach erneut.
+
+Einzelheiten wurden in den Protokollordner geschrieben:
+{0}</value><comment>{0} is the path of the log folder.</comment></data>
+  <data name="Infrastructure_Startup_MigrationFailedAgain_Format" xml:space="preserve"><value>NexGrades konnte seine Datenbank nicht aktualisieren, und auch eine frühere Aktualisierung wurde nicht abgeschlossen. Ihre Daten wurden vor diesem ersten Versuch gesichert unter:
+{0}
+
+Um fortzufahren, stellen Sie diese Sicherung wieder her und starten Sie NexGrades erneut. Die Anleitung steht in der README auf der NexGrades-Seite bei GitHub unter „Backups“.
+
+Der jetzige Stand der Datenbank, die möglicherweise nur teilweise aktualisiert ist, wurde gesichert unter:
+{1}</value><comment>{0} is the path of the backup from before the first attempt; {1} is the path of the backup from this start.</comment></data>
+  <data name="Infrastructure_Startup_MigrationFailedAgain_WithLogFolder_Format" xml:space="preserve"><value>NexGrades konnte seine Datenbank nicht aktualisieren, und auch eine frühere Aktualisierung wurde nicht abgeschlossen. Ihre Daten wurden vor diesem ersten Versuch gesichert unter:
+{0}
+
+Um fortzufahren, stellen Sie diese Sicherung wieder her und starten Sie NexGrades erneut. Die Anleitung steht in der README auf der NexGrades-Seite bei GitHub unter „Backups“.
+
+Der jetzige Stand der Datenbank, die möglicherweise nur teilweise aktualisiert ist, wurde gesichert unter:
+{1}
+
+Einzelheiten wurden in den Protokollordner geschrieben:
+{2}</value><comment>{0} is the path of the backup from before the first attempt; {1} is the path of the backup from this start; {2} is the path of the log folder.</comment></data>
 </root>

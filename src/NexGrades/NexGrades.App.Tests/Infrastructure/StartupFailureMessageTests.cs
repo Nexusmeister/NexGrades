@@ -179,6 +179,61 @@ public sealed class StartupFailureMessageTests
         }
     }
 
+    [Theory]
+    [InlineData("en-US", "Nothing was changed.")]
+    [InlineData("de-DE", "Es wurde nichts geändert.")]
+    public void BuildMessage_UsesDatabaseLockedText_WithAndWithoutLogFolder(string culture, string expected)
+    {
+        var previous = CultureInfo.CurrentUICulture;
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(culture);
+        try
+        {
+            var withFolder = StartupFailureHandler.BuildMessage(new DatabaseMigrationLockedException(new IOException(Secret)), LogFolder);
+            var withoutFolder = StartupFailureHandler.BuildMessage(new DatabaseMigrationLockedException(), null);
+
+            Assert.Equal(TextResources.Format("Infrastructure_Startup_DatabaseLocked_WithLogFolder_Format", LogFolder), withFolder);
+            Assert.Equal(TextResources.Text("Infrastructure_Startup_DatabaseLocked"), withoutFolder);
+            Assert.Contains(expected, withFolder, StringComparison.Ordinal);
+            Assert.Contains(expected, withoutFolder, StringComparison.Ordinal);
+            Assert.Contains(LogFolder, withFolder, StringComparison.Ordinal);
+            Assert.DoesNotContain(Secret, withFolder, StringComparison.Ordinal);
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
+    }
+
+    [Theory]
+    [InlineData("en-US", "restore this backup")]
+    [InlineData("de-DE", "stellen Sie diese Sicherung wieder her")]
+    public void BuildMessage_NamesTheFirstBackupBeforeTheCurrentOne_WhenAnEarlierAttemptDidNotFinish(string culture, string expected)
+    {
+        const string FirstBackup = @"C:\Users\someone\AppData\Local\NexGrades\backups\app-20261114-080000-v0.1.0.db";
+        var previous = CultureInfo.CurrentUICulture;
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(culture);
+        try
+        {
+            var failure = new DatabaseMigrationFailedException(BackupPath, new IOException(Secret), FirstBackup);
+            var withFolder = StartupFailureHandler.BuildMessage(failure, LogFolder);
+            var withoutFolder = StartupFailureHandler.BuildMessage(failure, null);
+
+            Assert.Equal(TextResources.Format("Infrastructure_Startup_MigrationFailedAgain_WithLogFolder_Format", FirstBackup, BackupPath, LogFolder), withFolder);
+            Assert.Equal(TextResources.Format("Infrastructure_Startup_MigrationFailedAgain_Format", FirstBackup, BackupPath), withoutFolder);
+            Assert.All([withFolder, withoutFolder], message =>
+            {
+                var first = message.IndexOf(FirstBackup, StringComparison.Ordinal);
+                var instruction = message.IndexOf(expected, StringComparison.Ordinal);
+                Assert.True(first >= 0 && first < instruction && instruction < message.IndexOf(BackupPath, StringComparison.Ordinal));
+                Assert.DoesNotContain(Secret, message, StringComparison.Ordinal);
+            });
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
+    }
+
     [Fact]
     public void Constructor_KeepsConstantMessages_ThatNameNoPath()
     {

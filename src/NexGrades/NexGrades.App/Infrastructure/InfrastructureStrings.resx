@@ -29,4 +29,26 @@ Details were written to the log folder:
 {1}</value><comment>{0} is the path of the backup file; {1} is the path of the log folder.</comment></data>
   <data name="Infrastructure_Startup_ResetFailed" xml:space="preserve"><value>NexGrades could not finish resetting the database. Close any program that uses the database file and start NexGrades again. The backup made before the reset is kept.</value></data>
   <data name="Infrastructure_Startup_ResetFailed_WithLogFolder_Format" xml:space="preserve"><value>NexGrades could not finish resetting the database. Close any program that uses the database file and start NexGrades again. The backup made before the reset is kept. Details are in the log files in {0}.</value><comment>{0} is the path of the log folder.</comment></data>
+  <data name="Infrastructure_Startup_DatabaseLocked" xml:space="preserve"><value>NexGrades has to update its database, but another program is still using it. Nothing was changed. Close all other NexGrades windows and wait a moment, or restart the computer. Then start NexGrades again.</value></data>
+  <data name="Infrastructure_Startup_DatabaseLocked_WithLogFolder_Format" xml:space="preserve"><value>NexGrades has to update its database, but another program is still using it. Nothing was changed. Close all other NexGrades windows and wait a moment, or restart the computer. Then start NexGrades again.
+
+Details were written to the log folder:
+{0}</value><comment>{0} is the path of the log folder.</comment></data>
+  <data name="Infrastructure_Startup_MigrationFailedAgain_Format" xml:space="preserve"><value>NexGrades could not update its database, and an earlier update did not finish either. Your data was backed up before that first attempt to:
+{0}
+
+To continue, restore this backup and start NexGrades again. The README on the NexGrades page on GitHub describes how, under "Backups".
+
+The database as it is now, which may be half updated, was backed up to:
+{1}</value><comment>{0} is the path of the backup from before the first attempt; {1} is the path of the backup from this start.</comment></data>
+  <data name="Infrastructure_Startup_MigrationFailedAgain_WithLogFolder_Format" xml:space="preserve"><value>NexGrades could not update its database, and an earlier update did not finish either. Your data was backed up before that first attempt to:
+{0}
+
+To continue, restore this backup and start NexGrades again. The README on the NexGrades page on GitHub describes how, under "Backups".
+
+The database as it is now, which may be half updated, was backed up to:
+{1}
+
+Details were written to the log folder:
+{2}</value><comment>{0} is the path of the backup from before the first attempt; {1} is the path of the backup from this start; {2} is the path of the log folder.</comment></data>
 </root>

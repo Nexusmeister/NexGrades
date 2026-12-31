@@ -99,7 +99,7 @@ public sealed partial class DatabaseResetService
                 throw new InvariantViolationException("There is no database file to reset.");
             }
 
-            var backupPath = await _backupService.CreateBackupAsync(backupDirectory, previousAppVersion, cancellationToken);
+            var backupPath = await _backupService.CreateBackupAsync(backupDirectory, previousAppVersion, cancellationToken: cancellationToken);
 
             var markerPath = MarkerPathFor(databaseFilePath);
             var temporaryPath = markerPath + ".tmp";

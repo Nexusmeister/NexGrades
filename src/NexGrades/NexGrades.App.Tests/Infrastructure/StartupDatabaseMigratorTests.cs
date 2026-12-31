@@ -40,8 +40,9 @@ public sealed class StartupDatabaseMigratorTests : IDisposable
         var factory = new OptionsFactory(_options);
         return new StartupDatabaseMigrator(
             new DatabaseResetService(new DatabaseBackupService(factory, new TestClock(new DateTime(2026, 11, 15, 10, 30, 0)), NullLogger<DatabaseBackupService>.Instance), NullLogger<DatabaseResetService>.Instance),
-            new DatabaseMigrationService(factory, NullLogger<DatabaseMigrationService>.Instance),
+            new DatabaseMigrationService(factory, NullLogger<DatabaseMigrationService>.Instance) { LockTimeout = TimeSpan.FromMilliseconds(500) },
             new DatabaseBackupService(factory, new TestClock(new DateTime(2026, 11, 15, 10, 30, 0)), NullLogger<DatabaseBackupService>.Instance, integrityCheck),
+            new MigrationBackupMarker(NullLogger<MigrationBackupMarker>.Instance),
             new DatabaseBackupLocation(backupDirectory),
             new DatabaseLocation($"Data Source={_databasePath}", isOverride),
             _settings,
@@ -131,6 +132,58 @@ public sealed class StartupDatabaseMigratorTests : IDisposable
         Assert.Equal(BackupDirectory, Path.GetDirectoryName(thrown.BackupFilePath));
         Assert.NotNull(thrown.InnerException);
         Assert.DoesNotContain(BackupDirectory, thrown.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task RunAsync_NamesTheBackupOfTheFirstAttempt_WhenTheMigrationFailsAgain()
+    {
+        MigrateTo(EarlierMigration);
+        await BreakALaterMigrationAsync();
+
+        var first = await Assert.ThrowsAsync<DatabaseMigrationFailedException>(() => Create(BackupDirectory).RunAsync());
+        var second = await Assert.ThrowsAsync<DatabaseMigrationFailedException>(() => Create(BackupDirectory).RunAsync());
+        var third = await Assert.ThrowsAsync<DatabaseMigrationFailedException>(() => Create(BackupDirectory).RunAsync());
+
+        Assert.Null(first.FirstAttemptBackupFilePath);
+        Assert.Equal(first.BackupFilePath, second.FirstAttemptBackupFilePath);
+        Assert.NotEqual(first.BackupFilePath, second.BackupFilePath);
+        Assert.Equal(first.BackupFilePath, third.FirstAttemptBackupFilePath);
+        Assert.True(File.Exists(first.BackupFilePath));
+        Assert.DoesNotContain(_loggers.Entries, e => e.Category != StartupDiagnostics.LocalOnlyCategory && e.Message.Contains(_folder.Path, StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public async Task RunAsync_ForgetsTheFirstAttempt_WhenTheMigrationSucceeds()
+    {
+        MigrateTo(EarlierMigration);
+        await BreakALaterMigrationAsync();
+        _ = await Assert.ThrowsAsync<DatabaseMigrationFailedException>(() => Create(BackupDirectory).RunAsync());
+        Assert.True(File.Exists(MigrationBackupMarker.MarkerPathFor(_databasePath)));
+        await using (var context = new AppDbContext(_options))
+        {
+            _ = await context.Database.ExecuteSqlRawAsync("DROP TABLE Assessments");
+        }
+
+        await Create(BackupDirectory).RunAsync();
+
+        Assert.Equal(0, (await CountMigrationsAsync()).Pending);
+        Assert.False(File.Exists(MigrationBackupMarker.MarkerPathFor(_databasePath)));
+        Assert.Equal(2, Directory.EnumerateFiles(BackupDirectory).Count());
+    }
+
+    [Fact]
+    public async Task RunAsync_ThrowsLockedUnwrappedAndTakesNoBackup_WhenAnotherProgramHoldsTheMigrationLock()
+    {
+        MigrateTo(EarlierMigration);
+        await using var other = new AppDbContext(_options);
+        await other.Database.OpenConnectionAsync();
+        await using var migrationLock = await other.GetService<IHistoryRepository>().AcquireDatabaseLockAsync();
+
+        _ = await Assert.ThrowsAsync<DatabaseMigrationLockedException>(() => Create(BackupDirectory).RunAsync());
+
+        Assert.False(Directory.Exists(BackupDirectory));
+        Assert.False(File.Exists(MigrationBackupMarker.MarkerPathFor(_databasePath)));
+        Assert.Equal(0, _settings.UpdateCalls);
     }
 
     [Fact]
