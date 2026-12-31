@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Windows.Automation;
 using NexGrades.UiTests.Harness;
 
@@ -8,7 +9,7 @@ public class NavigationTests
     /// <summary>The back button of the WPF-UI template.</summary>
     private const string BackButton = "NavigationBackButton";
 
-    private const byte DownKey = 0x28;
+    private const byte TabKey = 0x09;
     private const byte SpaceKey = 0x20;
 
     /// <summary>Each sidebar entry and an element that only its page has.</summary>
@@ -84,7 +85,7 @@ public class NavigationTests
         app.Element("Nav.Home").SetFocus();
         WaitForFocus(app, "Nav.Home");
 
-        NativeMethods.PressKey(DownKey);
+        NativeMethods.PressKey(TabKey);
         WaitForFocus(app, "Nav.Students");
         WaitForSelected(app, "Nav.Home");
 
@@ -112,6 +113,26 @@ public class NavigationTests
         app.Click(BackButton);
         _ = app.Element("Settings.Theme");
         WaitForSelected(app, "Nav.Settings");
+    });
+
+    /// <summary>A screen reader announces the new entry because of this event.</summary>
+    [UiFact]
+    public void Navigate_RaisesTheSelectedEvent() => Run("navigation-event", app =>
+    {
+        var selected = new ConcurrentQueue<string>();
+        var entries = app.Element("NavigationItems");
+        AutomationEventHandler handler = (sender, _) => selected.Enqueue(((AutomationElement)sender).Current.AutomationId);
+        Automation.AddAutomationEventHandler(SelectionItemPattern.ElementSelectedEvent, entries, TreeScope.Descendants, handler);
+        try
+        {
+            app.Navigate("Nav.Students");
+
+            Wait.Until("the event that Nav.Students is selected", () => selected.Contains("Nav.Students", StringComparer.Ordinal));
+        }
+        finally
+        {
+            Automation.RemoveAutomationEventHandler(SelectionItemPattern.ElementSelectedEvent, entries, handler);
+        }
     });
 
     [UiFact]

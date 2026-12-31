@@ -194,15 +194,6 @@ public sealed class NavigationEntryListTests
         sidebar.AssertSelected(sidebar.First);
     });
 
-    [Fact]
-    public void ProbeWpfUiActiveState() => Run(sidebar =>
-    {
-        _ = sidebar.Navigation.NavigateWithHierarchy(typeof(SecondPage));
-        var opened = $"{sidebar.First.IsActive}/{sidebar.Second.IsActive}/{ReferenceEquals(sidebar.Navigation.SelectedItem, sidebar.First)}";
-        _ = sidebar.Navigation.Navigate(typeof(FirstPage));
-        Assert.Equal("True/True/True then True/True", $"{opened} then {sidebar.First.IsActive}/{sidebar.Second.IsActive}");
-    });
-
     private static AutomationPeer PeerOf(NavigationEntryList list) => UIElementAutomationPeer.CreatePeerForElement(list);
 
     private static ISelectionItemProvider SelectionOf(NavigationEntryList list, NavigationViewItem entry) =>
