@@ -103,7 +103,7 @@ internal sealed partial class AppSession
             _ = text.Append(' ', depth * 2)
                 .Append(current.ControlType.ProgrammaticName).Append(" id='").Append(current.AutomationId)
                 .Append("' name='").Append(current.Name).Append("' class='").Append(current.ClassName).Append("' patterns='")
-                .AppendJoin(',', element.GetSupportedPatterns().Select(p => p.ProgrammaticName.Split('Pattern')[0])).AppendLine("'");
+                .AppendJoin(',', element.GetSupportedPatterns().Select(p => p.ProgrammaticName.Split("Pattern")[0])).AppendLine("'");
             for (var child = TreeWalker.ControlViewWalker.GetFirstChild(element); child is not null; child = TreeWalker.ControlViewWalker.GetNextSibling(child))
             {
                 Append(child, depth + 1);
