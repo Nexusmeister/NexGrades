@@ -51,6 +51,11 @@ You can also run the script on Windows after building, from the repository root:
 `./.github/scripts/Test-SmokeStart.ps1 -OutputDirectory "$env:TEMP\smoke-start"`. It reads the log folder in
 `%LOCALAPPDATA%\NexGrades\logs`, which cannot be moved, so close other running copies of the app first.
 
+## UI test job
+
+The `ui-test` job of `ci.yml` drives the built app through UI Automation (see [UI tests](domain/ui-tests.md)). The
+release jobs do **not** need it, so it blocks no beta and no stable release, until it has proven stable.
+
 ## Betas (push to `dev`)
 
 Only the tip of `dev` is published. Every push to `dev` that passes the test and build jobs publishes a GitHub
