@@ -17,6 +17,28 @@ internal sealed partial class AppSession
     public void WaitUntilGone(string automationId) =>
         Wait.Until($"the element {automationId} to disappear", () => Find(automationId) is null);
 
+    /// <summary>Waits until the window shows this text.</summary>
+    public void WaitForText(string text) => Wait.Until($"the text '{text}'", () => HasText(text));
+
+    /// <summary>
+    /// Whether the window shows this text right now. It looks at the raw view, because a text drawn by a control
+    /// template, such as an empty state, is not part of the control view.
+    /// </summary>
+    public bool HasText(string text)
+    {
+        var request = new CacheRequest { TreeFilter = Automation.RawViewCondition };
+        using (request.Activate())
+        {
+            return Window.FindFirst(TreeScope.Descendants, new PropertyCondition(AutomationElement.NameProperty, text)) is not null;
+        }
+    }
+
+    /// <summary>Waits until the combo box with this automation id shows the item with this name as selected.</summary>
+    public void WaitForSelection(string comboBoxAutomationId, string itemName) =>
+        Wait.Until($"{itemName} to be selected in {comboBoxAutomationId}", () =>
+            Find(comboBoxAutomationId)?.GetCurrentPattern(SelectionPattern.Pattern) is SelectionPattern selection
+            && selection.Current.GetSelection().Any(item => string.Equals(item.Current.Name, itemName, StringComparison.Ordinal)));
+
     /// <summary>The accessible name of the element with this automation id.</summary>
     public string NameOf(string automationId) => Element(automationId).Current.Name;
 

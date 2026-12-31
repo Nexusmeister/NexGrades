@@ -2,7 +2,7 @@
 
   <!-- UI tests that drive the built app from outside through UI Automation (docs/domain/ui-tests.md). They open real
        windows, so they run only when the environment variable NEXGRADES_UI_TESTS is 1. Otherwise this is no test
-       project for `dotnet test`, which then builds it but runs nothing, and UiFact/UiTheory skip in an IDE. -->
+       project: `dotnet test` on the solution neither builds nor runs it, and UiFact/UiTheory skip in an IDE. -->
   <PropertyGroup>
     <TargetFramework>net11.0-windows</TargetFramework>
     <!-- Brings the UI Automation client of the Windows Desktop runtime (System.Windows.Automation). -->
@@ -27,7 +27,13 @@
   </ItemGroup>
 
   <ItemGroup>
+    <AssemblyMetadata Include="NexGradesAppSources" Value="$(MSBuildProjectDirectory)\..\NexGrades.App" />
     <AssemblyMetadata Include="NexGradesAppPath" Value="$(MSBuildProjectDirectory)\..\NexGrades.App\bin\$(Configuration)\net11.0-windows\NexGrades.App.exe" />
   </ItemGroup>
+
+  <!-- Without the switch `dotnet test`, on this project or the solution, runs no UI test and would otherwise say nothing. -->
+  <Target Name="ReportSkippedUiTests" BeforeTargets="VSTest" Condition="'$(NEXGRADES_UI_TESTS)' != '1'">
+    <Message Importance="high" Text="UI tests skipped: set NEXGRADES_UI_TESTS=1 to run NexGrades.UiTests (docs/domain/ui-tests.md)." />
+  </Target>
 
 </Project>

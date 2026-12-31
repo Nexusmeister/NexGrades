@@ -112,7 +112,7 @@ jobs:
       run:
         working-directory: ./src/NexGrades
     env:
-      # Makes NexGrades.UiTests a test project; without it `dotnet test` only builds it.
+      # Makes NexGrades.UiTests a test project. Without it `dotnet test` on the solution does not even build it.
       NEXGRADES_UI_TESTS: '1'
       NEXGRADES_UI_ARTIFACTS: ${{ github.workspace }}/ui-artifacts
     steps:
@@ -123,8 +123,20 @@ jobs:
         uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
+      # `dotnet test` succeeds when it runs nothing, for example when the variable above is lost, so count the tests.
       - name: UI tests
-        run: dotnet test NexGrades.UiTests --logger "console;verbosity=normal" -warnaserror
+        shell: pwsh
+        run: |
+          $results = Join-Path $env:RUNNER_TEMP 'ui-test-results'
+          dotnet test NexGrades.UiTests --logger "console;verbosity=normal" --logger "trx;LogFileName=ui.trx" --results-directory $results -warnaserror
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $trx = Join-Path $results 'ui.trx'
+          if (-not (Test-Path -LiteralPath $trx)) { throw 'No UI test ran: there is no result file.' }
+          $counters = ([xml](Get-Content -LiteralPath $trx -Raw)).TestRun.ResultSummary.Counters
+          if ([int]$counters.executed -eq 0 -or [int]$counters.executed -ne [int]$counters.total) {
+            throw "UI tests did not all run: $($counters.executed) of $($counters.total)."
+          }
+          Write-Host "UI tests run: $($counters.executed)."
         timeout-minutes: 7
       # The app log and UI Automation tree of each failed test, readable without downloading the artifact.
       - name: Print failure details
@@ -145,7 +157,7 @@ jobs:
           name: ui-test-results
           path: ui-artifacts
           retention-days: 5
-          if-no-files-found: warn
+          if-no-files-found: error
           overwrite: true
       # For a reader who cannot download artifacts: one overview image of all screenshots in the job log, on request.
       - name: Print a screenshot overview

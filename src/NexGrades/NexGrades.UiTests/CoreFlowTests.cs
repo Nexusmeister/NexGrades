@@ -34,7 +34,7 @@ public class CoreFlowTests
             // A new subject is offered to the existing classes; not part of this test.
             _ = app.Element("Dialog.SelectItems.List");
             app.Screenshot("subject-assign-dialog");
-            app.ClickDialogButton(variant.CancelText);
+            app.ClickDialogButton(variant.Text("Common_Cancel"));
             app.WaitForRow("Subjects.Grid", SubjectName);
             app.Screenshot("subjects-filled");
 

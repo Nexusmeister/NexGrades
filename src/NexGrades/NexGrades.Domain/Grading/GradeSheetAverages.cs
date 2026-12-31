@@ -20,13 +20,13 @@ public static class GradeSheetAverages
 
         var counting = grades.Where(g => g.VoidedOn is null).ToLookup(g => g.GradeBucketId);
         var bucketAverages = new Dictionary<int, decimal?>();
-        var weighted = new List<AverageCalculator.WeightedBucketAverage>();
+        var weighted = new List<AverageCalculator.WeightedBucketGrades>();
 
         foreach (var bucket in buckets)
         {
-            var average = AverageCalculator.BucketAverage(counting[bucket.Id].Select(g => g.Value));
-            bucketAverages[bucket.Id] = average;
-            weighted.Add(new AverageCalculator.WeightedBucketAverage(bucket.Weight, average));
+            var values = counting[bucket.Id].Select(g => g.Value).ToList();
+            bucketAverages[bucket.Id] = AverageCalculator.BucketAverage(values);
+            weighted.Add(new AverageCalculator.WeightedBucketGrades(bucket.Weight, values));
         }
 
         return new GradeSheetStudentAverages(bucketAverages, AverageCalculator.SubjectAverage(weighted));

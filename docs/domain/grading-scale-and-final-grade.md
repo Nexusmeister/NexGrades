@@ -30,7 +30,8 @@ value, and throws for a value that is not on the scale. Callers never parse toke
 culture-neutral.
 
 `AverageCalculator.RoundForDisplay` rounds an average to 2 decimals, with a midpoint rounded away from zero
-(2.345 becomes 2.35). It is the number the UI shows.
+(2.345 becomes 2.35). It is the number the UI shows. It is the only rounding: the average before it is calculated
+exactly (see [Exact arithmetic](grades-assessments-and-averages.md#exact-arithmetic)).
 
 ## Proposed final grade
 

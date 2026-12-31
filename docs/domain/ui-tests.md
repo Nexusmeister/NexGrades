@@ -13,7 +13,8 @@ scenarios. It does not replace the Domain and Data tests: business rules are tes
 | `OnboardingTests` | The first-start onboarding opens on an empty grade book and can be closed. |
 | `CoreFlowTests` | A class, a subject and a student can be created through the forms and are listed afterwards. |
 
-Every test also fails when the app logs an `[ERR]` or `[FTL]` line, or ends during the test.
+Every test also fails when the app ends during the test, when its log has no `starting on` line, or when it has an
+`[ERR]` or `[FTL]` line or a `[WRN]` line of a `NexGrades.` category.
 
 ## Running
 
@@ -27,8 +28,9 @@ dotnet test NexGrades.UiTests
 The tests open real windows on your desktop and keep them on top. Don't use the mouse or keyboard meanwhile, and
 close other running copies of NexGrades: the log folder cannot be moved, so their lines would be checked too.
 
-Without `NEXGRADES_UI_TESTS=1` nothing runs: `dotnet test` on the solution builds the project but does not treat it
-as a test project, and an IDE shows the tests as skipped.
+Without `NEXGRADES_UI_TESTS=1` nothing runs: `dotnet test` on the solution neither builds nor runs the project
+(`dotnet build` on the solution does build it), and an IDE shows the tests as skipped. `dotnet test` prints that it
+skipped them. The CI job fails when no test ran.
 
 | Variable | Use |
 |---|---|
@@ -75,8 +77,9 @@ gh api repos/<owner>/<repo>/actions/jobs/<job-id>/logs \
 - Write a test with `[UiFact]`, or `[UiTheory]` with `[UiVariants]` to run it in every theme and language, and put
   the steps in `AppSession.Run`. `onboarding: false` starts with the onboarding dismissed.
 - Find elements by their literal [automation id](design-system.md#accessibility). If one is missing, add it in the
-  view under those rules. Don't find elements by visible text, which is localized. The exception is a button of a
-  `ContentDialog`, which the library gives no id (`ClickDialogButton`; see `AppVariant.CancelText`).
+  view under those rules. Don't find elements by visible text, which is localized. The exceptions are a button of a
+  `ContentDialog`, which the library gives no id (`ClickDialogButton`), and a text a control template draws, such as
+  an empty state (`WaitForText`).
 - Use the methods of `AppSession` (`Element`, `Click`, `Type`, `Choose`, `WaitForRow`, `Screenshot`). They wait for
   their condition with a timeout. Add a method there for a new kind of control.
 - Operate controls through their UI Automation patterns. `ClickWithMouse` is only for an element that offers none. The
@@ -84,7 +87,10 @@ gh api repos/<owner>/<repo>/actions/jobs/<job-id>/logs \
   ([#362](https://github.com/Nexusmeister/NexGrades/issues/362)); switch them to a pattern once that is fixed.
 - Never wait for a fixed time. Wait for what the step should cause (`Wait.Until`). The only pauses are between two
   polls of a condition and between two captures of a screenshot.
-- A new sidebar page goes into `NavigationTests.Roots` with an element that only that page has.
+- A new sidebar page goes into `NavigationTests.Roots` with an element that only that page has, and into
+  `WaitForContent` with what it shows once loaded. A failed load must not pass: a warning in the log fails the test,
+  but a view model that swallows a failure without logging needs its own check.
+- Read localized texts with `AppVariant.Text(key)`, never a literal.
 - Fix the cause of a flaky test. Don't add retries.
 
 ## Why the Windows UI Automation client and not FlaUI

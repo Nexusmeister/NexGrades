@@ -65,14 +65,27 @@ internal sealed partial class AppSession : IDisposable
             session.Start(onboarding);
             test(session);
             Assert.True(session._process is { HasExited: false }, "The app ended during the test.");
-            var errors = session.ReadLog().Where(line => line.Contains("[ERR]", StringComparison.Ordinal) || line.Contains("[FTL]", StringComparison.Ordinal)).ToList();
-            Assert.True(errors.Count == 0, "The app logged errors:\n" + string.Join('\n', errors));
+            session.AssertCleanLog();
         }
         catch
         {
             session.SaveFailureArtifacts();
             throw;
         }
+    }
+
+    /// <summary>
+    /// The log must show this start and no error, nor a warning of the app itself: a page that fails to load often
+    /// only logs a warning and looks empty. Warnings of libraries are allowed.
+    /// </summary>
+    private void AssertCleanLog()
+    {
+        var log = ReadLog();
+        Assert.True(log.Any(line => line.Contains("starting on", StringComparison.Ordinal)), "The log has no \"starting on\" line, so it shows nothing about this run.");
+        var problems = log.Where(line => line.Contains("[ERR]", StringComparison.Ordinal)
+            || line.Contains("[FTL]", StringComparison.Ordinal)
+            || line.Contains("[WRN] NexGrades.", StringComparison.Ordinal)).ToList();
+        Assert.True(problems.Count == 0, "The app logged errors or warnings:\n" + string.Join('\n', problems));
     }
 
     /// <summary>Saves a screenshot of the app window as <c>&lt;theme&gt;-&lt;language&gt;-&lt;name&gt;.png</c>.</summary>

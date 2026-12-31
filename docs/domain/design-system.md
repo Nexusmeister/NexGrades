@@ -400,11 +400,13 @@ check the rules below (see [Tests and checks](#tests-and-checks)).
   Automation tree goes stale with them. After a joined date save on the class page, the roster reload also replaced
   the subjects, which rebuilt their `ItemsControl`. `ClassViewModel.ReloadRosterAsync` now reloads only the
   students, and it replaces only the changed rows when the same students stay in the same order.
-- **Known limit: navigation items.** The WPF-UI 4.3.0 `NavigationViewItem` automation peer implements
-  `SelectionItem`, so a screen reader can select an item through the same path as a click, but it does not implement
-  `Invoke`. The App adds no custom item for this. A follow-up issue, #328, tracks it upstream.
-  The running app is worse off than this: the sidebar's item container hides that peer, so the entries offer no
-  pattern at all ([#362](https://github.com/Nexusmeister/NexGrades/issues/362)).
+- **Known limit: navigation items.** A screen reader or another external UI Automation client cannot operate the
+  sidebar. Each entry appears as a `DataItem` of class `ItemsControlItem` with only the `SynchronizedInput` pattern:
+  no `SelectionItem` and no `Invoke` (seen with WPF-UI 4.3.0 on .NET 11.0.1). The WPF-UI `NavigationViewItem`
+  automation peer does implement `SelectionItem`, but it does not show up in the tree, apparently because the
+  sidebar's item container wraps each entry in its own peer. The App adds no custom item for this.
+  [#362](https://github.com/Nexusmeister/NexGrades/issues/362) tracks it; fix it before #328 (`Invoke` on the WPF-UI
+  peer), which would probably stay hidden too.
 
 ## Tests and checks
 

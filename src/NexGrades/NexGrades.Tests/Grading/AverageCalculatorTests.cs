@@ -23,8 +23,8 @@ public class AverageCalculatorTests
     {
         var buckets = new[]
         {
-            new AverageCalculator.WeightedBucketAverage(60m, null),
-            new AverageCalculator.WeightedBucketAverage(40m, null),
+            new AverageCalculator.WeightedBucketGrades(60m, []),
+            new AverageCalculator.WeightedBucketGrades(40m, []),
         };
 
         Assert.Null(AverageCalculator.SubjectAverage(buckets));
@@ -37,8 +37,8 @@ public class AverageCalculatorTests
         // Weighted: (2.0*70 + 4.0*30) / (70+30) = (140+120)/100 = 2.6.
         var buckets = new[]
         {
-            new AverageCalculator.WeightedBucketAverage(70m, 2.0m),
-            new AverageCalculator.WeightedBucketAverage(30m, 4.0m),
+            new AverageCalculator.WeightedBucketGrades(70m, [2.0m]),
+            new AverageCalculator.WeightedBucketGrades(30m, [4.0m]),
         };
 
         var average = AverageCalculator.SubjectAverage(buckets);
@@ -52,8 +52,8 @@ public class AverageCalculatorTests
         // Oral bucket (weight 30) has no grades yet: normalise over the 70 that does, not over 100.
         var buckets = new[]
         {
-            new AverageCalculator.WeightedBucketAverage(70m, 2.0m),
-            new AverageCalculator.WeightedBucketAverage(30m, null),
+            new AverageCalculator.WeightedBucketGrades(70m, [2.0m]),
+            new AverageCalculator.WeightedBucketGrades(30m, []),
         };
 
         var average = AverageCalculator.SubjectAverage(buckets);
@@ -67,9 +67,9 @@ public class AverageCalculatorTests
         // A classic case that produces repeating decimals in double/float but must stay an exact decimal here.
         var buckets = new[]
         {
-            new AverageCalculator.WeightedBucketAverage(1m, 2.4m),
-            new AverageCalculator.WeightedBucketAverage(1m, 2.4m),
-            new AverageCalculator.WeightedBucketAverage(1m, 2.4m),
+            new AverageCalculator.WeightedBucketGrades(1m, [2.4m]),
+            new AverageCalculator.WeightedBucketGrades(1m, [2.4m]),
+            new AverageCalculator.WeightedBucketGrades(1m, [2.4m]),
         };
 
         var average = AverageCalculator.SubjectAverage(buckets);
