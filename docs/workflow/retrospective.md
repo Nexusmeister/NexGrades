@@ -37,6 +37,14 @@ of paying for the same mistake again.
 
 ## Entries
 
+### 2026-12-31: PR #PRNUM (issue #367) School year page: failed loads are logged
+
+- **Cost and friction:** none. One implementing agent without nested roles; `NexGrades.App.Tests` compile on Linux
+  but run only in CI. The end-of-year flow's catches also missed `DbException` and `InvalidOperationException`, so a
+  real read failure would have passed them.
+- **Lessons:** when adding logging to a load, check that the catch covers what a read can throw.
+- **Repeat check:** PR #207 (load catches that miss `DbException`), already a rule in the issue-orchestrator.
+
 ### 2026-12-31: PR #366 (issue #363) Two decimals for averages in the class overview export
 
 - **Cost and friction:** one agent did every role, because nested agents do not work here. The App tests cannot run

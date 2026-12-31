@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using NexGrades.App.Core;
 using NexGrades.App.Core.YearLock;
@@ -23,11 +24,17 @@ public class SchoolYearViewModelTests
     private sealed record Harness(
         SchoolYearViewModel ViewModel, FakeContentDialogService Dialog, LockTestEnvironment Env);
 
-    private static Harness Create(LockTestEnvironment env, ContentDialogResult answer = ContentDialogResult.None)
+    private static Harness Create(
+        LockTestEnvironment env,
+        ContentDialogResult answer = ContentDialogResult.None,
+        IDbContextFactory<AppDbContext>? database = null,
+        ILogger<SchoolYearViewModel>? logger = null)
     {
+        database ??= env.Factory;
         var factory = new YearLockViewModelFactory(
             env.Monitor, new FakeUnlockDialog(), env.Snackbar, env.Clock, NullLogger<YearLockViewModel>.Instance);
-        var closedYears = new ClosedYearsViewModel(env.Monitor, factory, env.Snackbar);
+        var closedYears = new ClosedYearsViewModel(
+            env.Monitor, factory, env.Snackbar, NullLogger<ClosedYearsViewModel>.Instance);
         var (dialogService, dialog) = FakeContentDialogService.Create(answer);
         var navigator = new PageNavigator(FakeNavigationService.Create(), NullLogger<PageNavigator>.Instance, _ => { });
         var viewModel = new SchoolYearViewModel(
@@ -36,10 +43,11 @@ public class SchoolYearViewModelTests
             env.Snackbar,
             dialogService,
             env.Clock,
-            new SchoolYearService(env.Factory, env.Clock, NullLogger<SchoolYearService>.Instance),
-            new RolloverService(env.Factory, env.Clock),
-            new YearCloseService(env.Factory, env.Clock, NullLogger<YearCloseService>.Instance),
-            closedYears);
+            new SchoolYearService(database, env.Clock, NullLogger<SchoolYearService>.Instance),
+            new RolloverService(database, env.Clock),
+            new YearCloseService(database, env.Clock, NullLogger<YearCloseService>.Instance),
+            closedYears,
+            logger ?? NullLogger<SchoolYearViewModel>.Instance);
         return new Harness(viewModel, dialog, env);
     }
 
@@ -86,6 +94,59 @@ public class SchoolYearViewModelTests
         Assert.Equal(NextStart, viewModel.NextYearStart);
         Assert.Equal(NextEnd, viewModel.NextYearEnd);
         Assert.False(viewModel.CreateNextYearCommand.CanExecute(null));
+    });
+
+    [Fact]
+    public Task OnNavigatedToAsync_LogsAWarningAndShowsAnError_WhenTheLoadFails() => StaTestRunner.RunAsync(async () =>
+    {
+        using var env = new LockTestEnvironment(Now);
+        await SeedActiveAsync(env);
+        var logger = new CapturingLogger<SchoolYearViewModel>();
+        var viewModel = Create(env, database: new FlakyContextFactory(env.Factory, 0), logger: logger).ViewModel;
+
+        await viewModel.OnNavigatedToAsync();
+
+        var entry = Assert.Single(logger.Entries);
+        Assert.Equal(LogLevel.Warning, entry.Level);
+        Assert.Equal("Loading the school year page failed.", entry.Message);
+        Assert.IsType<InvalidOperationException>(entry.Exception);
+        Assert.Equal(["Error"], env.FakeSnackbar.Titles);
+        Assert.False(viewModel.IsBusy);
+    });
+
+    [Fact]
+    public Task ApplyClassChoicesCommand_LogsAWarningAndShowsAnError_WhenTheClassReloadFails() => StaTestRunner.RunAsync(async () =>
+    {
+        using var env = new LockTestEnvironment(Now);
+        await SeedActiveAndPlannedAsync(env);
+        await using (var context = new AppDbContext(env.Options))
+        {
+            var activeId = await context.SchoolYears.Where(sy => sy.Status == SchoolYearStatus.Active).Select(sy => sy.Id).SingleAsync();
+            context.ClassInstances.Add(new ClassInstance
+            {
+                Name = "Test class",
+                SchoolYearId = activeId,
+                ClassGroup = new ClassGroup { CohortLabel = "Test cohort" },
+                Status = ClassInstanceStatus.Active,
+            });
+            await context.SaveChangesAsync();
+        }
+
+        var database = new FlakyContextFactory(env.Factory, int.MaxValue);
+        var logger = new CapturingLogger<SchoolYearViewModel>();
+        var viewModel = Create(env, ContentDialogResult.Primary, database, logger).ViewModel;
+        await viewModel.OnNavigatedToAsync();
+        Assert.Single(viewModel.Classes).Choice = ClassYearEndChoice.Archive;
+
+        // One context is enough to archive the class; reading the class states afterwards then fails.
+        database.Allow(1);
+        await viewModel.ApplyClassChoicesCommand.ExecuteAsync(null);
+
+        var entry = Assert.Single(logger.Entries);
+        Assert.Equal(LogLevel.Warning, entry.Level);
+        Assert.Equal("Reloading the class states of the end-of-year flow failed.", entry.Message);
+        Assert.IsType<InvalidOperationException>(entry.Exception);
+        Assert.Equal("Error", env.FakeSnackbar.Titles[0]);
     });
 
     [Fact]
