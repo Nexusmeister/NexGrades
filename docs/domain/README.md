@@ -37,12 +37,14 @@ column.
 - **Enrollment**: a student's membership of a class instance, with `JoinedOn` and `LeftOn`. See [Students and enrollment](students-and-enrollment.md).
 - **Subject**: a catalogue entry (for example "Mathematik"); not year-scoped. See [Subjects, buckets and participation](subjects-buckets-and-participation.md).
 - **BucketTemplate**: one row of a subject's bucket layout. Its active templates are copied into each new
-  subject instance; an archived one is kept, not copied, and can be restored. See
+  subject instance; an archived one is kept, not copied, and can be restored. A template can have subcategories
+  (`ParentId`). See
   [Subjects, buckets and participation](subjects-buckets-and-participation.md).
 - **SubjectInstance**: a subject taught to one class instance in one year. Unassigning hides it (`UnassignedOn`);
   it is never deleted. See [Subjects, buckets and participation](subjects-buckets-and-participation.md).
 - **GradeBucket**: a weighted group of grades in a subject instance (the UI says "grade category"), copied from the
-  templates and then edited per class. Archiving (`ArchivedOn`) removes it, and only while it has no grade or
+  templates and then edited per class. A bucket can have subcategories (`ParentId`); only one without takes new grades
+  and assessments. `BucketTree` is the type that builds and lists the tree. Archiving (`ArchivedOn`) removes it, and only while it has no grade or
   assessment. See [Subjects, buckets and participation](subjects-buckets-and-participation.md).
 - **Assessment**: one graded occasion in a bucket and one column of the grade sheet. See [Grades, assessments and averages](grades-assessments-and-averages.md).
 - **Grade**: one numeric grade in a bucket for a student. See [Grades, assessments and averages](grades-assessments-and-averages.md).
@@ -87,4 +89,4 @@ per method.
 - [0003: Application logging](../decisions/0003-application-logging.md)
 - [0004: Application updates](../decisions/0004-application-updates.md)
 - [0005: Nested grade categories and grade levels](../decisions/0005-nested-grade-categories-and-grade-levels.md)
-  (planned; the owner's confirmation is pending)
+  (partly built on the integration branch; the owner's confirmation is pending)

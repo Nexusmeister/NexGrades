@@ -112,6 +112,11 @@ seeded databases:
 | Interrupted at the table swap | the next start fails with `duplicate column name: ParentId`; the teacher has to restore the backup by hand | rolled back; the next start repeats the migration |
 | Existing rows | copied; ids, weights, grades, indexes and id counters were intact in a test | not touched |
 
+"The next start repeats the migration" holds when the migration fails with an error. When the process is killed during
+it, the data is rolled back too, but EF Core's migration lock row (`__EFMigrationsLock`) stays and the next start waits
+for it without end (found in slice S2). That applies to every migration since EF Core 9, not to this one in
+particular.
+
 The constraint would protect little. Nothing is ever deleted, and it cannot express the rule that matters, which is
 that a parent belongs to the same subject instance or subject. The Domain guarantees that rule, because a save is one
 nested list for one owner. A constraint can be added later at the price of the rebuild.

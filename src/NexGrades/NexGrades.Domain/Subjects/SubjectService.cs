@@ -99,7 +99,8 @@ public sealed class SubjectService(IDbContextFactory<AppDbContext> contextFactor
     /// <exception cref="InvariantViolationException">
     /// The subject does not exist, the name or short code is empty or too long, the layout breaks a
     /// <see cref="BucketTemplateLayout"/> rule, a draft names a template of another subject or appears twice, a stored
-    /// template is missing from the list, or a new draft is archived.
+    /// template is missing from the list, a new draft is archived, or a stored template has a parent, because this
+    /// version edits flat layouts only.
     /// </exception>
     public Task UpdateSubjectAsync(
         int subjectId,
@@ -118,6 +119,13 @@ public sealed class SubjectService(IDbContextFactory<AppDbContext> contextFactor
                 .Include(s => s.BucketTemplates)
                 .FirstOrDefaultAsync(s => s.Id == subjectId, cancellationToken)
                 ?? throw new InvariantViolationException($"Subject {subjectId} does not exist.");
+
+            // This save knows only flat layouts and would flatten a nested one. Until the nested editor exists, such
+            // a layout can only come from a newer version (decision record 0005, slice S2).
+            if (subject.BucketTemplates.Any(t => t.ParentId is not null))
+            {
+                throw new InvariantViolationException($"Subject {subjectId} has subcategories, which this version cannot edit.");
+            }
 
             var stored = subject.BucketTemplates.ToDictionary(t => t.Id);
             EnsureEveryStoredTemplateListedOnce(stored, templates, subjectId);

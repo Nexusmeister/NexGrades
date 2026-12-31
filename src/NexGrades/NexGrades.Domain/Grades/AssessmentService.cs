@@ -27,8 +27,8 @@ public sealed class AssessmentService(IDbContextFactory<AppDbContext> contextFac
 
     /// <summary>Creates an assessment in <paramref name="gradeBucketId"/> on <paramref name="date"/>.</summary>
     /// <exception cref="InvariantViolationException">
-    /// The bucket does not exist or is archived, its subject instance is unassigned, the title is empty or too long, or the date
-    /// is outside the school year.
+    /// The bucket does not exist, is archived or has subcategories, its subject instance is unassigned, the title is empty
+    /// or too long, or the date is outside the school year.
     /// </exception>
     /// <exception cref="ClosedYearException">The year is closed and not unlocked.</exception>
     public Task<Assessment> CreateAssessmentAsync(
@@ -55,6 +55,7 @@ public sealed class AssessmentService(IDbContextFactory<AppDbContext> contextFac
                 throw new InvariantViolationException($"Grade bucket {gradeBucketId} is archived.");
             }
 
+            await LeafBucketRule.EnsureLeafAsync(context, bucket.Id, cancellationToken);
             SchoolYearDateRule.EnsureDateInYear(date, bucket.SchoolYear);
 
             var assessment = new Assessment { GradeBucketId = gradeBucketId, Title = normalizedTitle, Date = date };

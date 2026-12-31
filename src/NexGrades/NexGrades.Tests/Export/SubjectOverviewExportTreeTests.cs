@@ -4,8 +4,8 @@ using NexGrades.Domain.Grading;
 namespace NexGrades.Tests.Export;
 
 /// <summary>
-/// The columns and rows of the class overview for a category tree. They are built from rows in memory, because the
-/// database cannot hold a parent yet (decision record 0005, slice S2 adds the column).
+/// The columns and rows of the class overview for a category tree, built from rows in memory. The same against a
+/// database is in <c>NestedCategoryReadTests</c>.
 /// </summary>
 public class SubjectOverviewExportTreeTests
 {

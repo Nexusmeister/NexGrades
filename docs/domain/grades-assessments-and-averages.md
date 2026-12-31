@@ -74,6 +74,18 @@ is hidden by it. `GradeService.RecordGradeAsync` and `AssessmentService.CreateAs
 it with `InvariantViolationException`. See
 [Editing a class's grade categories](subjects-buckets-and-participation.md#editing-a-classs-grade-categories).
 
+## Categories with subcategories
+
+A category with an active subcategory is a group. Its average is the weighted average of its subcategories, by the same
+rule and exact arithmetic as the subject average over the top level. A category without any average takes no part, and
+its weight is spread over its siblings only. The weights are relative to the siblings.
+
+Grades and assessments are recorded only in categories without an active subcategory: `GradeService.RecordGradeAsync`,
+`GradeService.RecordAssessmentGradeAsync` and `AssessmentService.CreateAssessmentAsync` refuse a group with
+`InvariantViolationException`. Records that a group already holds (they can only come from a version before the
+[version fence](startup-logging-and-data-paths.md#version-fence)) do not count, are shown, and can still be changed,
+voided and restored.
+
 ## Student Grades tab
 
 The Grades tab on the student page reads a student's grades for one school year through

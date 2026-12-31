@@ -192,6 +192,41 @@ public class ClosedYearAuditInterceptorTests
         Assert.Empty(await verifyContext.AuditEntries.ToListAsync());
     }
 
+    // A parent has to be stored before its children: with both in one save, the audit would record a temporary id.
+    [Fact]
+    public async Task Write_OfParentId_ToUnlockedClosedYear_IsAuditedWithTheStoredId()
+    {
+        var clock = new FixedClock(new DateTime(2025, 9, 1));
+        var (db, _, instanceId) = await SeedClosedYearAsync(clock, unlockedUntil: new DateTime(2025, 9, 2), unlockReason: "Corrected");
+        using var _ = db;
+        var subjectInstance = new SubjectInstance { ClassInstanceId = instanceId, Subject = new Subject { Name = "Subject A", ShortCode = "SA" } };
+        var parent = new GradeBucket { SubjectInstance = subjectInstance, Name = "Oral", Weight = 100m };
+        var other = new GradeBucket { SubjectInstance = subjectInstance, Name = "Written", Weight = 100m };
+        await using (var context = db.CreateContext())
+        {
+            context.AddRange(parent, other);
+            await context.SaveChangesAsync();
+        }
+
+        var child = new GradeBucket { SubjectInstanceId = parent.SubjectInstanceId, ParentId = parent.Id, Name = "Poem", Weight = 100m };
+        await using (var context = db.CreateContext())
+        {
+            context.Add(child);
+            await context.SaveChangesAsync();
+            child.ParentId = other.Id;
+            await context.SaveChangesAsync();
+        }
+
+        await using var verify = db.CreateContext();
+        var entries = await verify.AuditEntries.Where(a => a.EntityType == nameof(GradeBucket) && a.EntityId == child.Id)
+            .OrderBy(a => a.Id)
+            .ToListAsync();
+        var created = Assert.Single(entries, a => a.Field == "<created>");
+        Assert.Contains($"ParentId={parent.Id};", created.NewValue, StringComparison.Ordinal);
+        var moved = Assert.Single(entries, a => a.Field == "ParentId");
+        Assert.Equal(($"{parent.Id}", $"{other.Id}"), (moved.OldValue, moved.NewValue));
+    }
+
     private static readonly DateOnly GradeDay = new(2025, 9, 15);
 
     private static readonly FixedClock RecentClock = new(new DateTime(2026, 8, 15, 10, 0, 0));

@@ -132,7 +132,7 @@ public class GradeSheetViewModelTests
             ],
             []);
 
-    // The database cannot hold a parent yet (decision record 0005, slice S2), so a nested sheet is applied directly.
+    // No editor can create a parent yet (decision record 0005, slice S3), so a nested sheet is applied directly.
     private static void ApplySheet(GradeSheetViewModel viewModel, GradeSheet sheet)
     {
         var method = typeof(GradeSheetViewModel).GetMethod("ApplySheet", BindingFlags.Instance | BindingFlags.NonPublic)!;

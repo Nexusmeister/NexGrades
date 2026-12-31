@@ -15,12 +15,12 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261209134011_AddGradeBucketArchivedOn";
+    public override string LastMigrationId => "20261231193934_AddBucketParents";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
 #pragma warning disable 612, 618
-        modelBuilder.HasAnnotation("ProductVersion", "11.0.0");
+        modelBuilder.HasAnnotation("ProductVersion", "11.0.1");
 
         modelBuilder.Entity("NexGrades.Data.Entities.Assessment", b =>
             {
@@ -97,6 +97,9 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasColumnType("TEXT");
 
+                b.Property<int?>("ParentId")
+                    .HasColumnType("INTEGER");
+
                 b.Property<int>("SortOrder")
                     .HasColumnType("INTEGER");
 
@@ -107,6 +110,8 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("TEXT");
 
                 b.HasKey("Id");
+
+                b.HasIndex("ParentId");
 
                 b.HasIndex("SubjectId");
 
@@ -281,6 +286,9 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasColumnType("TEXT");
 
+                b.Property<int?>("ParentId")
+                    .HasColumnType("INTEGER");
+
                 b.Property<int>("SortOrder")
                     .HasColumnType("INTEGER");
 
@@ -291,6 +299,8 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("TEXT");
 
                 b.HasKey("Id");
+
+                b.HasIndex("ParentId");
 
                 b.HasIndex("SubjectInstanceId");
 
@@ -518,11 +528,19 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("NexGrades.Data.Entities.BucketTemplate", b =>
             {
+                b.HasOne("NexGrades.Data.Entities.BucketTemplate", "Parent")
+                    .WithMany("Children")
+                    .HasForeignKey("ParentId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .ExcludeForeignKeyFromMigrations(true);
+
                 b.HasOne("NexGrades.Data.Entities.Subject", "Subject")
                     .WithMany("BucketTemplates")
                     .HasForeignKey("SubjectId")
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
+
+                b.Navigation("Parent");
 
                 b.Navigation("Subject");
             });
@@ -630,11 +648,19 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("NexGrades.Data.Entities.GradeBucket", b =>
             {
+                b.HasOne("NexGrades.Data.Entities.GradeBucket", "Parent")
+                    .WithMany("Children")
+                    .HasForeignKey("ParentId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .ExcludeForeignKeyFromMigrations(true);
+
                 b.HasOne("NexGrades.Data.Entities.SubjectInstance", "SubjectInstance")
                     .WithMany("GradeBuckets")
                     .HasForeignKey("SubjectInstanceId")
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
+
+                b.Navigation("Parent");
 
                 b.Navigation("SubjectInstance");
             });
@@ -715,6 +741,11 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Grades");
             });
 
+        modelBuilder.Entity("NexGrades.Data.Entities.BucketTemplate", b =>
+            {
+                b.Navigation("Children");
+            });
+
         modelBuilder.Entity("NexGrades.Data.Entities.ClassGroup", b =>
             {
                 b.Navigation("ClassInstances");
@@ -732,6 +763,8 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("NexGrades.Data.Entities.GradeBucket", b =>
             {
                 b.Navigation("Assessments");
+
+                b.Navigation("Children");
 
                 b.Navigation("Grades");
             });

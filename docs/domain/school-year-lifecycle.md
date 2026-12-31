@@ -82,7 +82,9 @@ ids in an issue are for linking only.
   [Classes, cohorts and rollover](classes-cohorts-and-rollover.md).
 - `SubjectWithoutGrades`, `BucketWeightsNotHundred` and `StudentWithoutGrade` are advisory. They are raised only for
   assigned subject instances. An unassigned subject is hidden, so it raises none. `BucketWeightsNotHundred` counts
-  the weights of active buckets only; archived buckets are ignored.
+  the weights of active buckets only; archived buckets are ignored. It checks every group of sibling categories on its
+  own, names the group by its path, and can be raised several times for one subject. The two "without grades" findings
+  count only grades of categories without subcategories.
 
 A grade counts for readiness only while neither it nor its assessment is voided; see
 [Grades, assessments and averages](grades-assessments-and-averages.md).

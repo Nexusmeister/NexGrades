@@ -14,6 +14,13 @@ sort order and an `ArchivedOn` date that is `null` while the template is active.
 `GradeBucket` snapshots whenever a subject instance is created. Editing a template afterwards affects only subject
 instances created afterwards.
 
+A template can be a subcategory of another template of the same subject (`ParentId`, `null` for a top-level one);
+its weight is then relative to its siblings. No screen creates subcategories yet; see
+[decision record 0005](../decisions/0005-nested-grade-categories-and-grade-levels.md). The database has no foreign
+key for `ParentId`, so the Domain alone guarantees that a parent belongs to the same owner. The subject form and the
+grade categories page edit flat layouts only, so `SubjectService.UpdateSubjectAsync` and
+`GradeBucketService.UpdateBucketsAsync` refuse an owner that has a row with a parent, archived rows included.
+
 ## Subject form
 
 The subject form (`SubjectDetailPage` with `SubjectDetailViewModel`) serves Add and Edit. Its title is "Add subject"
@@ -201,9 +208,14 @@ deliberately has no foreign key back to the template. That independence is the p
 later must never reach backwards into a past year and silently change a computed average. Existing buckets never
 change when a template is edited, archived or restored.
 
+A `GradeBucket` can be a subcategory of another bucket of the same subject instance (`ParentId`). `BucketTree` builds
+the tree for every read and for the snapshot. A bucket with an active subcategory is a group: it takes no new grade or
+assessment (see [Grades, assessments and averages](grades-assessments-and-averages.md#categories-with-subcategories)).
+
 The subject assignment and the rollover both create buckets through `GradeBucketSnapshot`, so they take the same
-snapshot (see [Classes, cohorts and rollover](classes-cohorts-and-rollover.md)). It copies the stored active templates
-in sort order (then id), with the same name, weight and sort order. Archived templates are skipped. A subject with no
+snapshot (see [Classes, cohorts and rollover](classes-cohorts-and-rollover.md)). It copies the tree of the stored active
+templates from the top, with the same name, weight and sort order, and links each copy to the copy of its parent.
+Archived templates are skipped. A subject with no
 active template first gets the default one, on assignment and on rollover, so it gets a bucket.
 `GradeBucketSnapshot.EnsureActiveTemplate` adds that default template. An unassigned subject instance is not carried
 forward, so it gets no template on rollover.
