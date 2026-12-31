@@ -403,6 +403,8 @@ check the rules below (see [Tests and checks](#tests-and-checks)).
 - **Known limit: navigation items.** The WPF-UI 4.3.0 `NavigationViewItem` automation peer implements
   `SelectionItem`, so a screen reader can select an item through the same path as a click, but it does not implement
   `Invoke`. The App adds no custom item for this. A follow-up issue, #328, tracks it upstream.
+  The running app is worse off than this: the sidebar's item container hides that peer, so the entries offer no
+  pattern at all ([#362](https://github.com/Nexusmeister/NexGrades/issues/362)).
 
 ## Tests and checks
 
