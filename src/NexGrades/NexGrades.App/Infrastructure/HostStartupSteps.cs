@@ -93,7 +93,8 @@ public sealed partial class HostStartupSteps(
 
     /// <inheritdoc />
     public Task EnsureActiveYearAsync() =>
-        throw new InvalidOperationException("Deliberately broken start: negative test of the smoke start.");
+        // Deliberately hangs before any window: negative test of the smoke start.
+        Task.Delay(Timeout.Infinite);
 
     /// <inheritdoc />
     public Task ApplyThemeAsync() =>
