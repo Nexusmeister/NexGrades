@@ -16,7 +16,7 @@ public class CoreFlowTests
         var variant = new AppVariant(theme, language);
         AppSession.Run("core-flow", variant, onboarding: false, app =>
         {
-            app.ClickWithMouse("Nav.Classes");
+            app.Navigate("Nav.Classes");
             app.Click("Classes.Add");
             app.Type("Class.Name", ClassName);
             app.Screenshot("class-new");
@@ -24,7 +24,7 @@ public class CoreFlowTests
             app.WaitForRow("Classes.Grid", ClassName);
             app.Screenshot("classes-filled");
 
-            app.ClickWithMouse("Nav.Subjects");
+            app.Navigate("Nav.Subjects");
             app.Click("Subjects.Add");
             app.Type("Subject.Name", SubjectName);
             app.Type("Subject.ShortCode", "TK");
@@ -38,7 +38,7 @@ public class CoreFlowTests
             app.WaitForRow("Subjects.Grid", SubjectName);
             app.Screenshot("subjects-filled");
 
-            app.ClickWithMouse("Nav.Students");
+            app.Navigate("Nav.Students");
             app.Click("Students.Add");
             app.Type("Student.FirstName", FirstName);
             app.Type("Student.LastName", LastName);

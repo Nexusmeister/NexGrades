@@ -1,9 +1,16 @@
+using System.Windows.Automation;
 using NexGrades.UiTests.Harness;
 
 namespace NexGrades.UiTests;
 
 public class NavigationTests
 {
+    /// <summary>The back button of the WPF-UI template.</summary>
+    private const string BackButton = "NavigationBackButton";
+
+    private const byte DownKey = 0x28;
+    private const byte SpaceKey = 0x20;
+
     /// <summary>Each sidebar entry and an element that only its page has.</summary>
     private static readonly (string Page, string Navigation, string Marker)[] Roots =
     [
@@ -22,13 +29,20 @@ public class NavigationTests
         var variant = new AppVariant(theme, language);
         AppSession.Run("navigation", variant, onboarding: false, app =>
         {
-            Assert.Equal(variant.Text("Shell_Navigation_Settings"), app.NameOf("Nav.Settings"));
+            WaitForSelected(app, "Nav.Home");
+            foreach (var (_, navigation, _) in Roots)
+            {
+                var entry = app.Element(navigation);
+                Assert.Equal(variant.Text($"Shell_Navigation_{navigation["Nav.".Length..]}"), entry.Current.Name);
+                Assert.Equal(ControlType.ListItem, entry.Current.ControlType);
+            }
 
             // Home is open at the start, so it is visited last to prove that its sidebar entry works.
             foreach (var (page, navigation, marker) in Roots.Skip(1).Append(Roots[0]))
             {
-                app.ClickWithMouse(navigation);
+                app.Navigate(navigation);
                 _ = app.Element(marker);
+                WaitForSelected(app, navigation);
                 WaitForContent(app, page);
                 app.Screenshot(page);
 
@@ -41,6 +55,100 @@ public class NavigationTests
             }
         });
     }
+
+    [UiFact]
+    public void Invoke_OpensThePage() => Run("navigation-invoke", app =>
+    {
+        app.Click("Nav.Students");
+
+        _ = app.Element("Students.Grid");
+        WaitForSelected(app, "Nav.Students");
+    });
+
+    /// <summary>The one test that clicks an entry, because the other tests don't touch the mouse.</summary>
+    [UiFact]
+    public void Click_OpensThePage_WithTheMouse() => Run("navigation-mouse", app =>
+    {
+        app.ClickWithMouse("Nav.Students");
+        _ = app.Element("Students.Grid");
+        WaitForSelected(app, "Nav.Students");
+
+        app.ClickWithMouse("Nav.Settings");
+        _ = app.Element("Settings.Theme");
+        WaitForSelected(app, "Nav.Settings");
+    });
+
+    [UiFact]
+    public void Keyboard_MovesThroughTheEntries_AndOpensAPage() => Run("navigation-keyboard", app =>
+    {
+        app.Element("Nav.Home").SetFocus();
+        WaitForFocus(app, "Nav.Home");
+
+        NativeMethods.PressKey(DownKey);
+        WaitForFocus(app, "Nav.Students");
+        WaitForSelected(app, "Nav.Home");
+
+        NativeMethods.PressKey(SpaceKey);
+        _ = app.Element("Students.Grid");
+        WaitForSelected(app, "Nav.Students");
+    });
+
+    [UiFact]
+    public void Selection_FollowsThePage_AfterGoingBack() => Run("navigation-back", app =>
+    {
+        app.Navigate("Nav.Settings");
+        _ = app.Element("Settings.Theme");
+        app.Navigate("Nav.Subjects");
+        app.Click("Subjects.Add");
+        _ = app.Element("Subject.Name");
+
+        // A page opened from an overview belongs to the entry of the overview.
+        WaitForSelected(app, "Nav.Subjects");
+
+        app.Click(BackButton);
+        _ = app.Element("Subjects.Grid");
+        WaitForSelected(app, "Nav.Subjects");
+
+        app.Click(BackButton);
+        _ = app.Element("Settings.Theme");
+        WaitForSelected(app, "Nav.Settings");
+    });
+
+    [UiFact]
+    public void Navigate_AsksBeforeUnsavedInputIsLost() => Run("navigation-guard", app =>
+    {
+        var keepEditing = app.Variant.Text("Common_KeepEditing");
+        app.Navigate("Nav.Classes");
+        app.Click("Classes.Add");
+        app.Type("Class.Name", "7x-Test");
+
+        app.Navigate("Nav.Students");
+        app.WaitForText(app.Variant.Text("Core_DiscardChanges_Title"));
+        WaitForSelected(app, "Nav.Classes");
+        app.ClickDialogButton(keepEditing);
+        WaitUntilClosed(app, keepEditing);
+        Assert.Equal("7x-Test", ((ValuePattern)app.Element("Class.Name").GetCurrentPattern(ValuePattern.Pattern)).Current.Value);
+        WaitForSelected(app, "Nav.Classes");
+
+        app.Click("Nav.Students");
+        app.ClickDialogButton(app.Variant.Text("Common_Discard"));
+        _ = app.Element("Students.Grid");
+        WaitForSelected(app, "Nav.Students");
+    });
+
+    private static void Run(string testName, Action<AppSession> test) =>
+        AppSession.Run(testName, AppVariant.Default, onboarding: false, test);
+
+    /// <summary>Waits until this entry, and no other, is reported as selected.</summary>
+    private static void WaitForSelected(AppSession app, string navigation) =>
+        Wait.Until($"{navigation} to be the only selected entry", () =>
+            Roots.All(root => app.IsSelected(root.Navigation) == string.Equals(root.Navigation, navigation, StringComparison.Ordinal)));
+
+    private static void WaitForFocus(AppSession app, string navigation) =>
+        Wait.Until($"{navigation} to have the keyboard focus", () => app.Element(navigation).Current.HasKeyboardFocus);
+
+    private static void WaitUntilClosed(AppSession app, string dialogButton) =>
+        Wait.Until("the dialog to close", () => !app.HasText(dialogButton));
 
     /// <summary>
     /// Waits for what a page shows once it has loaded from the empty grade book. A load that fails shows the same
