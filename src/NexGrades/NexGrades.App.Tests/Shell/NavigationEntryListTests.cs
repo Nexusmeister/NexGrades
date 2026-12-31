@@ -55,8 +55,9 @@ public sealed class NavigationEntryListTests
             var compared = 0;
             foreach (var setting in _settingOwners.SelectMany(DependencyPropertiesOf).Distinct())
             {
-                // The name has no use outside the template, and every loaded copy has a new items panel.
+                // The name has no use outside the template; a read-only property is state, not a setting.
                 if (setting == FrameworkElement.NameProperty
+                    || setting.ReadOnly
                     || DependencyPropertyHelper.GetValueSource(original, setting).BaseValueSource is not (BaseValueSource.Local or BaseValueSource.ParentTemplate or BaseValueSource.ParentTemplateTrigger))
                 {
                     continue;
@@ -65,6 +66,7 @@ public sealed class NavigationEntryListTests
                 compared++;
                 if (setting == ItemsControl.ItemsPanelProperty)
                 {
+                    // Every loaded copy of the template has its own items panel template.
                     Assert.IsType<StackPanel>(list.ItemsPanel.LoadContent());
                     Assert.IsType<StackPanel>(original.ItemsPanel.LoadContent());
                 }
@@ -127,6 +129,8 @@ public sealed class NavigationEntryListTests
         var asked = 0;
         sidebar.Navigation.Navigating += (_, args) =>
         {
+            // The focus has moved before the guard decides, as with a click, so pending input is committed.
+            Assert.True(sidebar.Second.IsFocused);
             asked++;
             args.Cancel = true;
         };
@@ -188,6 +192,15 @@ public sealed class NavigationEntryListTests
         Assert.True(sidebar.Navigation.Navigate(typeof(FirstPage)));
 
         sidebar.AssertSelected(sidebar.First);
+    });
+
+    [Fact]
+    public void ProbeWpfUiActiveState() => Run(sidebar =>
+    {
+        _ = sidebar.Navigation.NavigateWithHierarchy(typeof(SecondPage));
+        var opened = $"{sidebar.First.IsActive}/{sidebar.Second.IsActive}/{ReferenceEquals(sidebar.Navigation.SelectedItem, sidebar.First)}";
+        _ = sidebar.Navigation.Navigate(typeof(FirstPage));
+        Assert.Equal("True/True/True then True/True", $"{opened} then {sidebar.First.IsActive}/{sidebar.Second.IsActive}");
     });
 
     private static AutomationPeer PeerOf(NavigationEntryList list) => UIElementAutomationPeer.CreatePeerForElement(list);
