@@ -1,4 +1,6 @@
+using System.ComponentModel;
 using System.Runtime.InteropServices;
+using System.Windows;
 
 namespace NexGrades.UiTests.Harness;
 
@@ -8,6 +10,9 @@ internal static class NativeMethods
     public const int SourceCopy = 0x00CC0020;
     public const int ScreenWidth = 0;
     public const int ScreenHeight = 1;
+
+    private const int LeftDown = 0x0002;
+    private const int LeftUp = 0x0004;
 
     /// <summary>Places a window above all others.</summary>
     public static readonly IntPtr TopMost = -1;
@@ -20,6 +25,27 @@ internal static class NativeMethods
         public int Right;
         public int Bottom;
     }
+
+    /// <summary>Clicks the left mouse button at a screen position.</summary>
+    public static void LeftClick(Point position)
+    {
+        if (!SetCursorPos((int)position.X, (int)position.Y))
+        {
+            throw new Win32Exception(Marshal.GetLastWin32Error(), "The mouse could not be moved.");
+        }
+
+        MouseEvent(LeftDown, 0, 0, 0, 0);
+        MouseEvent(LeftUp, 0, 0, 0, 0);
+    }
+
+    [DllImport("user32.dll", SetLastError = true)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool SetCursorPos(int x, int y);
+
+    [DllImport("user32.dll", EntryPoint = "mouse_event")]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    private static extern void MouseEvent(int flags, int x, int y, int data, nint extraInfo);
 
     [DllImport("user32.dll")]
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]

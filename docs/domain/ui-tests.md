@@ -77,8 +77,11 @@ gh api repos/<owner>/<repo>/actions/jobs/<job-id>/logs \
 - Find elements by their literal [automation id](design-system.md#accessibility). If one is missing, add it in the
   view under those rules. Don't find elements by visible text, which is localized. The exception is a button of a
   `ContentDialog`, which the library gives no id (`ClickDialogButton`; see `AppVariant.CancelText`).
-- Use the methods of `AppSession` (`Element`, `Click`, `Type`, `Choose`, `Select`, `WaitForRow`, `Screenshot`). They
-  wait for their condition with a timeout. Add a method there for a new kind of control.
+- Use the methods of `AppSession` (`Element`, `Click`, `Type`, `Choose`, `WaitForRow`, `Screenshot`). They wait for
+  their condition with a timeout. Add a method there for a new kind of control.
+- Operate controls through their UI Automation patterns. `ClickWithMouse` is only for an element that offers none. The
+  sidebar entries are the one case
+  ([#362](https://github.com/Nexusmeister/NexGrades/issues/362)); switch them to a pattern once that is fixed.
 - Never wait for a fixed time. Wait for what the step should cause (`Wait.Until`). The only pauses are between two
   polls of a condition and between two captures of a screenshot.
 - A new sidebar page goes into `NavigationTests.Roots` with an element that only that page has.

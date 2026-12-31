@@ -1,4 +1,5 @@
 using System.Text;
+using System.Windows;
 using System.Windows.Automation;
 
 namespace NexGrades.UiTests.Harness;
@@ -34,15 +35,25 @@ internal sealed partial class AppSession
             .FirstOrDefault(button => !button.Current.AutomationId.Contains('.', StringComparison.Ordinal) && button.Current.IsEnabled)));
     }
 
-    /// <summary>Selects an item that is selected rather than pressed, such as a sidebar entry.</summary>
-    public void Select(string automationId)
+    /// <summary>
+    /// Clicks the element with the mouse, for an element that offers UI Automation no way to operate it. That is so for
+    /// the sidebar entries (issue #362); use a pattern wherever the element has one.
+    /// </summary>
+    public void ClickWithMouse(string automationId)
     {
-        // The library's sidebar can report an id on a wrapper as well, so ask for the element that can be selected.
-        var condition = new AndCondition(
-            new PropertyCondition(AutomationElement.AutomationIdProperty, automationId),
-            new PropertyCondition(AutomationElement.IsSelectionItemPatternAvailableProperty, value: true));
-        var item = Wait.Until($"a selectable element {automationId}", () => Window.FindFirst(TreeScope.Descendants, condition));
-        ((SelectionItemPattern)item.GetCurrentPattern(SelectionItemPattern.Pattern)).Select();
+        var target = Wait.Until<object>($"{automationId} to be clickable", () =>
+        {
+            if (Enabled(Find(automationId)) is not { } element || element.Current.BoundingRectangle is not { IsEmpty: false } bounds)
+            {
+                return null;
+            }
+
+            var centre = new Point(bounds.Left + (bounds.Width / 2), bounds.Top + (bounds.Height / 2));
+
+            // The click goes to whatever is on top at that point, so wait until that is this app.
+            return AutomationElement.FromPoint(centre).Current.ProcessId == _process!.Id ? centre : null;
+        });
+        NativeMethods.LeftClick((Point)target);
     }
 
     /// <summary>Replaces the text of a text box.</summary>

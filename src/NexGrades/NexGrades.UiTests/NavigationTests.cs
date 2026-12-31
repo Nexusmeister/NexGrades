@@ -27,7 +27,7 @@ public class NavigationTests
             // Home is open at the start, so it is visited last to prove that its sidebar entry works.
             foreach (var (page, navigation, marker) in Roots.Skip(1).Append(Roots[0]))
             {
-                app.Select(navigation);
+                app.ClickWithMouse(navigation);
                 _ = app.Element(marker);
                 app.Screenshot(page);
             }
