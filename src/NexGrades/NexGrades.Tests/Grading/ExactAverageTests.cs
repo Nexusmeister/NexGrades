@@ -88,7 +88,7 @@ public class ExactAverageTests
 
     /// <summary>
     /// Every average on a midpoint next to a whole-grade boundary (1.495, 1.50, ... 5.50) that two categories of up
-    /// to three grades can reach, with every whole-percent split, plus its neighbours.
+    /// to three grades can reach, with every split in steps of 5 percent, plus its neighbours.
     /// </summary>
     [Fact]
     public void SubjectAverage_RoundsLikeTheReference_AroundEveryBoundaryOfTheScale()
