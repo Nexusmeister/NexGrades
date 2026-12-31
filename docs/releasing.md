@@ -38,14 +38,16 @@ fails unless all of these hold:
 beta of a push to `dev` and the stable release of a push to `main`.
 
 **Reading the result:** the step prints one line starting with `Smoke start passed.` or `Smoke start failed:`, with the
-counts and the class names of the visible windows. The same line is an annotation of the check run `build`. After a failure the run also has the artifact
-`smoke-start-log` (kept for 5 days) with that line and the log lines of the start. The database is new and empty, so
+counts and the class names of the visible windows. The same line is an annotation of the check run `build`. After a
+failure the run also has the artifact `smoke-start-log` (kept for 5 days) with that line and the log lines of the start. The database is new and empty, so
 the log holds no user data.
 
 A push run builds the pushed commit itself. A pull request run builds the merge of the head with the base branch.
 
 It only shows that the app starts. It is no UI test, and it does not show that a page other than the ones opened at
-startup loads. A UI that hangs after the window has appeared still passes. You can also run the script on Windows after building, from the repository root:
+startup loads. A UI that hangs after the window has appeared still passes.
+
+You can also run the script on Windows after building, from the repository root:
 `./.github/scripts/Test-SmokeStart.ps1 -OutputDirectory "$env:TEMP\smoke-start"`. It reads the log folder in
 `%LOCALAPPDATA%\NexGrades\logs`, which cannot be moved, so close other running copies of the app first.
 
