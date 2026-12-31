@@ -37,7 +37,7 @@ of paying for the same mistake again.
 
 ## Entries
 
-### 2026-12-31: PR #PRNUM (issue #375) Nested categories S2: parent columns and snapshot
+### 2026-12-31: PR #377 (issue #375) Nested categories S2: parent columns and snapshot
 
 - **Cost and friction:** one agent did every role (nested agents are not available). The first copy test of a killed
   migration left out the write-ahead log and seemed to show that a kill leaves no lock row; a real process kill showed
