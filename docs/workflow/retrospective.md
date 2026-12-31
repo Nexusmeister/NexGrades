@@ -37,6 +37,17 @@ of paying for the same mistake again.
 
 ## Entries
 
+### 2026-12-31: PR #382 (issue #376) Recover from a migration killed midway
+
+- **Cost and friction:** the issue said that a killed migration leaves the data unchanged and only the lock behind. It
+  had been killed at one point only. Killing it before every command showed that a table rebuild commits in several
+  steps, so removing the lock alone would have turned the hang into a start that fails every time and names a backup of
+  the half-changed database. One wrong assumption about which EF Core command releases the lock cost two test rounds.
+  The first mutation run was worthless, because the build had failed and the old test assembly ran.
+- **Lessons:** kill or fail a multi-step operation at every step, not at one, before stating what it leaves behind.
+  Stop a mutation run when the build fails, so that it never tests an old assembly.
+- **Repeat check:** none.
+
 ### 2026-12-31: PR #373 (issue #369) Student page: a failed notes load is logged
 
 - **Cost and friction:** none.
