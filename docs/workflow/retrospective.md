@@ -40,10 +40,10 @@ of paying for the same mistake again.
 ### 2026-12-31: PR #353 (issue #350) Smoke start in CI
 
 - **Cost and friction:** nested agents did not work, so one agent did every role; the reviewer runs afterwards. `dev`
-  failed restore with NU1903, so the first proof runs used a throwaway branch that also carried the pending package bump, and `dev` was merged
-  in once PR #352 had fixed it.
-  Deleting that remote branch was refused with HTTP 403. The artifact could not be downloaded from the container.
-  No CI fix round for the change itself. The App smoke start does not apply (no App change).
+  failed restore with NU1903, so the first proof runs used a throwaway branch that also carried the pending package
+  bump, and `dev` was merged in once PR #352 had fixed it. Deleting that remote branch was refused with HTTP 403. The
+  artifact could not be downloaded from the container. No CI fix round for the change itself. The App smoke start does
+  not apply (no App change).
 - **Lessons:**
   - Publish a CI result as an annotation too, so an agent can read it without downloading logs or artifacts.
   - Do not plan on deleting a remote branch from a cloud session.
