@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using NexGrades.App.Core.YearLock;
 using NexGrades.App.Features.SchoolYears;
@@ -10,7 +11,8 @@ public class ClosedYearsViewModelTests
 {
     private static readonly DateTime Now = new(2026, 9, 1, 12, 0, 0);
 
-    private static (ClosedYearsViewModel ViewModel, FlakyContextFactory Database) Create(LockTestEnvironment env, int allowedContexts)
+    private static (ClosedYearsViewModel ViewModel, FlakyContextFactory Database) Create(
+        LockTestEnvironment env, int allowedContexts, CapturingLogger<ClosedYearsViewModel>? logger = null)
     {
         var flaky = new FlakyContextFactory(env.Factory, allowedContexts);
         var monitor = new SchoolYearLockMonitor(
@@ -21,17 +23,22 @@ public class ClosedYearsViewModelTests
             (_, _) => new NoopDisposable());
         var factory = new YearLockViewModelFactory(
             monitor, new FakeUnlockDialog(), env.Snackbar, env.Clock, NullLogger<YearLockViewModel>.Instance);
-        return (new ClosedYearsViewModel(monitor, factory, env.Snackbar), flaky);
+        return (new ClosedYearsViewModel(monitor, factory, env.Snackbar, logger ?? new CapturingLogger<ClosedYearsViewModel>()), flaky);
     }
 
     [Fact]
     public Task ReloadAsync_SetsLoadFailed_AndHidesTheNoClosedYearsHint_WhenTheLoadFails() => StaTestRunner.RunAsync(async () =>
     {
         using var env = new LockTestEnvironment(Now);
-        var (viewModel, _) = Create(env, allowedContexts: 0);
+        var logger = new CapturingLogger<ClosedYearsViewModel>();
+        var (viewModel, _) = Create(env, allowedContexts: 0, logger);
 
         await viewModel.ReloadAsync();
 
+        var entry = Assert.Single(logger.Entries);
+        Assert.Equal(LogLevel.Warning, entry.Level);
+        Assert.Equal("Loading the closed school years failed.", entry.Message);
+        Assert.IsType<InvalidOperationException>(entry.Exception);
         Assert.True(viewModel.LoadFailed);
         Assert.False(viewModel.ShowNoClosedYears);
         Assert.False(viewModel.HasClosedYears);
@@ -42,10 +49,12 @@ public class ClosedYearsViewModelTests
     public Task ReloadAsync_ShowsTheNoClosedYearsHint_WhenTheLoadSucceedsWithoutClosedYears() => StaTestRunner.RunAsync(async () =>
     {
         using var env = new LockTestEnvironment(Now);
-        var (viewModel, _) = Create(env, allowedContexts: 1);
+        var logger = new CapturingLogger<ClosedYearsViewModel>();
+        var (viewModel, _) = Create(env, allowedContexts: 1, logger);
 
         await viewModel.ReloadAsync();
 
+        Assert.Empty(logger.Entries);
         Assert.False(viewModel.LoadFailed);
         Assert.True(viewModel.ShowNoClosedYears);
         Assert.Empty(env.FakeSnackbar.Titles);
