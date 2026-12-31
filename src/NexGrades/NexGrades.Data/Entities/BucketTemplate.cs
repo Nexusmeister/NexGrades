@@ -16,13 +16,27 @@ public class BucketTemplate
     /// <summary>Navigation property for <see cref="SubjectId"/>.</summary>
     public Subject Subject { get; set; } = null!;
 
+    /// <summary>
+    /// The template this one is a subcategory of, or <see langword="null"/> for a top-level template. The parent
+    /// belongs to the same subject. The database has no foreign key for it, so the Domain alone guarantees that; see
+    /// <c>docs/decisions/0005-nested-grade-categories-and-grade-levels.md</c>.
+    /// </summary>
+    public int? ParentId { get; set; }
+
+    /// <summary>Navigation property for <see cref="ParentId"/>.</summary>
+    public BucketTemplate? Parent { get; set; }
+
+    /// <summary>The direct subcategories of this template, archived ones included.</summary>
+    public ICollection<BucketTemplate> Children { get; set; } = [];
+
     /// <summary>E.g. "Schriftlich".</summary>
     public required string Name { get; set; }
 
     /// <summary>
-    /// Weight copied into each new <see cref="GradeBucket"/> snapshot. Changing it does not affect existing snapshots.
-    /// While the template is active it is a whole percent from 1 to 100, and the active templates of a subject add up
-    /// to 100; the Domain's <c>BucketTemplateLayout</c> enforces that when templates are saved.
+    /// Weight copied into each new <see cref="GradeBucket"/> snapshot, relative to the templates with the same
+    /// <see cref="ParentId"/>. Changing it does not affect existing snapshots. While the template is active it is a
+    /// whole percent from 1 to 100, and the active templates of one parent add up to 100; the Domain's
+    /// <c>BucketTemplateLayout</c> enforces that for the top-level templates it saves.
     /// </summary>
     public decimal Weight { get; set; }
 

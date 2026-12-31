@@ -68,10 +68,17 @@ internal sealed class GradeSheetSeed
         await context.SaveChangesAsync();
     }
 
-    public async Task<int> AddBucketAsync(string name, decimal weight, int sortOrder)
+    public async Task<int> AddBucketAsync(string name, decimal weight, int sortOrder, int? parentId = null)
     {
         await using var context = _db.CreateContext();
-        var bucket = new GradeBucket { SubjectInstanceId = SubjectInstanceId, Name = name, Weight = weight, SortOrder = sortOrder };
+        var bucket = new GradeBucket
+        {
+            SubjectInstanceId = SubjectInstanceId,
+            Name = name,
+            Weight = weight,
+            SortOrder = sortOrder,
+            ParentId = parentId,
+        };
         context.Add(bucket);
         await context.SaveChangesAsync();
         return bucket.Id;

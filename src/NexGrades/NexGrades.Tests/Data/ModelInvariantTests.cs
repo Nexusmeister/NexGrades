@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
 using NexGrades.Data.Entities;
 using NexGrades.Tests.TestSupport;
@@ -74,10 +75,28 @@ public class ModelInvariantTests
     {
         var model = CreateModel();
 
-        Assert.Empty(ForeignKeysTo<BucketTemplate>(model));
+        // The only foreign key to a template is the template's own parent (decision record 0005).
+        var toTemplates = ForeignKeysTo<BucketTemplate>(model)
+            .Select(fk => $"{fk.DeclaringEntityType.ClrType.Name}.{string.Join(",", fk.Properties.Select(p => p.Name))}");
+        Assert.Equal(["BucketTemplate.ParentId"], toTemplates);
         var bucket = model.FindEntityType(typeof(GradeBucket))!;
         Assert.DoesNotContain(bucket.GetNavigations(), n => n.TargetEntityType.ClrType == typeof(BucketTemplate));
         Assert.DoesNotContain(bucket.GetProperties(), p => p.Name.Contains("Template", StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData(typeof(GradeBucket))]
+    [InlineData(typeof(BucketTemplate))]
+    public void ParentId_RefersToItsOwnEntity(Type entityType)
+    {
+        var model = CreateModel();
+
+        var declaring = model.FindEntityType(entityType)!;
+        var parent = Assert.Single(declaring.GetForeignKeys(), fk => fk.Properties.Any(p => p.Name == "ParentId"));
+
+        Assert.Equal(entityType, parent.PrincipalEntityType.ClrType);
+        Assert.Equal(DeleteBehavior.Restrict, parent.DeleteBehavior);
+        Assert.False(parent.IsRequired);
     }
 
     [Theory]

@@ -93,7 +93,8 @@ public sealed class GradeBucketService(IDbContextFactory<AppDbContext> contextFa
     /// <exception cref="InvariantViolationException">
     /// The layout breaks a <see cref="GradeBucketLayout"/> rule, the subject instance does not exist or is unassigned,
     /// a draft names a bucket of another subject instance or appears twice, a stored bucket is missing from the list,
-    /// a new draft is archived, or a bucket that has grades or assessments is archived.
+    /// a new draft is archived, a bucket that has grades or assessments is archived, or a stored bucket has a parent,
+    /// because this version edits flat layouts only.
     /// </exception>
     /// <exception cref="ClosedYearException">The year is closed and not unlocked.</exception>
     public Task UpdateBucketsAsync(
@@ -109,15 +110,7 @@ public sealed class GradeBucketService(IDbContextFactory<AppDbContext> contextFa
             }
 
             await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
-            var subjectInstance = await context.SubjectInstances
-                .Include(si => si.GradeBuckets)
-                .FirstOrDefaultAsync(si => si.Id == subjectInstanceId, cancellationToken)
-                ?? throw new InvariantViolationException($"Subject instance {subjectInstanceId} does not exist.");
-            if (subjectInstance.UnassignedOn is not null)
-            {
-                throw new InvariantViolationException($"Subject instance {subjectInstanceId} is unassigned.");
-            }
-
+            var subjectInstance = await LoadForUpdateAsync(context, subjectInstanceId, cancellationToken);
             var stored = subjectInstance.GradeBuckets.ToDictionary(b => b.Id);
             EnsureEveryStoredBucketListedOnce(stored, buckets, subjectInstanceId);
             EnsureNewDraftsActive(buckets, subjectInstanceId);
@@ -158,6 +151,36 @@ public sealed class GradeBucketService(IDbContextFactory<AppDbContext> contextFa
 
             await context.SaveChangesAsync(cancellationToken);
         });
+
+    /// <summary>Loads an assigned subject instance with its buckets, for a save that can change its flat layout.</summary>
+    private static async Task<SubjectInstance> LoadForUpdateAsync(
+        AppDbContext context, int subjectInstanceId, CancellationToken cancellationToken)
+    {
+        var subjectInstance = await context.SubjectInstances
+            .Include(si => si.GradeBuckets)
+            .FirstOrDefaultAsync(si => si.Id == subjectInstanceId, cancellationToken)
+            ?? throw new InvariantViolationException($"Subject instance {subjectInstanceId} does not exist.");
+        if (subjectInstance.UnassignedOn is not null)
+        {
+            throw new InvariantViolationException($"Subject instance {subjectInstanceId} is unassigned.");
+        }
+
+        EnsureFlatLayout(subjectInstance);
+        return subjectInstance;
+    }
+
+    /// <summary>
+    /// This save knows only flat layouts and would flatten a nested one, so it refuses one, archived rows included.
+    /// Until the nested editor exists, such a layout can only come from a newer version (decision record 0005).
+    /// </summary>
+    private static void EnsureFlatLayout(SubjectInstance subjectInstance)
+    {
+        if (subjectInstance.GradeBuckets.Any(b => b.ParentId is not null))
+        {
+            throw new InvariantViolationException(
+                $"Subject instance {subjectInstance.Id} has subcategories, which this version cannot edit.");
+        }
+    }
 
     /// <summary>
     /// Checks that the drafts with an id are exactly the subject instance's stored buckets, each listed once: a bucket

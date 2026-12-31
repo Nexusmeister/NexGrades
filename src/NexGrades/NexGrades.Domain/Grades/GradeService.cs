@@ -32,8 +32,8 @@ public sealed class GradeService(IDbContextFactory<AppDbContext> contextFactory,
     /// and is participating (not exempt) in that subject instance.
     /// </summary>
     /// <exception cref="InvariantViolationException">
-    /// The grade value is not on the legal grading scale, the bucket does not exist or is archived, its subject
-    /// instance is unassigned, the student was not enrolled in the owning class instance at the time of
+    /// The grade value is not on the legal grading scale, the bucket does not exist, is archived or has
+    /// subcategories, its subject instance is unassigned, the student was not enrolled in the owning class instance at the time of
     /// <paramref name="recordedOn"/>, the student is
     /// exempt from the owning subject instance, <paramref name="recordedOn"/> is outside the school year, or a
     /// label or comment is too long. Label and comment are trimmed and stored as null when empty.
@@ -61,6 +61,7 @@ public sealed class GradeService(IDbContextFactory<AppDbContext> contextFactory,
                 ?? throw new InvariantViolationException($"Grade bucket {gradeBucketId} does not exist.");
             EnsureAssigned(bucket);
             EnsureBucketActive(bucket);
+            await LeafBucketRule.EnsureLeafAsync(context, bucket.Id, cancellationToken);
 
             await EnsureGradableAsync(context, bucket, studentId, recordedOn, cancellationToken);
             SchoolYearDateRule.EnsureDateInYear(recordedOn, bucket.SubjectInstance.ClassInstance.SchoolYear);
@@ -87,7 +88,7 @@ public sealed class GradeService(IDbContextFactory<AppDbContext> contextFactory,
     /// </summary>
     /// <exception cref="InvariantViolationException">
     /// The value is not on the grading scale, the comment is too long, the assessment does not exist or is
-    /// voided, its subject instance is unassigned, the student was not enrolled on the assessment's date, the
+    /// voided, its bucket has subcategories, its subject instance is unassigned, the student was not enrolled on the assessment's date, the
     /// student is exempt, or the student already has an active grade for the assessment.
     /// </exception>
     /// <exception cref="ClosedYearException">The year is closed and not unlocked.</exception>
@@ -110,6 +111,7 @@ public sealed class GradeService(IDbContextFactory<AppDbContext> contextFactory,
                 ?? throw new InvariantViolationException($"Assessment {assessmentId} does not exist.");
             EnsureAssessmentActive(assessment);
             EnsureAssigned(assessment.GradeBucket);
+            await LeafBucketRule.EnsureLeafAsync(context, assessment.GradeBucketId, cancellationToken);
 
             await EnsureGradableAsync(context, assessment.GradeBucket, studentId, assessment.Date, cancellationToken);
             await EnsureNoActiveGradeAsync(context, assessmentId, studentId, excludedGradeId: null, cancellationToken);

@@ -37,6 +37,15 @@ of paying for the same mistake again.
 
 ## Entries
 
+### 2026-12-31: PR #PRNUM (issue #375) Nested categories S2: parent columns and snapshot
+
+- **Cost and friction:** one agent did every role (nested agents are not available). The first copy test of a killed
+  migration left out the write-ahead log and seemed to show that a kill leaves no lock row; a real process kill showed
+  the opposite (issue #376). `dotnet-ef` was missing and needed `DOTNET_ROOT` when installed outside the repository.
+- **Lessons:** A claim about a crash is tested with a real process kill, not only with an exception. A copy of an open
+  SQLite database includes the `-wal` file.
+- **Repeat check:** none.
+
 ### 2026-12-31: PR #368 (issue #365) Tree-aware category reads
 
 - **Cost and friction:** one build round after the first App changes (an unresolved XML cref, a missing using in a

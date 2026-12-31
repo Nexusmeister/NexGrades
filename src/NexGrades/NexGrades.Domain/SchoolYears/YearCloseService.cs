@@ -111,10 +111,9 @@ public sealed partial class YearCloseService(IDbContextFactory<AppDbContext> con
             var subjectName = subjectInstance.Subject.Name;
 
             // An archived bucket is out of use: its weight and grades count for nothing.
-            // Buckets have no stored parent yet, so every one is top level (decision record 0005, slice S2).
             var tree = BucketTree.Build(
                 subjectInstance.GradeBuckets.Where(gb => gb.ArchivedOn is null),
-                gb => gb.Id, _ => null, gb => gb.SortOrder, gb => gb.Name);
+                gb => gb.Id, gb => gb.ParentId, gb => gb.SortOrder, gb => gb.Name);
             var leafBuckets = BucketTree.Flatten(tree).Where(n => n.IsLeaf).Select(n => n.Item).ToList();
 
             var totalGradeCount = leafBuckets.Sum(gb => gb.Grades.Count(IsCounting));

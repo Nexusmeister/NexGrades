@@ -23,5 +23,14 @@ public class BucketTemplateConfiguration : IEntityTypeConfiguration<BucketTempla
             .WithMany(s => s.BucketTemplates)
             .HasForeignKey(e => e.SubjectId)
             .OnDelete(DeleteBehavior.Restrict);
+
+        // Deliberately without a database constraint: adding one would rebuild the table in several transactions, so an
+        // interrupted migration could not be repeated. The Domain guarantees that the parent has the same owner.
+        // See docs/decisions/0005-nested-grade-categories-and-grade-levels.md.
+        builder.HasOne(e => e.Parent)
+            .WithMany(e => e.Children)
+            .HasForeignKey(e => e.ParentId)
+            .OnDelete(DeleteBehavior.Restrict)
+            .ExcludeForeignKeyFromMigrations();
     }
 }

@@ -18,10 +18,26 @@ public class GradeBucket
     /// <summary>Navigation property for <see cref="SubjectInstanceId"/>.</summary>
     public SubjectInstance SubjectInstance { get; set; } = null!;
 
+    /// <summary>
+    /// The bucket this one is a subcategory of, or <see langword="null"/> for a top-level bucket. The parent belongs
+    /// to the same subject instance. The database has no foreign key for it, so the Domain alone guarantees that; see
+    /// <c>docs/decisions/0005-nested-grade-categories-and-grade-levels.md</c>.
+    /// </summary>
+    public int? ParentId { get; set; }
+
+    /// <summary>Navigation property for <see cref="ParentId"/>.</summary>
+    public GradeBucket? Parent { get; set; }
+
+    /// <summary>The direct subcategories of this bucket, archived ones included.</summary>
+    public ICollection<GradeBucket> Children { get; set; } = [];
+
     /// <summary>Bucket label, e.g. "Schriftlich". Copied from the template, then editable on this row only.</summary>
     public required string Name { get; set; }
 
-    /// <summary>Weight in the subject average. Averages use this snapshot, never the template's current weight.</summary>
+    /// <summary>
+    /// Weight relative to the siblings: the other buckets with the same <see cref="ParentId"/>, which for a top-level
+    /// bucket is its weight in the subject average. Averages use this snapshot, never the template's current weight.
+    /// </summary>
     public decimal Weight { get; set; }
 
     /// <summary>Display order of the bucket within its subject instance.</summary>

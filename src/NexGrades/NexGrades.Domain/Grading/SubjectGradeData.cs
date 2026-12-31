@@ -72,8 +72,7 @@ internal sealed class SubjectGradeData
 
         var buckets = (await context.GradeBuckets.AsNoTracking()
             .Where(b => b.SubjectInstanceId == subjectInstanceId && b.ArchivedOn == null)
-            // Buckets have no stored parent yet, so every one is top level (decision record 0005, slice S2).
-            .Select(b => new BucketRow(b.Id, b.Name, b.Weight, b.SortOrder, null))
+            .Select(b => new BucketRow(b.Id, b.Name, b.Weight, b.SortOrder, b.ParentId))
             .ToListAsync(cancellationToken))
             .OrderBy(b => b.SortOrder).ThenBy(b => b.Id)
             .ToList();

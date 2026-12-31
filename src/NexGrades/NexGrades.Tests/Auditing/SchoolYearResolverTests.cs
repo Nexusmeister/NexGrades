@@ -50,6 +50,29 @@ public class SchoolYearResolverTests
         Assert.Equal(seed.YearId, await SchoolYearResolver.ResolveAsync(asyncContext, entity, CancellationToken.None));
     }
 
+    // The year is reached through the subject instance, never through the parent.
+    [Fact]
+    public async Task SchoolYearResolver_ResolvesTheYear_ForANestedBucketAndItsGrade()
+    {
+        using var db = new SqliteTestDatabase();
+        var seed = await NestedGradeSeed.CreateAsync(db);
+        var studentId = await seed.Sheet.AddStudentAsync("Test", "Alpha");
+        var bucket = new GradeBucket
+        {
+            SubjectInstanceId = seed.Sheet.SubjectInstanceId,
+            ParentId = seed.Lessons,
+            Name = "Other",
+            Weight = 10m,
+        };
+        var grade = new Grade { GradeBucketId = seed.Tasks, StudentId = studentId, Value = 2.0m, RecordedOn = Day };
+
+        await using var context = db.CreateContext();
+
+        Assert.Equal(seed.Sheet.YearId, SchoolYearResolver.Resolve(context, bucket));
+        Assert.Equal(seed.Sheet.YearId, SchoolYearResolver.Resolve(context, grade));
+        Assert.Equal(seed.Sheet.YearId, await SchoolYearResolver.ResolveAsync(context, grade, CancellationToken.None));
+    }
+
     [Fact]
     public async Task SchoolYearResolver_ResolvesNoYear_ForAnEntityWithoutAYear()
     {

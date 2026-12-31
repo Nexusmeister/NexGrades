@@ -8,6 +8,9 @@ they also work on closed years.
 `SubjectOverviewExportService.BuildAsync` builds the overview of one subject instance: a row per student with
 the grades and average of each bucket, the weighted subject average and the final grade.
 
+A category with subcategories has one average column after theirs, and columns are headed by the path of the category,
+such as "Oral > Poem". It has a grades column of its own only when a listed student has a grade in the group itself.
+
 - The final grade is the effective one: the teacher's override, otherwise the proposal, and empty when neither
   exists. See [Grading scale and final grade](grading-scale-and-final-grade.md).
 - The Domain sets `SubjectOverviewRow.IsFinalGradeOverridden` when the final grade is an override. The App writes `Yes` in the "Final grade set by teacher" column for those rows and leaves the cell empty otherwise.

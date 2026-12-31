@@ -48,7 +48,10 @@ public sealed class SubjectOverviewExportService(IDbContextFactory<AppDbContext>
                 .Where(e => e.LeftOn is null || gradesByStudent[e.StudentId].Any() || finalGradeOverrides.ContainsKey(e.StudentId))
                 .ToList();
 
-            var columns = BuildBucketColumns(buckets, grades.Select(g => g.GradeBucketId).ToHashSet());
+            // Only listed students count, so that a grade of an exempt student adds no empty column to a group.
+            var listedStudentIds = included.Select(e => e.StudentId).ToHashSet();
+            var columns = BuildBucketColumns(
+                buckets, grades.Where(g => listedStudentIds.Contains(g.StudentId)).Select(g => g.GradeBucketId).ToHashSet());
             var rows = Sort(included.Where(e => e.LeftOn is null))
                 .Concat(Sort(included.Where(e => e.LeftOn is not null)))
                 .Select(e => BuildRow(e, buckets, columns, [.. gradesByStudent[e.StudentId]], finalGradeOverrides.GetValueOrDefault(e.StudentId)))
@@ -65,7 +68,7 @@ public sealed class SubjectOverviewExportService(IDbContextFactory<AppDbContext>
     /// subcategories. Columns and cells are both built from this list, so they cannot drift apart.
     /// </summary>
     /// <param name="roots">The bucket tree of the subject.</param>
-    /// <param name="bucketIdsWithGrades">The buckets that hold a counting grade of any student.</param>
+    /// <param name="bucketIdsWithGrades">The buckets that hold a counting grade of a listed student.</param>
     internal static List<BucketColumn> BuildBucketColumns(
         IReadOnlyList<BucketTreeNode<SubjectGradeData.BucketRow>> roots, IReadOnlySet<int> bucketIdsWithGrades)
     {
