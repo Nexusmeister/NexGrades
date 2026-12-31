@@ -37,6 +37,12 @@ of paying for the same mistake again.
 
 ## Entries
 
+### 2026-12-31: PR #PRNUM (issue #369) Student page: a failed notes load is logged
+
+- **Cost and friction:** none.
+- **Lessons:** none.
+- **Repeat check:** none.
+
 ### 2026-12-31: PR #366 (issue #363) Two decimals for averages in the class overview export
 
 - **Cost and friction:** one agent did every role, because nested agents do not work here. The App tests cannot run

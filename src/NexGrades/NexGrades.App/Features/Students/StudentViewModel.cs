@@ -579,6 +579,9 @@ public partial class StudentViewModel(
     [LoggerMessage(Level = LogLevel.Error, Message = "Exporting the notes of a student failed.")]
     private partial void LogNotesExportFailed(Exception exception);
 
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Loading the notes of a student failed.")]
+    private partial void LogNotesLoadFailed(Exception exception);
+
     private bool CanAddNote() =>
         IsSelectedYearWritable && !IsEditingNote && !IsBusy && IsNoteTextValid();
 
@@ -772,8 +775,9 @@ public partial class StudentViewModel(
             notes = await noteService.GetNotesForStudentAsync(
                 studentId, year.Id, includeArchived: ShowArchivedNotes);
         }
-        catch (Exception)
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
+            LogNotesLoadFailed(ex);
             if (version == _notesReloadVersion)
             {
                 snackbar.Show(TextResources.Text("Common_Error"), TextResources.Text("Students_StudentPage_Notes_LoadFailed"), ControlAppearance.Caution, new SymbolIcon(SymbolRegular.ErrorCircle24), TimeSpan.FromSeconds(5));
