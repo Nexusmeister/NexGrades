@@ -9,7 +9,8 @@ namespace NexGrades.Domain.Export;
 
 /// <summary>
 /// Builds the class overview of one subject instance: a row per student with the grades and average of each
-/// bucket (a group of buckets has an average after its subcategories), the weighted subject average and the final grade (the teacher's override, otherwise the proposal). Read-only, so it also works on closed years.
+/// bucket (a group of buckets has an average after its subcategories), the weighted subject average and the final
+/// grade (the teacher's override, otherwise the proposal). Read-only, so it also works on closed years.
 /// </summary>
 /// <param name="contextFactory">Creates the short-lived context that each call opens.</param>
 /// <remarks>

@@ -14,7 +14,11 @@ namespace NexGrades.App.Features.Export;
 public sealed class SubjectOverviewExcelWriter
 {
     private const string FinalGradeNumberFormat = "0";
-    private const string AverageNumberFormat = "0.0";
+
+    // Two decimals, like GradeAverageFormatter: the final grade is proposed from the two-decimal average, so one
+    // decimal would show 2.46 as 2.5 beside a 2. The cell keeps the full value; only the display is rounded.
+    private const string AverageNumberFormat = "0.00";
+
     private const string TextNumberFormat = "@";
 
     /// <summary>Writes the workbook for <paramref name="table"/> to <paramref name="output"/>.</summary>
