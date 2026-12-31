@@ -126,7 +126,7 @@ public class SchoolYearViewModelTests
             {
                 Name = "Test class",
                 SchoolYearId = activeId,
-                ClassGroup = new ClassGroup { CohortLabel = "Test cohort" },
+                ClassGroup = new ClassGroup { CohortLabel = "Test cohort", FoundedInSchoolYearId = activeId },
                 Status = ClassInstanceStatus.Active,
             });
             await context.SaveChangesAsync();
