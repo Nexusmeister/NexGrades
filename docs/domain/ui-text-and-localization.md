@@ -193,7 +193,7 @@ format culture, with the exceptions noted below.
 
 The dates of the notes export and the date range are written as Excel dates with Excel's built-in short date formats.
 Excel shows them in the locale of the Excel installation, not in the app's format culture. Grades and averages are
-written as numbers with a fixed format (`0` for the final grade, `0.0` for the averages), and Excel shows their decimal
+written as numbers with a fixed format (`0` for the final grade, `0.00` for the averages), and Excel shows their decimal
 separator in its own locale too. See [Exports](exports.md).
 
 ## Tests

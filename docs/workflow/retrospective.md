@@ -48,6 +48,15 @@ of paying for the same mistake again.
   behaviour against the running app before building on it. Commit only after reading the build result.
 - **Repeat check:** none.
 
+### 2026-12-31: PR #366 (issue #363) Two decimals for averages in the class overview export
+
+- **Cost and friction:** one agent did every role, because nested agents do not work here. The App tests cannot run
+  in the Linux container; a scratch project that compiled the writer and its tests against a text stub checked the
+  new test, red on the old format and green on the new one.
+- **Lessons:** an App class without WPF dependencies can be tested on Linux before CI by linking its files into a
+  scratch project.
+- **Repeat check:** none.
+
 ### 2026-12-31: PR #361 (issue #357) Exact average arithmetic
 
 - **Cost and friction:** none so far. One analyzer finding in a new test, fixed before the first commit. The App

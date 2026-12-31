@@ -62,7 +62,7 @@ public class SubjectOverviewExcelWriterTests
     }
 
     [Fact]
-    public void Write_WritesAveragesAsNumericCells_WithOneDecimalFormat()
+    public void Write_WritesAveragesAsNumericCells_WithTwoDecimalFormat()
     {
         using var workbook = Write(TableOf(RowOf("Alpha, Test", "2; 3", 2.5m)));
 
@@ -70,7 +70,7 @@ public class SubjectOverviewExcelWriterTests
         var cell = sheet.Cell(2, 3);
         Assert.True(cell.Value.IsNumber);
         Assert.Equal(2.5, cell.Value.GetNumber());
-        Assert.Equal("0.0", cell.Style.NumberFormat.Format);
+        Assert.Equal("0.00", cell.Style.NumberFormat.Format);
         Assert.True(sheet.Cell(2, 4).Value.IsNumber);
     }
 
@@ -225,16 +225,63 @@ public class SubjectOverviewExcelWriterTests
     }
 
     [Fact]
-    public void Write_WritesFinalGradeAsWholeNumber_AndAverageWithOneDecimal()
+    public void Write_WritesFinalGradeAsWholeNumber_AndAverageWithTwoDecimals()
     {
         using var workbook = Write(FinalGradeTable(2.5m, 3m, false));
 
         var sheet = workbook.Worksheet(1);
-        Assert.Equal("0.0", sheet.Cell(2, 2).Style.NumberFormat.Format);
+        Assert.Equal("0.00", sheet.Cell(2, 2).Style.NumberFormat.Format);
         var finalGrade = sheet.Cell(2, 3);
         Assert.True(finalGrade.Value.IsNumber);
         Assert.Equal(3.0, finalGrade.Value.GetNumber());
         Assert.Equal("0", finalGrade.Style.NumberFormat.Format);
+    }
+
+    [Theory]
+    [InlineData("en-US", "2.46")]
+    [InlineData("de-DE", "2,46")]
+    public void Write_ShowsAveragesWithTwoDecimals_AndLeavesGradesAsTheyAre(string cultureName, string expectedAverage)
+    {
+        var culture = CultureInfo.GetCultureInfo(cultureName);
+        SubjectOverviewColumn[] columns =
+        [
+            new(SubjectOverviewColumnKind.Student, null),
+            new(SubjectOverviewColumnKind.BucketGrades, "Written"),
+            new(SubjectOverviewColumnKind.BucketAverage, "Written"),
+            new(SubjectOverviewColumnKind.SubjectAverage, null),
+            new(SubjectOverviewColumnKind.FinalGrade, null),
+        ];
+        var row = new SubjectOverviewRow(
+            [
+                SubjectOverviewCell.FromText("Alpha, Test"),
+                SubjectOverviewCell.FromText("2-"),
+                SubjectOverviewCell.FromNumber(2.46m),
+                SubjectOverviewCell.FromNumber(2.46m),
+                SubjectOverviewCell.FromNumber(2m),
+            ],
+            null);
+
+        using var workbook = Write(new SubjectOverviewTable("Testkunde", "5A", "2025/26", columns, [row]), culture);
+
+        var sheet = workbook.Worksheet(1);
+        var grade = sheet.Cell(2, 2);
+        Assert.True(grade.Value.IsText);
+        Assert.Equal("2-", grade.GetString());
+        Assert.Equal("@", grade.Style.NumberFormat.Format);
+
+        foreach (var average in new[] { sheet.Cell(2, 3), sheet.Cell(2, 4) })
+        {
+            Assert.True(average.Value.IsNumber);
+            Assert.Equal(2.46, average.Value.GetNumber());
+            Assert.Equal("0.00", average.Style.NumberFormat.Format);
+            Assert.Equal(expectedAverage, average.GetFormattedString(culture));
+        }
+
+        var finalGrade = sheet.Cell(2, 5);
+        Assert.True(finalGrade.Value.IsNumber);
+        Assert.Equal(2.0, finalGrade.Value.GetNumber());
+        Assert.Equal("0", finalGrade.Style.NumberFormat.Format);
+        Assert.Equal("2", finalGrade.GetFormattedString(culture));
     }
 
     [Fact]
