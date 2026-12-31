@@ -46,6 +46,13 @@ of paying for the same mistake again.
   (#328) would have had no effect. Before a test pins "behaves as before", measure what it did before.
 - **Repeat check:** the "check the running app before building on it" lesson repeats PR #360.
 
+### 2026-12-31: PR #371 (issue #367) School year page: failed loads are logged
+
+- **Cost and friction:** none. One implementing agent without nested roles; `NexGrades.App.Tests` compile on Linux
+  but run only in CI. The end-of-year flow's catches also missed `DbException` and `InvalidOperationException`, so a
+  real read failure would have passed them.
+- **Lessons:** when adding logging to a load, check that the catch covers what a read can throw.
+- **Repeat check:** PR #207 (load catches that miss `DbException`), already a rule in the issue-orchestrator.
 ### 2026-12-31: PR #368 (issue #365) Tree-aware category reads
 
 - **Cost and friction:** one build round after the first App changes (an unresolved XML cref, a missing using in a
