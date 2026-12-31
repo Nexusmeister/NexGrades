@@ -108,9 +108,18 @@ internal sealed partial class AppSession
         ((ScrollItemPattern)cell.GetCurrentPattern(ScrollItemPattern.Pattern)).ScrollIntoView();
         var name = cell.Current.Name;
         var centre = (Point)Wait.Until<object>($"the cell {name} to be clickable", () =>
-            cell.Current.BoundingRectangle is { IsEmpty: false } bounds && IsAt(Centre(bounds), name) ? Centre(bounds) : null);
+            cell.Current.BoundingRectangle is { IsEmpty: false } bounds && AutomationElement.FromPoint(Centre(bounds)).Current.ProcessId == _process!.Id
+                ? Centre(bounds)
+                : null);
         NativeMethods.LeftClick(centre);
-        Wait.Until($"the cell {name} to have the focus", () => cell.Current.HasKeyboardFocus);
+        try
+        {
+            Wait.Until($"the cell {name} to have the focus", () => cell.Current.HasKeyboardFocus);
+        }
+        catch (TimeoutException ex)
+        {
+            throw new TimeoutException($"{ex.Message} It is at {cell.Current.BoundingRectangle}; the click at {centre} went to {DescribePoint(centre)}.", ex);
+        }
     }
 
     /// <summary>Types text at the keyboard focus, which must be in the app.</summary>
@@ -132,22 +141,20 @@ internal sealed partial class AppSession
 
     private static Point Centre(Rect bounds) => new(bounds.Left + (bounds.Width / 2), bounds.Top + (bounds.Height / 2));
 
-    /// <summary>Whether the topmost element at this point is, or is inside, the element of the app with this name.</summary>
-    private bool IsAt(Point point, string name)
+    /// <summary>The element at a point and its parents, and what has the focus, for a failure message.</summary>
+    public static string DescribePoint(Point point)
     {
-        const int MaxDepth = 6;
+        const int MaxDepth = 8;
+        var chain = new List<string>();
         var element = AutomationElement.FromPoint(point);
-        for (var depth = 0; depth < MaxDepth && element is not null && element.Current.ProcessId == _process!.Id; depth++)
+        for (var depth = 0; depth < MaxDepth && element is not null; depth++)
         {
-            if (string.Equals(element.Current.Name, name, StringComparison.Ordinal))
-            {
-                return true;
-            }
-
+            chain.Add($"{element.Current.ClassName} '{element.Current.Name}' {element.Current.BoundingRectangle}");
             element = TreeWalker.RawViewWalker.GetParent(element);
         }
 
-        return false;
+        var focused = AutomationElement.FocusedElement?.Current;
+        return $"{string.Join(" in ", chain)}; the focus is on {focused?.ClassName} '{focused?.Name}'";
     }
 
     private IEnumerable<AutomationElement> CellsOf(string gridAutomationId, string rowName)

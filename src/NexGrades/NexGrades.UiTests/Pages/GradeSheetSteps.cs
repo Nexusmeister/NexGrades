@@ -155,7 +155,13 @@ internal sealed class GradeSheetSteps(AppSession app, SheetPlan plan)
 
     private string Shown(string value) => value.Length == 0 ? Variant.Text("Grades_Cell_Empty") : value;
 
-    private static string Prefix(SheetStudent student, string column) => $"{student.RowName}, {column}, ";
+    /// <summary>What the name of a cell starts with, whatever its value.</summary>
+    private string Prefix(SheetStudent student, string column)
+    {
+        const string Value = "\0";
+        var name = Variant.Format("Grades_Cell_AutomationName_Format", student.RowName, column, Value);
+        return name[..name.IndexOf(Value, StringComparison.Ordinal)];
+    }
 
     private void ExpectName(SheetStudent student, string name)
     {
