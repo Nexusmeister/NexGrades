@@ -37,6 +37,10 @@ of paying for the same mistake again.
 
 ## Entries
 
+### 2026-12-31: PR #373 (issue #369) Student page: a failed notes load is logged
+
+- **Cost and friction:** none.
+- **Lessons:** none.
 ### 2026-12-31: PR #371 (issue #367) School year page: failed loads are logged
 
 - **Cost and friction:** none. One implementing agent without nested roles; `NexGrades.App.Tests` compile on Linux
