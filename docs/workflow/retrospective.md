@@ -37,7 +37,7 @@ of paying for the same mistake again.
 
 ## Entries
 
-### 2026-12-31: PR #PRNUM (issue #369) Student page: a failed notes load is logged
+### 2026-12-31: PR #373 (issue #369) Student page: a failed notes load is logged
 
 - **Cost and friction:** none.
 - **Lessons:** none.
