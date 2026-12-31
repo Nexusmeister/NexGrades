@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- UI tests that drive the built app from outside through UI Automation (docs/domain/ui-tests.md). They open real
+       windows, so they run only when the environment variable NEXGRADES_UI_TESTS is 1. Otherwise this is no test
+       project for `dotnet test`, which then builds it but runs nothing, and UiFact/UiTheory skip in an IDE. -->
+  <PropertyGroup>
+    <TargetFramework>net11.0-windows</TargetFramework>
+    <!-- Brings the UI Automation client of the Windows Desktop runtime (System.Windows.Automation). -->
+    <UseWPF>true</UseWPF>
+    <IsPackable>false</IsPackable>
+    <IsTestProject Condition="'$(NEXGRADES_UI_TESTS)' != '1'">false</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <!-- Builds the app first. Its assembly is not referenced: the tests start the executable. -->
+  <ItemGroup>
+    <ProjectReference Include="..\NexGrades.App\NexGrades.App.csproj" ReferenceOutputAssembly="false" Private="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <AssemblyMetadata Include="NexGradesAppPath" Value="$(MSBuildProjectDirectory)\..\NexGrades.App\bin\$(Configuration)\net11.0-windows\NexGrades.App.exe" />
+  </ItemGroup>
+
+</Project>

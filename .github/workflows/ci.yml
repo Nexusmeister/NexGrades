@@ -103,6 +103,46 @@ jobs:
           git tag --list 'v*-beta.*' | ForEach-Object { git tag -d $_ }
           ./.github/scripts/New-ReleaseAsset.ps1 -OutputDirectory "$env:RUNNER_TEMP/release" -Channel beta
 
+  # Drives the built app through UI Automation (docs/domain/ui-tests.md). A job of its own, so that `test` stays
+  # headless. The release jobs deliberately do not need it until it has proven stable.
+  ui-test:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: ./src/NexGrades
+    env:
+      # Makes NexGrades.UiTests a test project; without it `dotnet test` only builds it.
+      NEXGRADES_UI_TESTS: '1'
+      NEXGRADES_UI_ARTIFACTS: ${{ github.workspace }}/ui-artifacts
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: UI tests
+        run: dotnet test NexGrades.UiTests --logger "console;verbosity=normal" -warnaserror
+        timeout-minutes: 7
+      # Screenshots of an app with synthetic data only; after a failure also its screen, UI tree and log.
+      - name: Upload screenshots and logs
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ui-test-results
+          path: ui-artifacts
+          retention-days: 5
+          if-no-files-found: warn
+          overwrite: true
+      # For a reader who cannot download artifacts: one overview image of all screenshots in the job log, on request.
+      - name: Print a screenshot overview
+        if: always() && github.event_name == 'workflow_dispatch'
+        working-directory: .
+        shell: pwsh
+        run: ./.github/scripts/Write-ScreenshotSheet.ps1 -Path ui-artifacts
+
   # Every push to dev publishes a GitHub pre-release, e.g. v0.1.1-beta.4. Only the 10 newest are kept.
   release-beta:
     needs: [test, build]
