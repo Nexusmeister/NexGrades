@@ -8,8 +8,8 @@ no UI test. The database and the settings file are in a new temp folder. The log
 reads the app's usual one and keeps only the lines written since this start. The app is stopped by its own process id,
 and the temp folder is removed, however the run ends.
 
-It passes only when the log has at least one "starting on" line and no ERR or FTL line, and the process neither exited
-nor showed a message box during the wait.
+It passes only when the process is still running after the wait, has a visible window of its own that is not a message
+box, shows no message box, and the log has at least one "starting on" line and no ERR or FTL line.
 
 .PARAMETER OutputDirectory
 Receives smoke-start.log: the result and the log lines of this run. It is created when missing.
@@ -19,6 +19,9 @@ The executable to start. Default: the Debug build of the App in this repository.
 
 .PARAMETER WaitSeconds
 How long the app must keep running.
+
+.PARAMETER WindowTimeoutSeconds
+How much longer a slow machine may take after that until the app's window is visible.
 #>
 [CmdletBinding()]
 param(
@@ -28,7 +31,10 @@ param(
     [string] $AppPath,
 
     [ValidateRange(5, 600)]
-    [int] $WaitSeconds = 30
+    [int] $WaitSeconds = 30,
+
+    [ValidateRange(0, 600)]
+    [int] $WindowTimeoutSeconds = 60
 )
 
 $ErrorActionPreference = 'Stop'
@@ -111,7 +117,18 @@ try
     # Without a handle taken while the process lives, ExitCode stays empty.
     $null = $process.Handle
 
-    $exited = $process.WaitForExit($WaitSeconds * 1000)
+    if (-not $process.WaitForExit($WaitSeconds * 1000))
+    {
+        # A running process is not enough: a start that hangs, for example in a migration, never shows its window.
+        $deadline = [DateTime]::UtcNow.AddSeconds($WindowTimeoutSeconds)
+        while ([DateTime]::UtcNow -lt $deadline -and
+            @([SmokeStartWindows]::VisibleClassNames($process.Id) | Where-Object { $_ -ne '#32770' }).Count -eq 0)
+        {
+            if ($process.WaitForExit(1000)) { break }
+        }
+    }
+
+    $exited = $process.HasExited
     if ($exited)
     {
         $exitCode = $process.ExitCode
@@ -161,15 +178,18 @@ $starting = @($lines | Where-Object { $_ -match 'starting on' })
 $errors = @($lines | Where-Object { $_ -match '^.{30} \[(ERR|FTL)\]' })
 $warnings = @($lines | Where-Object { $_ -match '^.{30} \[WRN\]' })
 $dialogs = @($windows | Where-Object { $_ -eq '#32770' })
+$appWindows = @($windows | Where-Object { $_ -ne '#32770' })
 
 $failures = @()
 if ($starting.Count -eq 0) { $failures += 'the log has no "starting on" line' }
 if ($errors.Count -gt 0) { $failures += "the log has $($errors.Count) ERR/FTL line(s)" }
-if ($exited) { $failures += "the app exited within $WaitSeconds s with exit code $exitCode" }
+if ($exited) { $failures += "the app exited during the wait with exit code $exitCode" }
 if ($dialogs.Count -gt 0) { $failures += 'the app shows a message box' }
+if ($appWindows.Count -eq 0) { $failures += 'the app shows no window of its own' }
+$classNames = if ($windows.Count -eq 0) { 'none' } else { $windows -join ', ' }
 
 $summary = "starting-on lines: $($starting.Count); ERR/FTL lines: $($errors.Count); WRN lines: $($warnings.Count); " +
-    "exited early: $exited; message boxes: $($dialogs.Count); visible windows: $($windows.Count)"
+    "exited early: $exited; message boxes: $($dialogs.Count); visible windows: $($windows.Count); window classes: $classNames"
 $result = if ($failures.Count -eq 0) { "Smoke start passed. $summary" } else { "Smoke start failed: $($failures -join '; '). $summary" }
 
 Set-Content -LiteralPath (Join-Path $OutputDirectory 'smoke-start.log') -Value (@($result) + $lines) -Encoding UTF8

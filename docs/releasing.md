@@ -25,25 +25,27 @@ versions; delete them locally if that bothers you (`git tag --list 'v*-beta.*'` 
 
 The `build` job of `ci.yml` starts the App once on every run, on every branch and pull request. The `Smoke start` step
 runs `.github/scripts/Test-SmokeStart.ps1` against the Debug build of the `Build` step, in Development with a new,
-empty database and settings file in a temp folder. It waits 30 seconds and fails unless all of these hold:
+empty database and settings file in a temp folder. It waits 30 seconds, then up to 60 seconds more for a window, and
+fails unless all of these hold:
 
 - the log lines of this start contain at least one "starting on" line,
 - they contain no `[ERR]` or `[FTL]` line,
 - the app did not exit during the wait,
+- the app's process has a visible window that is not a message box,
 - the app shows no message box (the startup failure box).
 
 **Release impact:** `release-beta` and `release-stable` need the `build` job, so a failing smoke start also blocks the
 beta of a push to `dev` and the stable release of a push to `main`.
 
 **Reading the result:** the step prints one line starting with `Smoke start passed.` or `Smoke start failed:`, with the
-counts. The same line is an annotation of the check run `build`. After a failure the run also has the artifact
+counts and the class names of the visible windows. The same line is an annotation of the check run `build`. After a failure the run also has the artifact
 `smoke-start-log` (kept for 5 days) with that line and the log lines of the start. The database is new and empty, so
 the log holds no user data.
 
 A push run builds the pushed commit itself. A pull request run builds the merge of the head with the base branch.
 
 It only shows that the app starts. It is no UI test, and it does not show that a page other than the ones opened at
-startup loads. You can also run the script on Windows after building, from the repository root:
+startup loads. A UI that hangs after the window has appeared still passes. You can also run the script on Windows after building, from the repository root:
 `./.github/scripts/Test-SmokeStart.ps1 -OutputDirectory "$env:TEMP\smoke-start"`. It reads the log folder in
 `%LOCALAPPDATA%\NexGrades\logs`, which cannot be moved, so close other running copies of the app first.
 
@@ -289,6 +291,7 @@ property has no effect on Windows builds.
 repository. Dependabot skips a label that does not exist.
 
 **Merge gate:** a Dependabot pull request goes through the same gate as any other. All checks must be green, including
-SonarCloud. A reviewer pass is required, with the `opus` model for major updates. If an App package changes, run a
-smoke start (see the `smoke-start` skill). The lead squash-merges. A Dependabot pull request is never merged on green
-alone.
+SonarCloud. A reviewer pass is required, with the `opus` model for major updates. If an App package changes, a smoke
+start is needed: the `Smoke start` step of the `build` job runs it (see [Smoke start gate](#smoke-start-gate)), and the
+`smoke-start` skill describes the manual form. The lead squash-merges. A Dependabot pull request is never merged on
+green alone.
