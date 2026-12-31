@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using NexGrades.App.Core.YearLock;
 using NexGrades.App.Tests.TestSupport;
@@ -85,7 +86,8 @@ public class YearLockViewModelTests
     }
 
     private static YearLockViewModel CreateFailingRefreshViewModel(
-        LockTestEnvironment env, SchoolYearLockState state, UnlockRequest? answer, int allowedContexts)
+        LockTestEnvironment env, SchoolYearLockState state, UnlockRequest? answer, int allowedContexts,
+        ILogger<YearLockViewModel>? logger = null)
     {
         var failing = new FlakyContextFactory(env.Factory, allowedContexts);
         var monitor = new SchoolYearLockMonitor(
@@ -94,7 +96,7 @@ public class YearLockViewModelTests
             env.Snackbar,
             NullLogger<SchoolYearLockMonitor>.Instance,
             (_, _) => new NoopDisposable());
-        return new YearLockViewModel(monitor, new FakeUnlockDialog(answer), env.Snackbar, env.Clock, state);
+        return new YearLockViewModel(monitor, new FakeUnlockDialog(answer), env.Snackbar, env.Clock, state, logger);
     }
 
     [Fact]
@@ -130,6 +132,24 @@ public class YearLockViewModelTests
         await using var context = new AppDbContext(env.Options);
         var year = await context.SchoolYears.AsNoTracking().SingleAsync(sy => sy.Id == yearId);
         Assert.Null(year.UnlockedUntil);
+    });
+
+    [Fact]
+    public Task RefreshAsync_LogsAWarningAndShowsAnError_WhenTheReadFails() => StaTestRunner.RunAsync(async () =>
+    {
+        using var env = new LockTestEnvironment(Now);
+        await env.SeedClosedYearAsync("2025/26", new DateTime(2025, 8, 1));
+        var state = (await env.Monitor.LoadClosedYearsAsync()).Single();
+        var logger = new CapturingLogger<YearLockViewModel>();
+        var viewModel = CreateFailingRefreshViewModel(env, state, null, allowedContexts: 0, logger);
+
+        await viewModel.RefreshAsync();
+
+        var entry = Assert.Single(logger.Entries);
+        Assert.Equal(LogLevel.Warning, entry.Level);
+        Assert.Equal("Reading the lock state of a school year failed.", entry.Message);
+        Assert.IsType<InvalidOperationException>(entry.Exception);
+        Assert.Equal(["Error"], env.FakeSnackbar.Titles);
     });
 
     private sealed class NoopDisposable : IDisposable

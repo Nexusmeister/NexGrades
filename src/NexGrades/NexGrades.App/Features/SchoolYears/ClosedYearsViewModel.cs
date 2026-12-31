@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
+using Microsoft.Extensions.Logging;
 using NexGrades.App.Core.YearLock;
 using NexGrades.App.Localization;
 using Wpf.Ui;
@@ -14,8 +15,12 @@ namespace NexGrades.App.Features.SchoolYears;
 /// <param name="monitor">Reads the closed years and announces their lock changes.</param>
 /// <param name="factory">Creates the per-year lock view model.</param>
 /// <param name="snackbar">Reports a failed load.</param>
+/// <param name="logger">Records a failed load, without record content.</param>
 public sealed partial class ClosedYearsViewModel(
-    SchoolYearLockMonitor monitor, YearLockViewModelFactory factory, ISnackbarService snackbar) : ObservableObject
+    SchoolYearLockMonitor monitor,
+    YearLockViewModelFactory factory,
+    ISnackbarService snackbar,
+    ILogger<ClosedYearsViewModel> logger) : ObservableObject
 {
     /// <summary>The closed school years, newest first.</summary>
     public ObservableCollection<YearLockViewModel> Years { get; } = [];
@@ -46,6 +51,7 @@ public sealed partial class ClosedYearsViewModel(
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
+            LogLoadFailed(ex);
             LoadFailed = true;
             snackbar.Show(
                 TextResources.Text("Common_Error"),
@@ -59,4 +65,7 @@ public sealed partial class ClosedYearsViewModel(
         OnPropertyChanged(nameof(LoadFailed));
         OnPropertyChanged(nameof(ShowNoClosedYears));
     }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Loading the closed school years failed.")]
+    private partial void LogLoadFailed(Exception exception);
 }
