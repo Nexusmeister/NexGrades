@@ -65,7 +65,7 @@ public sealed partial class GradeSheetViewModel(
     [ObservableProperty]
     private ObservableCollection<GradeSheetColumn> _columns = [];
 
-    /// <summary>The sheet's buckets, for choosing where a new assessment goes.</summary>
+    /// <summary>The sheet's buckets that take grades (those without subcategories), for choosing where a new assessment goes.</summary>
     [ObservableProperty]
     private IReadOnlyList<GradeSheetBucket> _buckets = [];
 
@@ -742,7 +742,7 @@ public sealed partial class GradeSheetViewModel(
     private void ApplySheet(GradeSheet sheet)
     {
         _sheetBuckets = sheet.Buckets;
-        Buckets = sheet.Buckets;
+        Buckets = [.. sheet.Buckets.Where(b => b.IsLeaf)];
         SubjectName = sheet.SubjectName;
         ClassName = sheet.ClassName;
         SchoolYearLabel = sheet.SchoolYearLabel;
@@ -756,7 +756,7 @@ public sealed partial class GradeSheetViewModel(
         Rows = [.. sheet.Students.Select(s => new GradeSheetRow(s, _sheetBuckets, sheet.IsWritable, OnCellTextCommitted, OnFinalCellTextCommitted))];
         HasSheet = true;
 
-        NewAssessmentBucket = sheet.Buckets.FirstOrDefault(b => NewAssessmentBucket is null || b.Id == NewAssessmentBucket.Id);
+        NewAssessmentBucket = Buckets.FirstOrDefault(b => NewAssessmentBucket is null || b.Id == NewAssessmentBucket.Id);
     }
 
     private void OnCellTextCommitted(GradeCellViewModel cell) => _ = SaveSerializedAsync(

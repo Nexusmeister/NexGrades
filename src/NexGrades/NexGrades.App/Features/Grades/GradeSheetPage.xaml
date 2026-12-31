@@ -532,8 +532,8 @@
                                             <ComboBox HorizontalAlignment="Stretch"
                                                       AutomationProperties.Name="{loc:Text Grades_AddAssessment_Category_A11y}"
                                                       ItemsSource="{Binding ViewModel.Buckets}"
-                                                      DisplayMemberPath="Name"
-                                                      ItemContainerStyle="{StaticResource Ng.ComboBoxItem.Name}"
+                                                      DisplayMemberPath="Path"
+                                                      ItemContainerStyle="{StaticResource Ng.ComboBoxItem.Path}"
                                                       AutomationProperties.AutomationId="GradeSheet.AddAssessment.Category"
                                                       SelectedItem="{Binding ViewModel.NewAssessmentBucket}"/>
                                         </HeaderedContentControl>

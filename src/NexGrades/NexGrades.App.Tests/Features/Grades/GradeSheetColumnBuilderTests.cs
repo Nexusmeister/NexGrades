@@ -332,6 +332,57 @@ public class GradeSheetColumnBuilderTests
         Assert.Throws<ArgumentNullException>(() => GradeSheetColumnBuilder.Build((GradeSheet)null!));
     }
 
+    [Fact]
+    public void Build_PlacesAGroupsOwnColumnsFirst_ThenItsSubcategories_ThenItsAverage()
+    {
+        var sheet = CreateSheet(
+            [
+                CreateBucket(10, "Oral", 1, CreateAssessment(1, "Old")) with { IsLeaf = false },
+                CreateBucket(11, "Lessons", 2) with { ParentId = 10, Depth = 2, IsLeaf = false, Path = "Oral > Lessons" },
+                CreateBucket(12, "Poem", 3, CreateAssessment(2, "Recital")) with { ParentId = 11, Depth = 3, Path = "Oral > Lessons > Poem" },
+                CreateBucket(20, "Written", 4, CreateAssessment(3, "Test")),
+            ],
+            CreateStudent(1, CreateUnassignedGrade(10)));
+
+        var columns = BuildIn("en-US", sheet);
+
+        Assert.Equal(
+            [
+                (GradeSheetColumnKind.Student, null, -1),
+                (GradeSheetColumnKind.Assessment, 10, 0),
+                (GradeSheetColumnKind.OtherGrades, 10, -1),
+                (GradeSheetColumnKind.Assessment, 12, 1),
+                (GradeSheetColumnKind.BucketAverage, 12, -1),
+                (GradeSheetColumnKind.BucketAverage, 11, -1),
+                (GradeSheetColumnKind.BucketAverage, 10, -1),
+                (GradeSheetColumnKind.Assessment, 20, 2),
+                (GradeSheetColumnKind.BucketAverage, 20, -1),
+                (GradeSheetColumnKind.SubjectAverage, null, -1),
+                (GradeSheetColumnKind.ProposedFinalGrade, null, -1),
+                (GradeSheetColumnKind.FinalGrade, (int?)null, -1),
+            ],
+            columns.Select(c => (c.Kind, c.BucketId, c.CellIndex)));
+        Assert.Equal("Oral > Lessons > Poem", columns[3].BucketName);
+        Assert.Equal(2, columns[3].BucketIndex);
+        Assert.Contains("Oral > Lessons", columns[5].Header, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Build_ClosesEveryOpenGroup_AtTheEndOfTheSheet()
+    {
+        var sheet = CreateSheet(
+            [
+                CreateBucket(10, "Oral", 1) with { IsLeaf = false },
+                CreateBucket(11, "Lessons", 2) with { ParentId = 10, Depth = 2, IsLeaf = false },
+                CreateBucket(12, "Poem", 3) with { ParentId = 11, Depth = 3 },
+            ],
+            CreateStudent(1));
+
+        var averages = BuildIn("en-US", sheet).Where(c => c.Kind == GradeSheetColumnKind.BucketAverage);
+
+        Assert.Equal([12, 11, 10], averages.Select(c => c.BucketId!.Value));
+    }
+
     private static IReadOnlyList<GradeSheetColumn> BuildIn(string cultureName, GradeSheet sheet)
     {
         var original = CultureInfo.CurrentCulture;
