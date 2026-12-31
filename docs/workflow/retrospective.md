@@ -37,6 +37,13 @@ of paying for the same mistake again.
 
 ## Entries
 
+### 2026-12-31: PR #PRNUM (issue #357) Exact average arithmetic
+
+- **Cost and friction:** none so far. One analyzer finding in a new test, fixed before the first commit. The App
+  tests and the smoke start could not run in the Linux container and were left to CI.
+- **Lessons:** a calculation that rounds at the end must not take already divided `decimal` values as input.
+- **Repeat check:** none.
+
 ### 2026-12-31: PR #353 (issue #350) Smoke start in CI
 
 - **Cost and friction:** nested agents did not work, so one agent did every role; the reviewer runs afterwards. `dev`

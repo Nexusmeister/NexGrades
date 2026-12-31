@@ -246,8 +246,8 @@ public class SubjectOverviewExportServiceTests
         Assert.Equal(
             AverageCalculator.SubjectAverage(
             [
-                new AverageCalculator.WeightedBucketAverage(60m, 2.0m),
-                new AverageCalculator.WeightedBucketAverage(40m, null),
+                new AverageCalculator.WeightedBucketGrades(60m, [2.0m]),
+                new AverageCalculator.WeightedBucketGrades(40m, []),
             ]),
             row.Cells[5].Number);
         Assert.Equal(2.0m, row.Cells[5].Number);

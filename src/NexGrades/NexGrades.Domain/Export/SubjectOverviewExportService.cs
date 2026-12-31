@@ -86,7 +86,7 @@ public sealed class SubjectOverviewExportService(IDbContextFactory<AppDbContext>
         {
             SubjectOverviewCell.FromText($"{student.LastName}, {student.FirstName}"),
         };
-        var weighted = new List<AverageCalculator.WeightedBucketAverage>();
+        var weighted = new List<AverageCalculator.WeightedBucketGrades>();
 
         foreach (var bucket in buckets)
         {
@@ -99,9 +99,9 @@ public sealed class SubjectOverviewExportService(IDbContextFactory<AppDbContext>
                 ? SubjectOverviewCell.Empty
                 : SubjectOverviewCell.FromText(string.Join(GradeSeparator, bucketGrades.Select(g => ToToken(g.Value)))));
 
-            var average = AverageCalculator.BucketAverage(bucketGrades.Select(g => g.Value));
-            cells.Add(SubjectOverviewCell.FromNumber(average));
-            weighted.Add(new AverageCalculator.WeightedBucketAverage(bucket.Weight, average));
+            var values = bucketGrades.Select(g => g.Value).ToList();
+            cells.Add(SubjectOverviewCell.FromNumber(AverageCalculator.BucketAverage(values)));
+            weighted.Add(new AverageCalculator.WeightedBucketGrades(bucket.Weight, values));
         }
 
         var subjectAverage = AverageCalculator.SubjectAverage(weighted);

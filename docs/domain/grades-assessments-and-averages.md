@@ -37,12 +37,32 @@ not voided themselves.
 
 ## Averages
 
-`AverageCalculator` is pure and works on `decimal`.
+`AverageCalculator` is pure. It takes and returns `decimal`, and calculates exactly in between.
 
 - `BucketAverage` is the plain mean of one student's grade values in a bucket.
 - `SubjectAverage` is the sum of each bucket average times its weight, divided by the sum of the weights.
   Only buckets that have at least one grade take part.
 - An empty bucket or subject has no average (`null`), not zero.
+
+### Exact arithmetic
+
+A `decimal` division such as the mean of three grades is cut after about 28 digits. A subject average built from such
+means can then lie just below a rounding midpoint although the exact average is on it. With weights 5 and 95 and the
+grades 0.7, 1.3, 3.3 and 1, 1.3, 5.3, the average is exactly 2.495: it is shown as 2.50 and proposes a 3, not 2.49 and
+a 2.
+
+So every mean and weighted sum is kept as an exact fraction of two `BigInteger` values (`Fraction`), which cannot
+overflow. A fraction becomes a `decimal` only as a finished result, and is then cut off, not rounded, so a value below a
+midpoint is never lifted onto it. Rounding happens once, for display
+(see [Tokens and display](grading-scale-and-final-grade.md#tokens-and-display)).
+
+- `AverageCalculator.SubjectAverage` takes each category's grade values, not their mean, so no caller can feed a cut
+  mean back into a calculation. A calculation over several levels passes the exact value from level to level
+  (`AverageCalculator.WeightedMean`) and converts only its results.
+- The grade sheet, the student Grades tab and the class overview export all use this calculation.
+- Averages and proposals are derived, never stored. Before issue #357, some averages exactly on a midpoint were shown
+  one hundredth too low and could propose a final grade one grade too good. Those now show and propose the correct
+  value, **also in closed years**. No stored row changes, and a final grade override stays as it is.
 
 The weights are the snapshotted `GradeBucket.Weight`, never the live `BucketTemplate.Weight`; see
 [Subjects, buckets and participation](subjects-buckets-and-participation.md). The grade sheet computes averages
@@ -85,6 +105,7 @@ See [Rules by area](../../AGENTS.md#rules-by-area) in `AGENTS.md`.
 - `NexGrades.Domain/Grades/GradeService.cs`
 - `NexGrades.Domain/Grades/GradeSheetService.cs`
 - `NexGrades.Domain/Grading/AverageCalculator.cs`
+- `NexGrades.Domain/Grading/Fraction.cs`
 - `NexGrades.Domain/Grading/StudentSubjectGrades.cs`
 - `NexGrades.Domain/Grading/StudentGradeOverview.cs`
 
