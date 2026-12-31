@@ -12,4 +12,5 @@
   <Project Path="NexGrades.Data/NexGrades.Data.csproj" />
   <Project Path="NexGrades.Domain/NexGrades.Domain.csproj" />
   <Project Path="NexGrades.Tests/NexGrades.Tests.csproj" />
+  <Project Path="NexGrades.UiTests/NexGrades.UiTests.csproj" />
 </Solution>
