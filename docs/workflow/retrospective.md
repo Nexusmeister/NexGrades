@@ -42,9 +42,11 @@ of paying for the same mistake again.
 - **Cost and friction:** one build round after the first App changes (an unresolved XML cref, a missing using in a
   test, a method over the analyzer length limit). The App tests and the smoke start could not run in the Linux
   container and were left to CI. Nested view-model tests had to apply a nested sheet directly, because the database
-  cannot hold a parent before the next slice.
+  cannot hold a parent before the next slice.  cannot hold a parent before the next slice. The first CI run failed one App test: the new combo box item style was
+  added to the style test, but the test's sample item lacked the property the style binds.
 - **Lessons:** to prove that a refactor changes nothing, dump the output of every consumer for seeded data on the
   unchanged branch first, then compare.
+  A new case in an App test that cannot run locally needs its fixture read, not only its attribute line added.
 - **Repeat check:** none.
 
 ### 2026-12-31: PR #366 (issue #363) Two decimals for averages in the class overview export

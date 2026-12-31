@@ -135,5 +135,7 @@ public class ItemContainerStyleRealizationTests
         public string Name => Text;
 
         public string DisplayText => Text;
+
+        public string Path => Text;
     }
 }
