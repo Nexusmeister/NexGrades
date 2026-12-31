@@ -4,116 +4,94 @@ using NexGrades.UiTests.Seeding;
 
 namespace NexGrades.UiTests.Grades;
 
-/// <summary>Temporary: probes for suspected defects. Always fails, to report what it saw.</summary>
+/// <summary>Temporary: probes for suspected defects. Each fails to report what it saw.</summary>
 public class ExploratoryTests
 {
     private static readonly AppVariant Variant = AppVariant.Default;
     private static readonly SheetStudent Anna = new("Anna", "2 4- .");
-    private static readonly SheetPlan Plan = new(60, ["Test A", "Test B"], ["Talk A"], Anna);
+    private static readonly SheetStudent Ben = new("Ben", "1 3 .");
+    private static readonly SheetPlan Plan = new(60, ["Test A", "Test B"], ["Talk A"], Anna, Ben);
 
-    [System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "MA0051", Justification = "Temporary.")]
-    [UiFact]
-    public Task ProbeAsync() => GradeSheetSteps.RunAsync("probe", Variant, Plan, (app, sheet) =>
+    private static Task ProbeAsync(string name, Func<AppSession, GradeSheetSteps, string> steps) =>
+        GradeSheetSteps.RunAsync("probe-" + name, Variant, Plan, (app, sheet) =>
+        {
+            sheet.Open();
+            Assert.Fail($"PROBE {name}: {steps(app, sheet)}");
+        });
+
+    private static bool Seen(Func<bool> condition)
     {
-        var results = new List<string>();
-
-        void Probe(string name, Func<string> steps)
+        try
         {
-            string result;
-            try
-            {
-                sheet.Open();
-                result = steps();
-            }
-            catch (Exception ex)
-            {
-                result = "FAILED " + ex.Message;
-            }
-
-            results.Add($"PROBE {name}: {result}");
+            Wait.Until("probe", condition, TimeSpan.FromSeconds(4));
+            return true;
         }
-
-        bool Seen(Func<bool> condition)
+        catch (Exception ex) when (ex is TimeoutException or System.Windows.Automation.ElementNotAvailableException)
         {
-            try
-            {
-                Wait.Until("probe", condition, TimeSpan.FromSeconds(5));
-                return true;
-            }
-            catch (TimeoutException)
-            {
-                return false;
-            }
+            return false;
         }
+    }
 
-        string Shown() => string.Join(" | ", app.CellNames("GradeSheet.Grid", Anna.RowName));
+    private static string Shown(AppSession app) =>
+        string.Join(" | ", app.CellNames("GradeSheet.Grid", Anna.RowName)) + " || " + string.Join(" | ", app.CellNames("GradeSheet.Grid", Ben.RowName));
 
-        var testB = sheet.Assessment("Test B");
-        Probe("detail-other-cell", () =>
-        {
-            sheet.Pick(Anna, testB);
-            app.Type("GradeSheet.Detail.Label", "typed");
-            sheet.Pick(Anna, sheet.Assessment("Test A"));
-            var asked = Seen(() => app.HasText(Variant.Text("Grades_GradeSheet_Reload_Message")));
-            sheet.Pick(Anna, testB);
-            return $"asked: {asked}; label after coming back: '{app.ValueOf("GradeSheet.Detail.Label")}'";
-        });
-        Probe("detail-same-cell", () =>
-        {
-            sheet.Pick(Anna, testB);
-            app.Type("GradeSheet.Detail.Label", "typed");
-            sheet.Enter(Anna, testB, "4");
-            sheet.Expect(Anna, testB, "4");
-            sheet.Pick(Anna, testB);
-            return $"label after changing the grade: '{app.ValueOf("GradeSheet.Detail.Label")}'";
-        });
-        Probe("edit-other-assessment", () =>
-        {
-            sheet.BeginEditAssessment(testB);
-            app.Type("GradeSheet.EditAssessment.Title", "typed");
-            sheet.BeginEditAssessment(sheet.Assessment("Test A"));
-            var asked = Seen(() => app.HasText(Variant.Text("Grades_GradeSheet_Reload_Message")));
-            return $"asked: {asked}; title: {app.ValueOf("GradeSheet.EditAssessment.Title")}";
-        });
-        Probe("regrade-then-show-voided", () =>
-        {
-            sheet.Clear(Anna, testB);
-            sheet.Expect(Anna, testB, string.Empty);
-            sheet.Enter(Anna, testB, "1");
-            sheet.Expect(Anna, testB, "1");
-            app.Toggle("GradeSheet.ShowVoided", on: true);
-            _ = Seen(() => false);
-            return Shown();
-        });
-        Probe("clear-while-voided-shown", () =>
-        {
-            app.Toggle("GradeSheet.ShowVoided", on: true);
-            sheet.Clear(Anna, sheet.Assessment("Test A"));
-            _ = Seen(() => false);
-            return Shown();
-        });
-        Probe("save-edit-after-void", () =>
-        {
-            sheet.BeginEditAssessment(testB);
-            app.Type("GradeSheet.EditAssessment.Title", "typed");
-            sheet.VoidAssessment(testB);
-            sheet.WaitForColumn(testB, exists: false);
-            app.Click("GradeSheet.EditAssessment.Save");
-            var failed = Seen(() => app.HasText(Variant.Text("Grades_Assessment_Change_Failed")));
-            return $"saving fails: {failed}";
-        });
-        Probe("two-assessments", () =>
-        {
-            var date = Plan.FirstDay.AddDays(60);
-            sheet.AddAssessment(SheetPlan.OralCategory, "Quiz 1", date);
-            _ = Seen(() => false);
-            app.Type("GradeSheet.AddAssessment.Title", "Quiz 2");
-            app.SetDate("GradeSheet.AddAssessment.Date", date);
-            app.Click("GradeSheet.AddAssessment.Add");
-            sheet.WaitForColumn(sheet.Assessment("Quiz 2", date), exists: true);
-            return Shown();
-        });
+    [UiFact]
+    public Task ClearByLeavingTheCellAsync() => ProbeAsync("clear-voided-shown-click", (app, sheet) =>
+    {
+        app.Toggle("GradeSheet.ShowVoided", on: true);
+        sheet.Pick(Anna, sheet.Assessment("Test A"));
+        app.Press(VirtualKey.F2);
+        app.Press(VirtualKey.Delete);
+        app.Screenshot("probe-before");
+        sheet.Pick(Ben, sheet.Assessment("Test B"));
+        _ = Seen(() => false);
+        return Shown(app);
+    });
 
-        Assert.Fail(string.Join('\n', results));
+    [UiFact]
+    public Task ClearByEnterAsync() => ProbeAsync("clear-voided-shown-enter", (app, sheet) =>
+    {
+        app.Toggle("GradeSheet.ShowVoided", on: true);
+        _ = Seen(() => false);
+        sheet.Clear(Ben, sheet.Assessment("Test B"));
+        _ = Seen(() => false);
+        return Shown(app);
+    });
+
+    [UiFact]
+    public Task SaveEditAfterVoidAsync() => ProbeAsync("save-edit-after-void", (app, sheet) =>
+    {
+        var column = sheet.Assessment("Test B");
+        sheet.BeginEditAssessment(column);
+        app.Type("GradeSheet.EditAssessment.Title", "typed");
+        sheet.VoidAssessment(column);
+        sheet.WaitForColumn(column, exists: false);
+        app.Click("GradeSheet.EditAssessment.Save");
+        return $"saving fails: {Seen(() => app.HasText(Variant.Text("Grades_Assessment_Change_Failed")))}";
+    });
+
+    [UiFact]
+    public Task TwoAssessmentsAsync() => ProbeAsync("two-assessments", (app, sheet) =>
+    {
+        var date = Plan.FirstDay.AddDays(60);
+        sheet.AddAssessment(SheetPlan.OralCategory, "Quiz 1", date);
+        app.Type("GradeSheet.AddAssessment.Title", "Quiz 2");
+        app.Click("GradeSheet.AddAssessment.Add");
+        sheet.WaitForColumn(sheet.Assessment("Quiz 2", date), exists: true);
+        app.Screenshot("probe-two-assessments");
+        return Shown(app);
+    });
+
+    [UiFact]
+    public Task TypeDownTheColumnAsync() => ProbeAsync("type-down", (app, sheet) =>
+    {
+        sheet.Pick(Anna, sheet.Assessment("Talk A"));
+        app.TypeKeys("1");
+        app.Press(VirtualKey.Enter);
+        app.TypeKeys("2");
+        app.Press(VirtualKey.Enter);
+
+        _ = Seen(() => false);
+        return Shown(app);
     });
 }
