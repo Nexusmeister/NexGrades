@@ -24,6 +24,8 @@ public static class ReadinessItemText
                 string.Format(formatCulture, TextResources.Get("SchoolYears_Readiness_ClassStillActive_Format", textCulture), issue.ClassName),
             CloseReadinessIssueKind.SubjectWithoutGrades =>
                 string.Format(formatCulture, TextResources.Get("SchoolYears_Readiness_SubjectWithoutGrades_Format", textCulture), issue.ClassName, issue.SubjectName),
+            CloseReadinessIssueKind.BucketWeightsNotHundred when issue.BucketPath is not null =>
+                string.Format(formatCulture, TextResources.Get("SchoolYears_Readiness_GroupWeightsNotHundred_Format", textCulture), issue.ClassName, issue.SubjectName, issue.WeightTotal, issue.BucketPath),
             CloseReadinessIssueKind.BucketWeightsNotHundred =>
                 string.Format(formatCulture, TextResources.Get("SchoolYears_Readiness_WeightsNotHundred_Format", textCulture), issue.ClassName, issue.SubjectName, issue.WeightTotal),
             CloseReadinessIssueKind.StudentWithoutGrade =>

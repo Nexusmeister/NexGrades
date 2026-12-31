@@ -9,7 +9,7 @@ public enum CloseReadinessIssueKind
     /// <summary>A subject has no grades in any bucket. Advisory.</summary>
     SubjectWithoutGrades,
 
-    /// <summary>The bucket weights of a subject do not add up to 100. Advisory.</summary>
+    /// <summary>The weights of the top-level buckets of a subject, or of the buckets in one group, do not add up to 100. Advisory.</summary>
     BucketWeightsNotHundred,
 
     /// <summary>A participating student has no grade in a subject. Advisory.</summary>

@@ -310,7 +310,7 @@ public sealed partial class StudentGradesViewModel(
     }
 
     private bool CanBeginAddGrade(StudentBucketRow? bucket) =>
-        IsWritable && !IsBusy && !HasPendingInput && bucket is { IsExempt: false };
+        IsWritable && !IsBusy && !HasPendingInput && bucket is { IsExempt: false, IsLeaf: true };
 
     /// <summary>Opens the editor for a new grade in <paramref name="bucket"/>.</summary>
     [RelayCommand(CanExecute = nameof(CanBeginAddGrade))]
@@ -319,7 +319,7 @@ public sealed partial class StudentGradesViewModel(
         CancelInput();
 
         _editorBucketId = bucket.BucketId;
-        EditorBucketName = bucket.Name;
+        EditorBucketName = bucket.Path;
         EditorTitle = TextResources.Text("Students_Grades_Editor_New_Title");
 
         var culture = TextResources.FormatCulture;
