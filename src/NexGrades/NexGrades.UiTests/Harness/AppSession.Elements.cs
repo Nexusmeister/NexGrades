@@ -35,8 +35,15 @@ internal sealed partial class AppSession
     }
 
     /// <summary>Selects an item that is selected rather than pressed, such as a sidebar entry.</summary>
-    public void Select(string automationId) =>
-        ((SelectionItemPattern)Element(automationId).GetCurrentPattern(SelectionItemPattern.Pattern)).Select();
+    public void Select(string automationId)
+    {
+        // The library's sidebar can report an id on a wrapper as well, so ask for the element that can be selected.
+        var condition = new AndCondition(
+            new PropertyCondition(AutomationElement.AutomationIdProperty, automationId),
+            new PropertyCondition(AutomationElement.IsSelectionItemPatternAvailableProperty, value: true));
+        var item = Wait.Until($"a selectable element {automationId}", () => Window.FindFirst(TreeScope.Descendants, condition));
+        ((SelectionItemPattern)item.GetCurrentPattern(SelectionItemPattern.Pattern)).Select();
+    }
 
     /// <summary>Replaces the text of a text box.</summary>
     public void Type(string automationId, string text)
@@ -95,7 +102,8 @@ internal sealed partial class AppSession
             var current = element.Current;
             _ = text.Append(' ', depth * 2)
                 .Append(current.ControlType.ProgrammaticName).Append(" id='").Append(current.AutomationId)
-                .Append("' name='").Append(current.Name).Append("' class='").Append(current.ClassName).AppendLine("'");
+                .Append("' name='").Append(current.Name).Append("' class='").Append(current.ClassName).Append("' patterns='")
+                .AppendJoin(',', element.GetSupportedPatterns().Select(p => p.ProgrammaticName.Split('Pattern')[0])).AppendLine("'");
             for (var child = TreeWalker.ControlViewWalker.GetFirstChild(element); child is not null; child = TreeWalker.ControlViewWalker.GetNextSibling(child))
             {
                 Append(child, depth + 1);

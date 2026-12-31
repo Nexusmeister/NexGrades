@@ -126,6 +126,17 @@ jobs:
       - name: UI tests
         run: dotnet test NexGrades.UiTests --logger "console;verbosity=normal" -warnaserror
         timeout-minutes: 7
+      # The app log and UI Automation tree of each failed test, readable without downloading the artifact.
+      - name: Print failure details
+        if: failure()
+        working-directory: .
+        shell: pwsh
+        run: |
+          Get-ChildItem -Path ui-artifacts -Filter 'failure-*' -Include '*.log', '*.txt' -Recurse -ErrorAction SilentlyContinue | ForEach-Object {
+            Write-Host "::group::$($_.Name)"
+            Get-Content -LiteralPath $_.FullName -Encoding UTF8
+            Write-Host '::endgroup::'
+          }
       # Screenshots of an app with synthetic data only; after a failure also its screen, UI tree and log.
       - name: Upload screenshots and logs
         if: always()
