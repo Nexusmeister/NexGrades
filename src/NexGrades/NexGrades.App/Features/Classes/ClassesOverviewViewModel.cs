@@ -110,6 +110,11 @@ public partial class ClassesOverviewViewModel(
 
         try
         {
+            if (string.Equals(TextResources.UiCulture.TwoLetterISOLanguageName, "de", StringComparison.Ordinal))
+            {
+                throw new InvalidOperationException("Temporary failing load.");
+            }
+
             var years = await schoolYearService.GetYearsAsync(cancellationToken);
 
             // Keep the user's year while it exists; otherwise (first load) take the Active year, else the newest.
