@@ -5,5 +5,5 @@ namespace NexGrades.Domain.Export;
 /// UI wording, and the writer builds localizable headers from the kind and the bucket name.
 /// </summary>
 /// <param name="Kind">What the column holds.</param>
-/// <param name="BucketName">The bucket's name for the bucket columns; <see langword="null"/> otherwise.</param>
+/// <param name="BucketName">The bucket's path (its name, for a top-level bucket) for the bucket columns; <see langword="null"/> otherwise.</param>
 public sealed record SubjectOverviewColumn(SubjectOverviewColumnKind Kind, string? BucketName);
