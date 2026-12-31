@@ -367,106 +367,110 @@
                                                                   ItemsSource="{Binding Buckets}">
                                                         <ItemsControl.ItemTemplate>
                                                             <DataTemplate DataType="{x:Type students:StudentBucketRow}">
-                                                                <StackPanel Margin="{StaticResource Ng.Margin.Block}"
-                                                                            AutomationProperties.Name="{Binding AutomationName}">
-                                                                    <Grid>
-                                                                        <Grid.ColumnDefinitions>
-                                                                            <ColumnDefinition Width="*"/>
-                                                                            <ColumnDefinition Width="Auto"/>
-                                                                        </Grid.ColumnDefinitions>
-                                                                        <WrapPanel Grid.Column="0" VerticalAlignment="Center">
-                                                                            <ui:TextBlock Margin="0,0,16,0"
-                                                                                          FontTypography="BodyStrong"
-                                                                                          Text="{Binding Name}"/>
-                                                                            <ui:TextBlock Margin="0,0,16,0"
-                                                                                          FontTypography="Caption"
-                                                                                          Foreground="{DynamicResource Ng.Brush.TextSecondary}"
-                                                                                          Text="{Binding WeightText}"/>
-                                                                            <ui:TextBlock FontTypography="Caption"
-                                                                                          Foreground="{DynamicResource Ng.Brush.TextSecondary}"
-                                                                                          Text="{Binding AverageText, StringFormat={loc:Text Students_StudentPage_Average_Format}}"/>
-                                                                        </WrapPanel>
-                                                                        <ui:Button Grid.Column="1"
-                                                                                   Margin="8,0,0,0"
-                                                                                   Content="{loc:Text Students_StudentPage_AddGrade}"
-                                                                                   Icon="{ui:SymbolIcon Add24}"
-                                                                                   ToolTip="{loc:Text Students_StudentPage_AddGrade_Tooltip}"
-                                                                                   Command="{Binding DataContext.ViewModel.Grades.BeginAddGradeCommand, RelativeSource={RelativeSource AncestorType=Page}}"
-                                                                                   CommandParameter="{Binding}"/>
-                                                                    </Grid>
+                                                                <!-- A subcategory is set in by its level. -->
+                                                                <Border Padding="{Binding Indent}">
+                                                                    <StackPanel Margin="{StaticResource Ng.Margin.Block}"
+                                                                                AutomationProperties.Name="{Binding AutomationName}">
+                                                                        <Grid>
+                                                                            <Grid.ColumnDefinitions>
+                                                                                <ColumnDefinition Width="*"/>
+                                                                                <ColumnDefinition Width="Auto"/>
+                                                                            </Grid.ColumnDefinitions>
+                                                                            <WrapPanel Grid.Column="0" VerticalAlignment="Center">
+                                                                                <ui:TextBlock Margin="0,0,16,0"
+                                                                                              FontTypography="BodyStrong"
+                                                                                              Text="{Binding Name}"/>
+                                                                                <ui:TextBlock Margin="0,0,16,0"
+                                                                                              FontTypography="Caption"
+                                                                                              Foreground="{DynamicResource Ng.Brush.TextSecondary}"
+                                                                                              Text="{Binding WeightText}"/>
+                                                                                <ui:TextBlock FontTypography="Caption"
+                                                                                              Foreground="{DynamicResource Ng.Brush.TextSecondary}"
+                                                                                              Text="{Binding AverageText, StringFormat={loc:Text Students_StudentPage_Average_Format}}"/>
+                                                                            </WrapPanel>
+                                                                            <ui:Button Grid.Column="1"
+                                                                                       Margin="8,0,0,0"
+                                                                                       Content="{loc:Text Students_StudentPage_AddGrade}"
+                                                                                       Icon="{ui:SymbolIcon Add24}"
+                                                                                       ToolTip="{loc:Text Students_StudentPage_AddGrade_Tooltip}"
+                                                                                       Command="{Binding DataContext.ViewModel.Grades.BeginAddGradeCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                                                                       CommandParameter="{Binding}"
+                                                                                       Visibility="{Binding IsLeaf, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+                                                                        </Grid>
 
-                                                                    <ContentControl Margin="0,4,0,0"
-                                                                                    Content="{loc:Text Students_StudentPage_NoGrades}"
-                                                                                    Style="{StaticResource Ng.EmptyState}"
-                                                                                    Visibility="{Binding HasNoGrades, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+                                                                        <ContentControl Margin="0,4,0,0"
+                                                                                        Content="{loc:Text Students_StudentPage_NoGrades}"
+                                                                                        Style="{StaticResource Ng.EmptyState}"
+                                                                                        Visibility="{Binding HasNoGrades, Converter={StaticResource BooleanToVisibilityConverter}}"/>
 
-                                                                    <ItemsControl ItemContainerStyle="{StaticResource Ng.ItemsControlItem.AutomationName}" IsTabStop="False" ItemsSource="{Binding Grades}">
-                                                                        <ItemsControl.ItemTemplate>
-                                                                            <DataTemplate DataType="{x:Type students:StudentGradeRow}">
-                                                                                <Grid Margin="0,4">
-                                                                                    <Grid.ColumnDefinitions>
-                                                                                        <ColumnDefinition Width="*"/>
-                                                                                        <ColumnDefinition Width="Auto"/>
-                                                                                    </Grid.ColumnDefinitions>
+                                                                        <ItemsControl ItemContainerStyle="{StaticResource Ng.ItemsControlItem.AutomationName}" IsTabStop="False" ItemsSource="{Binding Grades}">
+                                                                            <ItemsControl.ItemTemplate>
+                                                                                <DataTemplate DataType="{x:Type students:StudentGradeRow}">
+                                                                                    <Grid Margin="0,4">
+                                                                                        <Grid.ColumnDefinitions>
+                                                                                            <ColumnDefinition Width="*"/>
+                                                                                            <ColumnDefinition Width="Auto"/>
+                                                                                        </Grid.ColumnDefinitions>
 
-                                                                                    <StackPanel Grid.Column="0" Orientation="Horizontal" Style="{StaticResource DimWhenVoided}">
-                                                                                        <ui:TextBlock MinWidth="40"
-                                                                                                      VerticalAlignment="Top"
-                                                                                                      FontTypography="BodyStrong"
-                                                                                                      Text="{Binding Token}"/>
-                                                                                        <StackPanel Margin="8,0,0,0">
-                                                                                            <ui:TextBlock FontTypography="Body"
-                                                                                                          Text="{Binding DateText}"/>
-                                                                                            <ui:TextBlock FontTypography="Body"
-                                                                                                          TextWrapping="Wrap"
-                                                                                                          Text="{Binding AssessmentTitle}"
-                                                                                                          Visibility="{Binding AssessmentTitle, Converter={StaticResource NonEmptyStringToVisibilityConverter}}"/>
-                                                                                            <ui:TextBlock FontTypography="Body"
-                                                                                                          TextWrapping="Wrap"
-                                                                                                          Text="{Binding Label}"
-                                                                                                          Visibility="{Binding Label, Converter={StaticResource NonEmptyStringToVisibilityConverter}}"/>
-                                                                                            <ui:TextBlock FontTypography="Caption"
-                                                                                                          Foreground="{DynamicResource Ng.Brush.TextSecondary}"
-                                                                                                          TextWrapping="Wrap"
-                                                                                                          Text="{Binding Comment}"
-                                                                                                          Visibility="{Binding Comment, Converter={StaticResource NonEmptyStringToVisibilityConverter}}"/>
-                                                                                            <ui:TextBlock FontTypography="Caption"
-                                                                                                          TextWrapping="Wrap"
-                                                                                                          Text="{Binding VoidedText}"
-                                                                                                          Visibility="{Binding VoidedText, Converter={StaticResource NonEmptyStringToVisibilityConverter}}"/>
+                                                                                        <StackPanel Grid.Column="0" Orientation="Horizontal" Style="{StaticResource DimWhenVoided}">
+                                                                                            <ui:TextBlock MinWidth="40"
+                                                                                                          VerticalAlignment="Top"
+                                                                                                          FontTypography="BodyStrong"
+                                                                                                          Text="{Binding Token}"/>
+                                                                                            <StackPanel Margin="8,0,0,0">
+                                                                                                <ui:TextBlock FontTypography="Body"
+                                                                                                              Text="{Binding DateText}"/>
+                                                                                                <ui:TextBlock FontTypography="Body"
+                                                                                                              TextWrapping="Wrap"
+                                                                                                              Text="{Binding AssessmentTitle}"
+                                                                                                              Visibility="{Binding AssessmentTitle, Converter={StaticResource NonEmptyStringToVisibilityConverter}}"/>
+                                                                                                <ui:TextBlock FontTypography="Body"
+                                                                                                              TextWrapping="Wrap"
+                                                                                                              Text="{Binding Label}"
+                                                                                                              Visibility="{Binding Label, Converter={StaticResource NonEmptyStringToVisibilityConverter}}"/>
+                                                                                                <ui:TextBlock FontTypography="Caption"
+                                                                                                              Foreground="{DynamicResource Ng.Brush.TextSecondary}"
+                                                                                                              TextWrapping="Wrap"
+                                                                                                              Text="{Binding Comment}"
+                                                                                                              Visibility="{Binding Comment, Converter={StaticResource NonEmptyStringToVisibilityConverter}}"/>
+                                                                                                <ui:TextBlock FontTypography="Caption"
+                                                                                                              TextWrapping="Wrap"
+                                                                                                              Text="{Binding VoidedText}"
+                                                                                                              Visibility="{Binding VoidedText, Converter={StaticResource NonEmptyStringToVisibilityConverter}}"/>
+                                                                                            </StackPanel>
                                                                                         </StackPanel>
-                                                                                    </StackPanel>
 
-                                                                                    <StackPanel Grid.Column="1"
-                                                                                                Margin="8,0,0,0"
-                                                                                                Orientation="Horizontal"
-                                                                                                VerticalAlignment="Top">
-                                                                                        <ui:Button Margin="0,0,4,0"
-                                                                                                   Icon="{ui:SymbolIcon Edit24}"
-                                                                                                   ToolTip="{loc:Text Students_StudentPage_EditGrade_Tooltip}"
-                                                                                                   AutomationProperties.Name="{loc:Text Students_StudentPage_EditGrade_Tooltip}"
-                                                                                                   Command="{Binding DataContext.ViewModel.Grades.BeginEditGradeCommand, RelativeSource={RelativeSource AncestorType=Page}}"
-                                                                                                   CommandParameter="{Binding}"
-                                                                                                   Visibility="{Binding CanEdit, Converter={StaticResource BooleanToVisibilityConverter}}"/>
-                                                                                        <ui:Button Margin="0,0,4,0"
-                                                                                                   Icon="{ui:SymbolIcon DismissCircle24}"
-                                                                                                   ToolTip="{loc:Text Students_StudentPage_VoidGrade_Tooltip}"
-                                                                                                   AutomationProperties.Name="{loc:Text Students_StudentPage_VoidGrade_Tooltip}"
-                                                                                                   Command="{Binding DataContext.ViewModel.Grades.VoidGradeCommand, RelativeSource={RelativeSource AncestorType=Page}}"
-                                                                                                   CommandParameter="{Binding}"
-                                                                                                   Visibility="{Binding CanVoid, Converter={StaticResource BooleanToVisibilityConverter}}"/>
-                                                                                        <ui:Button Icon="{ui:SymbolIcon ArrowUndo24}"
-                                                                                                   ToolTip="{loc:Text Students_StudentPage_RestoreGrade_Tooltip}"
-                                                                                                   AutomationProperties.Name="{loc:Text Students_StudentPage_RestoreGrade_Tooltip}"
-                                                                                                   Command="{Binding DataContext.ViewModel.Grades.RestoreGradeCommand, RelativeSource={RelativeSource AncestorType=Page}}"
-                                                                                                   CommandParameter="{Binding}"
-                                                                                                   Visibility="{Binding CanRestore, Converter={StaticResource BooleanToVisibilityConverter}}"/>
-                                                                                    </StackPanel>
-                                                                                </Grid>
-                                                                            </DataTemplate>
-                                                                        </ItemsControl.ItemTemplate>
-                                                                    </ItemsControl>
-                                                                </StackPanel>
+                                                                                        <StackPanel Grid.Column="1"
+                                                                                                    Margin="8,0,0,0"
+                                                                                                    Orientation="Horizontal"
+                                                                                                    VerticalAlignment="Top">
+                                                                                            <ui:Button Margin="0,0,4,0"
+                                                                                                       Icon="{ui:SymbolIcon Edit24}"
+                                                                                                       ToolTip="{loc:Text Students_StudentPage_EditGrade_Tooltip}"
+                                                                                                       AutomationProperties.Name="{loc:Text Students_StudentPage_EditGrade_Tooltip}"
+                                                                                                       Command="{Binding DataContext.ViewModel.Grades.BeginEditGradeCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                                                                                       CommandParameter="{Binding}"
+                                                                                                       Visibility="{Binding CanEdit, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+                                                                                            <ui:Button Margin="0,0,4,0"
+                                                                                                       Icon="{ui:SymbolIcon DismissCircle24}"
+                                                                                                       ToolTip="{loc:Text Students_StudentPage_VoidGrade_Tooltip}"
+                                                                                                       AutomationProperties.Name="{loc:Text Students_StudentPage_VoidGrade_Tooltip}"
+                                                                                                       Command="{Binding DataContext.ViewModel.Grades.VoidGradeCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                                                                                       CommandParameter="{Binding}"
+                                                                                                       Visibility="{Binding CanVoid, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+                                                                                            <ui:Button Icon="{ui:SymbolIcon ArrowUndo24}"
+                                                                                                       ToolTip="{loc:Text Students_StudentPage_RestoreGrade_Tooltip}"
+                                                                                                       AutomationProperties.Name="{loc:Text Students_StudentPage_RestoreGrade_Tooltip}"
+                                                                                                       Command="{Binding DataContext.ViewModel.Grades.RestoreGradeCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                                                                                       CommandParameter="{Binding}"
+                                                                                                       Visibility="{Binding CanRestore, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+                                                                                        </StackPanel>
+                                                                                    </Grid>
+                                                                                </DataTemplate>
+                                                                            </ItemsControl.ItemTemplate>
+                                                                        </ItemsControl>
+                                                                    </StackPanel>
+                                                                </Border>
                                                             </DataTemplate>
                                                         </ItemsControl.ItemTemplate>
                                                     </ItemsControl>

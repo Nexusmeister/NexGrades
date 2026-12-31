@@ -66,6 +66,7 @@ public class ItemContainerStyleRealizationTests
     [InlineData("Ng.ComboBoxItem.Label")]
     [InlineData("Ng.ComboBoxItem.Name")]
     [InlineData("Ng.ComboBoxItem.DisplayText")]
+    [InlineData("Ng.ComboBoxItem.Path")]
     public void ComboBoxItem_AppliesItemContainerStyle_WhenLaidOut(string styleKey)
     {
         SharedStaThread.Run(() =>
@@ -134,5 +135,7 @@ public class ItemContainerStyleRealizationTests
         public string Name => Text;
 
         public string DisplayText => Text;
+
+        public string Path => Text;
     }
 }
