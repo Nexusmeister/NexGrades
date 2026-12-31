@@ -24,7 +24,7 @@ internal sealed class GradeBook
     /// <summary>The first day of the Active school year, which is the one that contains today.</summary>
     public DateOnly FirstDay { get; private set; }
 
-    /// <summary>Creates the database at this path with its Active school year. Every student joins on its first day.</summary>
+    /// <summary>Creates the database at this path with its Active school year.</summary>
     public static async Task<GradeBook> CreateAsync(string databasePath)
     {
         var book = new GradeBook(databasePath);
@@ -43,8 +43,21 @@ internal sealed class GradeBook
 
     public async Task<int> AddClassAsync(string name) => (await new ClassService(_factory).CreateClassAsync(name)).Id;
 
-    public async Task<int> AddStudentAsync(int classId, string firstName, string lastName) =>
-        (await new StudentService(_factory, _clock).CreateStudentAsync(firstName, lastName, classId)).Id;
+    public async Task<int> AddStudentAsync(int classId, string firstName, string lastName, DateOnly joinedOn)
+    {
+        var student = await new StudentService(_factory, _clock).CreateStudentAsync(firstName, lastName, classId);
+        await new EnrollmentService(_factory).UpdateJoinedOnAsync(classId, student.Id, joinedOn.ToDateTime(TimeOnly.MinValue));
+        return student.Id;
+    }
+
+    /// <summary>Lets a student leave the class. Written directly, because no service and no page can do it.</summary>
+    public async Task LeaveAsync(int classId, int studentId, DateOnly leftOn)
+    {
+        await using var context = _factory.CreateDbContext();
+        var enrollment = await context.Enrollments.SingleAsync(e => e.ClassInstanceId == classId && e.StudentId == studentId);
+        enrollment.LeftOn = leftOn.ToDateTime(TimeOnly.MinValue);
+        _ = await context.SaveChangesAsync();
+    }
 
     /// <summary>Adds a subject with these grade categories and assigns it to the class. Returns the subject of that class.</summary>
     public async Task<int> AddSubjectAsync(int classId, string name, string shortCode, params (string Name, decimal Weight)[] categories)

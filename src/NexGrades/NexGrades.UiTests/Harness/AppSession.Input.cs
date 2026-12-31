@@ -118,7 +118,8 @@ internal sealed partial class AppSession
         }
         catch (TimeoutException ex)
         {
-            throw new TimeoutException($"{ex.Message} It is at {cell.Current.BoundingRectangle}; the click at {centre} went to {DescribePoint(centre)}.", ex);
+            var focused = AutomationElement.FocusedElement?.Current;
+            throw new TimeoutException($"{ex.Message} After a click at {centre} it is on {focused?.ClassName} '{focused?.Name}'.", ex);
         }
     }
 
@@ -140,22 +141,6 @@ internal sealed partial class AppSession
         Wait.Until("the app to have the keyboard focus", () => AutomationElement.FocusedElement?.Current.ProcessId == _process!.Id);
 
     private static Point Centre(Rect bounds) => new(bounds.Left + (bounds.Width / 2), bounds.Top + (bounds.Height / 2));
-
-    /// <summary>The element at a point and its parents, and what has the focus, for a failure message.</summary>
-    public static string DescribePoint(Point point)
-    {
-        const int MaxDepth = 8;
-        var chain = new List<string>();
-        var element = AutomationElement.FromPoint(point);
-        for (var depth = 0; depth < MaxDepth && element is not null; depth++)
-        {
-            chain.Add($"{element.Current.ClassName} '{element.Current.Name}' {element.Current.BoundingRectangle}");
-            element = TreeWalker.RawViewWalker.GetParent(element);
-        }
-
-        var focused = AutomationElement.FocusedElement?.Current;
-        return $"{string.Join(" in ", chain)}; the focus is on {focused?.ClassName} '{focused?.Name}'";
-    }
 
     private IEnumerable<AutomationElement> CellsOf(string gridAutomationId, string rowName)
     {

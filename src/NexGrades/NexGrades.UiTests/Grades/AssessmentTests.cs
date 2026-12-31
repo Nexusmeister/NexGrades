@@ -20,6 +20,13 @@ public class AssessmentTests
         return GradeSheetSteps.RunAsync("assessment-add", AppVariant.Default, plan, (app, sheet) =>
         {
             sheet.Open();
+
+            // An assessment has to lie in the school year.
+            app.ExpectWarning("A grade sheet change was rejected.");
+            sheet.FillNewAssessment(SheetPlan.OralCategory, "Quiz", plan.FirstDay.AddDays(-1));
+            app.Click("GradeSheet.AddAssessment.Add");
+            app.WaitForText(AppVariant.Default.Text("Grades_Assessment_Add_Failed"));
+
             var date = plan.FirstDay.AddDays(NewAssessmentDay);
             sheet.AddAssessment(SheetPlan.OralCategory, "Quiz", date);
             var column = sheet.Assessment("Quiz", date);

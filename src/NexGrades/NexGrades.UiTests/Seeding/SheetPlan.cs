@@ -21,9 +21,11 @@ internal sealed record SheetPlan(int WrittenWeight, string[] Written, string[] O
     /// <summary>The first day of the school year; known once the database is seeded.</summary>
     public DateOnly FirstDay { get; private set; }
 
-    /// <summary>The date of a planned assessment: one a week, in the order of the plan.</summary>
-    public DateOnly DateOf(string title) =>
-        FirstDay.AddDays(DaysBetweenAssessments * (1 + Array.IndexOf([.. Written, .. Oral], title)));
+    /// <summary>
+    /// The date of a planned assessment: one a week, in the order of the plan. Without a title, the first day of the year.
+    /// </summary>
+    public DateOnly DateOf(string? title) =>
+        title is null ? FirstDay : FirstDay.AddDays(DaysBetweenAssessments * (1 + Array.IndexOf([.. Written, .. Oral], title)));
 
     /// <summary>Fills a new database with this plan.</summary>
     public async Task SeedAsync(string databasePath)
@@ -48,7 +50,7 @@ internal sealed record SheetPlan(int WrittenWeight, string[] Written, string[] O
 
         foreach (var student in Students)
         {
-            var studentId = await book.AddStudentAsync(classId, student.FirstName, LastName);
+            var studentId = await book.AddStudentAsync(classId, student.FirstName, LastName, DateOf(student.JoinedWith));
             var tokens = student.Grades.Split(' ', StringSplitOptions.RemoveEmptyEntries);
             for (var i = 0; i < tokens.Length; i++)
             {
@@ -56,6 +58,11 @@ internal sealed record SheetPlan(int WrittenWeight, string[] Written, string[] O
                 {
                     await book.AddGradeAsync(assessments[i], studentId, tokens[i]);
                 }
+            }
+
+            if (student.LeftWith is not null)
+            {
+                await book.LeaveAsync(classId, studentId, DateOf(student.LeftWith));
             }
 
             if (student.IsExempt)

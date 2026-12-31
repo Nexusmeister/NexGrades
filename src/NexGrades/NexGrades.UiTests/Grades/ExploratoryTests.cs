@@ -46,76 +46,72 @@ public class ExploratoryTests
             }
         }
 
-        string Asks()
-        {
-            var asked = Seen(() => app.HasText(Variant.Text("Grades_GradeSheet_Leave_Message")));
-            if (asked)
-            {
-                app.ClickDialogButton(Variant.Text("Common_Discard"));
-                Wait.Until("the sheet to close", () => !app.Exists("GradeSheet.Grid"));
-            }
-
-            return asked ? "asks" : $"does not ask; sheet still open: {app.Exists("GradeSheet.Grid")}";
-        }
-
         string Shown() => string.Join(" | ", app.CellNames("GradeSheet.Grid", Anna.RowName));
 
-        Probe("point", () =>
+        var testB = sheet.Assessment("Test B");
+        Probe("detail-other-cell", () =>
         {
-            sheet.Pick(Anna, sheet.Assessment("Talk A"));
-            var bounds = app.FindCell("GradeSheet.Grid", Anna.RowName, Anna.RowName + ", Talk A")!.Current.BoundingRectangle;
-            return AppSession.DescribePoint(new System.Windows.Point(bounds.Left + (bounds.Width / 2), bounds.Top + (bounds.Height / 2)));
+            sheet.Pick(Anna, testB);
+            app.Type("GradeSheet.Detail.Label", "typed");
+            sheet.Pick(Anna, sheet.Assessment("Test A"));
+            var asked = Seen(() => app.HasText(Variant.Text("Grades_GradeSheet_Reload_Message")));
+            sheet.Pick(Anna, testB);
+            return $"asked: {asked}; label after coming back: '{app.ValueOf("GradeSheet.Detail.Label")}'";
         });
-        Probe("edit-form", () =>
+        Probe("detail-same-cell", () =>
         {
+            sheet.Pick(Anna, testB);
+            app.Type("GradeSheet.Detail.Label", "typed");
+            sheet.Enter(Anna, testB, "4");
+            sheet.Expect(Anna, testB, "4");
+            sheet.Pick(Anna, testB);
+            return $"label after changing the grade: '{app.ValueOf("GradeSheet.Detail.Label")}'";
+        });
+        Probe("edit-other-assessment", () =>
+        {
+            sheet.BeginEditAssessment(testB);
+            app.Type("GradeSheet.EditAssessment.Title", "typed");
             sheet.BeginEditAssessment(sheet.Assessment("Test A"));
-            app.Type("GradeSheet.EditAssessment.Title", "Changed title");
-            app.ClickWithMouse("Nav.Students");
-            return Asks();
+            var asked = Seen(() => app.HasText(Variant.Text("Grades_GradeSheet_Reload_Message")));
+            return $"asked: {asked}; title: {app.ValueOf("GradeSheet.EditAssessment.Title")}";
         });
-        Probe("new-form", () =>
+        Probe("regrade-then-show-voided", () =>
         {
-            app.Type("GradeSheet.AddAssessment.Title", "New title");
-            app.ClickWithMouse("Nav.Students");
-            return Asks();
-        });
-        Probe("back-invalid-in-editor", () =>
-        {
-            sheet.Pick(Anna, sheet.Assessment("Talk A"));
-            app.TypeKeys("7");
-            app.ClickWithMouse("GradeSheet.Back");
-            return Asks();
-        });
-        Probe("sidebar-invalid-in-editor", () =>
-        {
-            sheet.Pick(Anna, sheet.Assessment("Talk A"));
-            app.TypeKeys("7");
-            app.ClickWithMouse("Nav.Students");
-            return Asks();
-        });
-        Probe("toggle-with-editor", () =>
-        {
-            sheet.Pick(Anna, sheet.Assessment("Talk A"));
-            app.TypeKeys("2");
-            app.ClickWithMouse("GradeSheet.ShowVoided");
-            var kept = Seen(() => Shown().Contains("Talk A", StringComparison.Ordinal) && Shown().Contains(", 2 |", StringComparison.Ordinal) && !Shown().Contains("empty", StringComparison.Ordinal));
-            return $"kept: {kept}; {Shown()}";
-        });
-        Probe("category", () =>
-        {
-            sheet.AddAssessment(SheetPlan.OralCategory, "Quiz", Plan.FirstDay.AddDays(60));
+            sheet.Clear(Anna, testB);
+            sheet.Expect(Anna, testB, string.Empty);
+            sheet.Enter(Anna, testB, "1");
+            sheet.Expect(Anna, testB, "1");
+            app.Toggle("GradeSheet.ShowVoided", on: true);
             _ = Seen(() => false);
-            return $"category after adding to Oral: {app.ValueOf("GradeSheet.AddAssessment.Category")}";
+            return Shown();
         });
-        Probe("edit-then-void", () =>
+        Probe("clear-while-voided-shown", () =>
         {
-            var column = sheet.Assessment("Test B");
-            sheet.BeginEditAssessment(column);
-            _ = app.Element("GradeSheet.EditAssessment.Title");
-            sheet.VoidAssessment(column);
-            sheet.WaitForColumn(column, exists: false);
+            app.Toggle("GradeSheet.ShowVoided", on: true);
+            sheet.Clear(Anna, sheet.Assessment("Test A"));
             _ = Seen(() => false);
-            return $"edit form still open: {app.Exists("GradeSheet.EditAssessment.Title")}";
+            return Shown();
+        });
+        Probe("save-edit-after-void", () =>
+        {
+            sheet.BeginEditAssessment(testB);
+            app.Type("GradeSheet.EditAssessment.Title", "typed");
+            sheet.VoidAssessment(testB);
+            sheet.WaitForColumn(testB, exists: false);
+            app.Click("GradeSheet.EditAssessment.Save");
+            var failed = Seen(() => app.HasText(Variant.Text("Grades_Assessment_Change_Failed")));
+            return $"saving fails: {failed}";
+        });
+        Probe("two-assessments", () =>
+        {
+            var date = Plan.FirstDay.AddDays(60);
+            sheet.AddAssessment(SheetPlan.OralCategory, "Quiz 1", date);
+            _ = Seen(() => false);
+            app.Type("GradeSheet.AddAssessment.Title", "Quiz 2");
+            app.SetDate("GradeSheet.AddAssessment.Date", date);
+            app.Click("GradeSheet.AddAssessment.Add");
+            sheet.WaitForColumn(sheet.Assessment("Quiz 2", date), exists: true);
+            return Shown();
         });
 
         Assert.Fail(string.Join('\n', results));

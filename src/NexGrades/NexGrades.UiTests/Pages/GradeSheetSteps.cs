@@ -120,12 +120,18 @@ internal sealed class GradeSheetSteps(AppSession app, SheetPlan plan)
         Wait.Until($"the column {column} to {(exists ? "appear" : "disappear")}", () =>
             app.CellNames(Grid, plan.Students[0].RowName).Count > 0 && HasColumn(column) == exists);
 
-    /// <summary>Adds an assessment through the form.</summary>
-    public void AddAssessment(string category, string title, DateOnly date)
+    /// <summary>Fills in the form for a new assessment.</summary>
+    public void FillNewAssessment(string category, string title, DateOnly date)
     {
         app.Choose("GradeSheet.AddAssessment.Category", category);
         app.Type("GradeSheet.AddAssessment.Title", title);
         app.SetDate("GradeSheet.AddAssessment.Date", date);
+    }
+
+    /// <summary>Adds an assessment through the form.</summary>
+    public void AddAssessment(string category, string title, DateOnly date)
+    {
+        FillNewAssessment(category, title, date);
         app.Click("GradeSheet.AddAssessment.Add");
         WaitForColumn(Assessment(title, date), exists: true);
     }
