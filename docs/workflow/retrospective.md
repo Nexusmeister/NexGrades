@@ -37,6 +37,13 @@ of paying for the same mistake again.
 
 ## Entries
 
+### 2026-12-31: PR #361 (issue #357) Exact average arithmetic
+
+- **Cost and friction:** none so far. One analyzer finding in a new test, fixed before the first commit. The App
+  tests and the smoke start could not run in the Linux container and were left to CI.
+- **Lessons:** a calculation that rounds at the end must not take already divided `decimal` values as input.
+- **Repeat check:** none.
+
 ### 2026-12-31: PR #354 (issue #346, also #344 and #345) Design record for nested grade categories and grade levels
 
 - **Cost and friction:** one agent did every role, because nested agents were not available. No code and no UI check.

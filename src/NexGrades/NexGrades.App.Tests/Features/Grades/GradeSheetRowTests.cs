@@ -115,6 +115,24 @@ public class GradeSheetRowTests
     }
 
     [Fact]
+    public void RecomputeAverages_ShowsTheMidpointRoundedUp_ForAnExactMidpointAverage()
+    {
+        var student = CreateStudent(
+            [],
+            unassigned:
+            [
+                CreateGrade(10, 0.7m), CreateGrade(10, 1.3m), CreateGrade(10, 3.3m),
+                CreateGrade(11, 1m), CreateGrade(11, 1.3m), CreateGrade(11, 5.3m),
+            ]);
+        var row = CreateRow(student, [CreateBucket(10, 5m), CreateBucket(11, 95m)]);
+
+        InEnUs(() => row.RecomputeAverages());
+
+        Assert.Equal("2.50", row.SubjectAverageText);
+        Assert.Equal("3", row.ProposalText);
+    }
+
+    [Fact]
     public void RecomputeAverages_ShowsEnDashForProposal_WithoutGrades()
     {
         var row = CreateRow(CreateStudent([]), [CreateBucket(10, 1m)]);

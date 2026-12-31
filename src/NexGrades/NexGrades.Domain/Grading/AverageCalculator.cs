@@ -2,8 +2,9 @@ namespace NexGrades.Domain.Grading;
 
 /// <summary>
 /// Pure, testable average computation. Takes already-loaded data rather than querying itself, so it can be
-/// unit tested without a database. Always uses <see cref="decimal"/> — never <see cref="double"/>/<see cref="float"/> —
-/// so results are exact and reproducible.
+/// unit tested without a database. Uses <see cref="decimal"/> at its boundary — never <see cref="double"/>/<see cref="float"/> —
+/// and exact fractions in between (<see cref="Fraction"/>): means and weighted sums are never cut or rounded on
+/// the way, so <see cref="RoundForDisplay"/> gives the rounding of the exact average.
 /// </summary>
 public static class AverageCalculator
 {
@@ -23,46 +24,67 @@ public static class AverageCalculator
         Math.Round(average, DisplayDecimals, MidpointRounding.AwayFromZero);
 
     /// <summary>
-    /// A bucket's snapshotted weight together with that student's average within it (or <see langword="null"/>
-    /// if the student has no grades in that bucket).
+    /// A bucket's snapshotted weight together with one student's counting grades in it. It takes the grades, not
+    /// their mean, because a mean that was already cut to a <see cref="decimal"/> would make the subject average
+    /// inexact.
     /// </summary>
     /// <param name="Weight">The bucket's snapshotted weight.</param>
-    /// <param name="Average">The student's average in the bucket, or <see langword="null"/> when there are no grades.</param>
-    public readonly record struct WeightedBucketAverage(decimal Weight, decimal? Average);
+    /// <param name="GradeValues">The student's grade values in the bucket; empty when there are none.</param>
+    public readonly record struct WeightedBucketGrades(decimal Weight, IEnumerable<decimal> GradeValues);
 
     /// <summary>
     /// Bucket average = plain arithmetic mean of the grade values in that bucket for one student.
-    /// A bucket with zero grades has no average: returns <see langword="null"/>, not zero.
+    /// A bucket with zero grades has no average: returns <see langword="null"/>, not zero. A mean with more
+    /// digits than a <see cref="decimal"/> holds is cut off, not rounded.
     /// </summary>
-    public static decimal? BucketAverage(IEnumerable<decimal> gradeValues)
-    {
-        var values = gradeValues as IReadOnlyCollection<decimal> ?? [.. gradeValues];
-        return values.Count == 0 ? null : values.Average();
-    }
+    public static decimal? BucketAverage(IEnumerable<decimal> gradeValues) => Mean(gradeValues)?.ToDecimal();
 
     /// <summary>
     /// Subject average = Σ(bucketAvg × bucket.Weight) ÷ Σ(bucket.Weight), summed only over buckets that
-    /// contain at least one grade for the student (i.e. whose <see cref="WeightedBucketAverage.Average"/> is
-    /// not <see langword="null"/>). If no bucket has any grades, there is no subject average:
+    /// contain at least one grade for the student. If no bucket has any grades, there is no subject average:
     /// returns <see langword="null"/>. Must be called with the snapshotted <c>GradeBucket.Weight</c>, never
     /// the live <c>BucketTemplate.Weight</c> — the whole point of the snapshot is that it doesn't drift.
+    /// The calculation is exact; only the result is cut to a <see cref="decimal"/>.
     /// </summary>
-    public static decimal? SubjectAverage(IEnumerable<WeightedBucketAverage> buckets)
-    {
-        var weightedSum = 0m;
-        var weightSum = 0m;
+    public static decimal? SubjectAverage(IEnumerable<WeightedBucketGrades> buckets) =>
+        WeightedMean(buckets.Select(b => (b.Weight, Mean(b.GradeValues))))?.ToDecimal();
 
-        foreach (var bucket in buckets)
+    /// <summary>The exact mean of <paramref name="gradeValues"/>, or null when there are none.</summary>
+    internal static Fraction? Mean(IEnumerable<decimal> gradeValues)
+    {
+        var sum = Fraction.Zero;
+        var count = 0;
+
+        foreach (var value in gradeValues)
         {
-            if (bucket.Average is not { } average)
+            sum = sum.Add(Fraction.FromDecimal(value));
+            count++;
+        }
+
+        return count == 0 ? null : sum.Divide(Fraction.FromDecimal(count));
+    }
+
+    /// <summary>
+    /// The exact weighted mean of one group of sibling categories, over those that have an average; null when none
+    /// has one. It takes and returns exact values, so the result of one level can feed the next without loss.
+    /// </summary>
+    internal static Fraction? WeightedMean(IEnumerable<(decimal Weight, Fraction? Average)> siblings)
+    {
+        var weightedSum = Fraction.Zero;
+        var weightSum = Fraction.Zero;
+
+        foreach (var (weight, average) in siblings)
+        {
+            if (average is null)
             {
                 continue;
             }
 
-            weightedSum += average * bucket.Weight;
-            weightSum += bucket.Weight;
+            var exactWeight = Fraction.FromDecimal(weight);
+            weightedSum = weightedSum.Add(average.Multiply(exactWeight));
+            weightSum = weightSum.Add(exactWeight);
         }
 
-        return weightSum == 0m ? null : weightedSum / weightSum;
+        return weightSum.IsZero ? null : weightedSum.Divide(weightSum);
     }
 }
