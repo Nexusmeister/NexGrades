@@ -4,6 +4,7 @@ using System.IO;
 using System.Resources;
 using Microsoft.Extensions.Logging;
 using NexGrades.App.Localization;
+using NexGrades.Data.Services;
 
 namespace NexGrades.App.Infrastructure;
 
@@ -100,8 +101,9 @@ public sealed partial class StartupFailureHandler(IStartupErrorDialog dialog, Ac
     }
 
     /// <summary>
-    /// The dialog text for <paramref name="exception"/>: a failed scheduled reset, a failed pre-migration backup and a failed migration after a
-    /// backup get their own text, every other failure the generic one. The log folder is mentioned when it is known.
+    /// The dialog text for <paramref name="exception"/>: a database from a newer version, a failed scheduled reset, a
+    /// failed pre-migration backup and a failed migration after a backup get their own text, every other failure the
+    /// generic one. The log folder is mentioned when it is known.
     /// Exception text is never part of it. The text comes straight from <see cref="TextResources"/>, which needs no
     /// host, so it works when host creation itself failed.
     /// </summary>
@@ -115,6 +117,9 @@ public sealed partial class StartupFailureHandler(IStartupErrorDialog dialog, Ac
         var hasLogFolder = !string.IsNullOrWhiteSpace(logDirectory);
         return exception switch
         {
+            DatabaseNewerThanAppException => hasLogFolder
+                ? TextResources.Format("Infrastructure_Startup_DatabaseNewer_WithLogFolder_Format", logDirectory)
+                : TextResources.Text("Infrastructure_Startup_DatabaseNewer"),
             DatabaseBackupFailedException => hasLogFolder
                 ? TextResources.Format("Infrastructure_Startup_BackupFailed_WithLogFolder_Format", logDirectory)
                 : TextResources.Text("Infrastructure_Startup_BackupFailed"),
