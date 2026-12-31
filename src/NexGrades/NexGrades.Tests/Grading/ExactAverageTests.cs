@@ -163,6 +163,19 @@ public class ExactAverageTests
         Assert.Equal((decimal)proposal, GradingScale.ProposeFinalGrade(average));
     }
 
+    [Theory]
+    [InlineData("0")]
+    [InlineData("-2.50")]
+    [InlineData("0.0000000000000000000000000001")]
+    [InlineData("7.9228162514264337593543950335")]
+    [InlineData("79228162514264337593543950335")]
+    public void Fraction_RoundTripsEveryDecimal_Exactly(string text)
+    {
+        var value = decimal.Parse(text, System.Globalization.CultureInfo.InvariantCulture);
+
+        Assert.Equal(value, Fraction.FromDecimal(value).ToDecimal());
+    }
+
     [Fact]
     public void BucketAverage_CutsOffAnEndlessMean_WithoutRoundingUp()
     {

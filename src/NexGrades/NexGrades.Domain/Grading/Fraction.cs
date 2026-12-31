@@ -39,11 +39,10 @@ internal sealed class Fraction
     /// <summary>The exact value of <paramref name="value"/>.</summary>
     public static Fraction FromDecimal(decimal value)
     {
-        Span<int> bits = stackalloc int[4];
-        decimal.GetBits(value, bits);
-        var mantissa = (new BigInteger((uint)bits[2]) << 64) | (new BigInteger((uint)bits[1]) << 32) | (uint)bits[0];
-        var scale = (bits[3] >> 16) & 0xFF;
-        return new Fraction(value < 0m ? -mantissa : mantissa, BigInteger.Pow(10, scale));
+        var power = BigInteger.Pow(10, value.Scale);
+
+        // Shifting the point by the value's own scale gives its mantissa, a whole number that a decimal holds exactly.
+        return new Fraction(new BigInteger(value * (decimal)power), power);
     }
 
     public Fraction Add(Fraction other) =>
