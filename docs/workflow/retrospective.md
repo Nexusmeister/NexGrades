@@ -37,7 +37,7 @@ of paying for the same mistake again.
 
 ## Entries
 
-### 2026-12-31: PR #PRNUM (issue #364) Classes page: stretched action buttons
+### 2026-12-31: PR #372 (issue #364) Classes page: stretched action buttons
 
 - **Cost and friction:** none. The look can only be checked on Windows.
 - **Lessons:** a button beside a taller element needs a `VerticalAlignment`; a XAML source test now checks rows with a
