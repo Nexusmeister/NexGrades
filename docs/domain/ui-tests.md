@@ -13,7 +13,7 @@ the real pages.
 | `NavigationTests` | Every sidebar entry opens its page, in light and dark, English and German. |
 | `OnboardingTests` | The first-start onboarding opens on an empty grade book and can be closed. |
 | `CoreFlowTests` | A class, a subject and a student can be created through the forms and are listed afterwards. |
-| `Grades/` | Grades, assessments, final grades and exemption on the grade sheet and the student page; see the [scenarios](#scenarios-of-a-school-year) G1 to G22. |
+| `Grades/` | Grades, assessments, final grades and exemption on the grade sheet and the student page; see the [scenarios](#scenarios-of-a-school-year) G1 to G24. |
 
 Every test also fails when the app ends during the test, when its log has no `starting on` line, or when it has an
 `[ERR]` or `[FTL]` line or a `[WRN]` line of a `NexGrades.` category. A test that makes the app refuse something names
@@ -53,23 +53,25 @@ outside. **Blocked** names the issue of the defect that keeps the test out; add 
 | G3 | looks at a student or category without grades | No average and no proposal, not zero | automated: `GradeEntryTests` |
 | G4 | types something that is no grade, or presses Escape | The cell is marked and keeps the text, the saved grade still counts; Escape restores the saved grade | automated: `GradeEntryTests` |
 | G5 | leaves the sheet with a marked cell | The app asks; "Keep editing" keeps the text, "Discard" the saved grade | automated: `GradeEntryTests` |
-| G6 | leaves or reloads the sheet while a cell is still being edited | The text is saved, or the app asks | open |
-| G7 | empties a cell, or voids a grade in the details | The grade no longer counts; "Show voided grades" shows it, read-only | automated: `GradeVoidingTests` |
+| G6 | leaves the sheet while a cell is still being edited | A valid grade is saved; for anything else the app asks | automated: `GradeEntryTests` |
+| G7 | empties a cell, or voids a grade in the details | The grade no longer counts; "Show voided grades" shows it, read-only | automated: `GradeVoidingTests`; emptying a cell while voided grades are shown is **blocked** by [#383](https://github.com/Nexusmeister/NexGrades/issues/383) |
 | G8 | restores a voided grade | It counts again | automated: `GradeVoidingTests` |
 | G9 | restores a voided grade after grading the same assessment again | Refused: one active grade per student and assessment | automated: `StudentGradesTests` |
 | G10 | adds an assessment to a category | A new, empty column in that category; its grades count there | automated: `AssessmentTests` |
 | G11 | changes title and date of an assessment | Its grades stay and move to the new date | automated: `AssessmentTests` |
 | G12 | voids an assessment | The app asks; then its grades no longer count and the column is hidden | automated: `AssessmentTests` |
 | G13 | restores an assessment | Its grades count again, except those voided themselves | automated: `AssessmentTests` |
-| G14 | dates an assessment outside the school year | It is refused | open |
-| G15 | leaves the sheet with a changed but unsaved assessment form | The app asks | open |
+| G14 | dates an assessment outside the school year | It is refused | automated: `AssessmentTests` |
+| G15 | leaves the sheet with a title typed into the form for a new assessment or for changing one | The app asks | **blocked** by [#385](https://github.com/Nexusmeister/NexGrades/issues/385) |
 | G16 | types a final grade over the proposal | The override counts and says what was proposed; the proposal still follows the grades; "2-" is refused | automated: `FinalGradeTests` |
 | G17 | empties the final grade | The proposal counts again | automated: `FinalGradeTests` |
-| G18 | exempts a student from a subject | The app offers a way to do it | open |
-| G19 | looks at an exempt student | No averages, no proposal, no final grade, no input; the grades from before are listed on the student page | automated with a seeded exemption: `ExemptStudentTests` |
+| G18 | exempts a student from a subject, or records that a student left | The app offers a way to do it | **blocked** by [#387](https://github.com/Nexusmeister/NexGrades/issues/387) |
+| G19 | looks at an exempt student | No averages, no proposal, no final grade, no input; the grades from before are listed on the student page | automated with an exemption from the database: `ExemptStudentTests` |
 | G20 | adds, changes, voids and restores a single grade on the student page | Same averages as on the grade sheet, which lists it under "other grades" | automated: `StudentGradesTests` |
-| G21 | enters a grade for a day before the student joined, or on or after the day the student left | The cell takes no input | open |
-| G22 | changes date, label and comment of a grade | They are stored; "Discard" brings the saved ones back | open |
+| G21 | enters a grade for a day before the student joined, or on or after the day the student left | The cell takes no input; the day of joining counts, and a student who left can still get a final grade | automated with a leaving date from the database: `GradeEntryTests` |
+| G22 | changes date, label and comment of a grade | They are stored; "Discard" brings the saved ones back; a date changed by hand does not follow the assessment | automated: `GradeDetailsTests`; whether another cell may drop unsaved details is part of [#385](https://github.com/Nexusmeister/NexGrades/issues/385) |
+| G23 | adds two assessments to the same category in a row | Both are in that category | **blocked** by [#384](https://github.com/Nexusmeister/NexGrades/issues/384) |
+| G24 | voids an assessment while its form is open | The form closes | **blocked** by [#386](https://github.com/Nexusmeister/NexGrades/issues/386) |
 
 ### During the year: notes and exports
 
@@ -158,6 +160,10 @@ The release jobs **do not** need this job: UI automation depends on timing, a de
 and until it has proven stable a flaky run must not block a beta or a stable release. Revisit this after a few weeks
 of runs on `dev` without a failure that had no real cause. A failing job still shows as a failed check on a pull
 request.
+
+The job must stay under 10 minutes. When the tests alone need more than 5, split it into a matrix of two entries with
+complementary filters, `FullyQualifiedName~.Grades.` and `FullyQualifiedName!~.Grades.`, so that no test can fall out of
+both.
 
 A run started by hand (**Run workflow**, or `gh workflow run ci.yml --ref <branch>`) also prints one overview image of
 all screenshots into the job log, for readers who cannot download artifacts. Save the lines between the

@@ -4,7 +4,7 @@ using NexGrades.UiTests.Seeding;
 
 namespace NexGrades.UiTests.Grades;
 
-/// <summary>The app offers no way to exempt a student, so these tests start with an exemption in the database.</summary>
+/// <summary>The app offers no way to exempt a student (issue #387), so the exemption comes from the database.</summary>
 public class ExemptStudentTests
 {
     [UiFact]
