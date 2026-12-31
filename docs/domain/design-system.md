@@ -380,8 +380,8 @@ check the rules below (see [Tests and checks](#tests-and-checks)).
 - **Do not name rows with `ToString`.** A record's default `ToString` prints every property, pupil data included.
   No row type overrides it; the name is computed in `AutomationName`.
 - **Combo box items** get their name from the shared `ItemContainerStyle`s in `DesignSystem/Styles.xaml`:
-  `Ng.ComboBoxItem.Label` (binds `Label`), `Ng.ComboBoxItem.Name` (`Name`) and `Ng.ComboBoxItem.DisplayText`
-  (`DisplayText`). Pick the one that matches the property the item shows.
+  `Ng.ComboBoxItem.Label` (binds `Label`), `Ng.ComboBoxItem.Name` (`Name`), `Ng.ComboBoxItem.Path` (`Path`) and
+  `Ng.ComboBoxItem.DisplayText` (`DisplayText`). Pick the one that matches the property the item shows.
 - **Items of a plain `ItemsControl`** get their name from `Ng.ItemsControlItem.AutomationName`, set as the
   `ItemContainerStyle`. It binds `AutomationName`. An item that exposes `Label` instead uses
   `Ng.ItemsControlItem.Label`. Without one of these styles the container is a bare `ContentPresenter`, and UI
