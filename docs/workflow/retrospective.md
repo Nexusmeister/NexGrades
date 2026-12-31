@@ -37,6 +37,15 @@ of paying for the same mistake again.
 
 ## Entries
 
+### 2026-12-31: PR #356 (issue #355) Refuse a database from a newer version
+
+- **Cost and friction:** one review round, "Ready to merge" with minors only, all fixed: the message text did not cover
+  beta users, two cases rested on EF behaviour without a test, and a docs list held a duplicate. One implementing agent;
+  no role agents, because nested agents do not work in this session. `NexGrades.App.Tests` and the smoke start cannot run
+  in the Linux container and rest on CI. The PR waited for PR #353 to get a smoke start.
+- **Lessons:** a guard for older versions has to ship before the schema change it guards, so it went in on its own.
+- **Repeat check:** nested agents not working, also in PR #353 and PR #352.
+
 ### 2026-12-31: PR #353 (issue #350) Smoke start in CI
 
 - **Cost and friction:** nested agents did not work, so one agent did every role; the reviewer runs afterwards. `dev`

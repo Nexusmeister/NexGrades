@@ -268,6 +268,48 @@ public sealed class StartupDatabaseMigratorTests : IDisposable
         Assert.Equal(0, _settings.UpdateCalls);
     }
 
+    [Fact]
+    public async Task RunAsync_ThrowsDatabaseNewerUnwrappedAndChangesNothing_WhenTheDatabaseIsFromANewerVersion()
+    {
+        MigrateTo(EarlierMigration);
+        await AddUnknownMigrationAsync();
+        _settings.Current = new UserSettings { LastRunVersion = "9.0.0" };
+        var before = await File.ReadAllBytesAsync(_databasePath);
+
+        _ = await Assert.ThrowsAsync<DatabaseNewerThanAppException>(() => Create(BackupDirectory).RunAsync());
+
+        Assert.Equal(before, await File.ReadAllBytesAsync(_databasePath));
+        Assert.False(Directory.Exists(BackupDirectory));
+        Assert.Equal("9.0.0", _settings.Current.LastRunVersion);
+        Assert.Equal(0, _settings.UpdateCalls);
+    }
+
+    [Fact]
+    public async Task RunAsync_AppliesAScheduledResetAndStarts_WhenTheDatabaseIsFromANewerVersion()
+    {
+        MigrateTo(null);
+        await AddUnknownMigrationAsync();
+        var factory = new OptionsFactory(_options);
+        var backups = new DatabaseBackupService(factory, new TestClock(new DateTime(2026, 11, 14, 9, 0, 0)), NullLogger<DatabaseBackupService>.Instance);
+        var backup = await new DatabaseResetService(backups, NullLogger<DatabaseResetService>.Instance)
+            .ScheduleResetAsync(_databasePath, BackupDirectory, previousAppVersion: null);
+
+        await Create(BackupDirectory).RunAsync();
+
+        Assert.True(File.Exists(backup));
+        Assert.False(DatabaseResetService.IsResetPending(_databasePath));
+        await using var context = new AppDbContext(_options);
+        var applied = await context.Database.GetAppliedMigrationsAsync();
+        Assert.Equal(context.Database.GetMigrations(), applied);
+    }
+
+    private async Task AddUnknownMigrationAsync()
+    {
+        await using var context = new AppDbContext(_options);
+        _ = await context.Database.ExecuteSqlRawAsync(
+            "INSERT INTO __EFMigrationsHistory (MigrationId, ProductVersion) VALUES ('99991231235959_FromANewerVersion', '99.0.0')");
+    }
+
     private sealed class RejectingIntegrityCheck : IDatabaseIntegrityCheck
     {
         public Task<bool> IsIntactAsync(SqliteConnection connection, CancellationToken cancellationToken = default) => Task.FromResult(false);
