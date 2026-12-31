@@ -4,6 +4,7 @@ using NexGrades.Data;
 using NexGrades.Data.Entities;
 using NexGrades.Domain.Common;
 using NexGrades.Domain.Exceptions;
+using NexGrades.Domain.Grading;
 using NexGrades.Domain.Students;
 using NexGrades.Domain.Time;
 
@@ -99,7 +100,8 @@ public sealed partial class YearCloseService(IDbContextFactory<AppDbContext> con
 
     /// <summary>
     /// Adds the advisory warnings for every assigned subject of one class: no grades, bucket weights not totalling
-    /// 100, and participating students without a grade. An unassigned subject raises no warning; it has no grades.
+    /// 100 (checked for each group of sibling buckets), and participating students without a grade. Only the grades
+    /// of buckets without subcategories count. An unassigned subject raises no warning; it has no grades.
     /// </summary>
     private static void AddSubjectInstanceWarnings(
         ClassInstance classInstance, HashSet<int> activeStudentIds, List<CloseReadinessIssue> warnings)
@@ -109,9 +111,13 @@ public sealed partial class YearCloseService(IDbContextFactory<AppDbContext> con
             var subjectName = subjectInstance.Subject.Name;
 
             // An archived bucket is out of use: its weight and grades count for nothing.
-            var activeBuckets = subjectInstance.GradeBuckets.Where(gb => gb.ArchivedOn is null).ToList();
+            // Buckets have no stored parent yet, so every one is top level (decision record 0005, slice S2).
+            var tree = BucketTree.Build(
+                subjectInstance.GradeBuckets.Where(gb => gb.ArchivedOn is null),
+                gb => gb.Id, _ => null, gb => gb.SortOrder, gb => gb.Name);
+            var leafBuckets = BucketTree.Flatten(tree).Where(n => n.IsLeaf).Select(n => n.Item).ToList();
 
-            var totalGradeCount = activeBuckets.Sum(gb => gb.Grades.Count(IsCounting));
+            var totalGradeCount = leafBuckets.Sum(gb => gb.Grades.Count(IsCounting));
             if (totalGradeCount == 0)
             {
                 warnings.Add(new CloseReadinessIssue(
@@ -119,12 +125,11 @@ public sealed partial class YearCloseService(IDbContextFactory<AppDbContext> con
                     subjectInstance.Id, subjectName));
             }
 
-            var weightSum = activeBuckets.Sum(gb => gb.Weight);
-            if (weightSum != 100m)
+            foreach (var (path, weightSum) in FindWeightTotalsNotHundred(tree, gb => gb.Weight))
             {
                 warnings.Add(new CloseReadinessIssue(
                     CloseReadinessIssueKind.BucketWeightsNotHundred, classInstance.Id, classInstance.Name,
-                    subjectInstance.Id, subjectName, WeightTotal: weightSum));
+                    subjectInstance.Id, subjectName, WeightTotal: weightSum, BucketPath: path));
             }
 
             var exemptStudentIds = subjectInstance.SubjectParticipations
@@ -141,7 +146,7 @@ public sealed partial class YearCloseService(IDbContextFactory<AppDbContext> con
 
             foreach (var studentId in participatingStudentIds)
             {
-                var hasGrade = activeBuckets
+                var hasGrade = leafBuckets
                     .Any(gb => gb.Grades.Any(g => g.StudentId == studentId && IsCounting(g)));
                 if (!hasGrade)
                 {
@@ -149,6 +154,29 @@ public sealed partial class YearCloseService(IDbContextFactory<AppDbContext> con
                         CloseReadinessIssueKind.StudentWithoutGrade, classInstance.Id, classInstance.Name,
                         subjectInstance.Id, subjectName, studentId));
                 }
+            }
+        }
+    }
+
+    /// <summary>
+    /// The groups of sibling buckets whose weights do not add up to 100, in tree order: the top level first (no
+    /// path), then each group of subcategories, named by the path of its parent. A subject without any bucket has
+    /// a top-level total of 0 and is reported.
+    /// </summary>
+    internal static IEnumerable<(string? Path, decimal Total)> FindWeightTotalsNotHundred<T>(
+        IReadOnlyList<BucketTreeNode<T>> roots, Func<T, decimal> weight)
+    {
+        var groups = BucketTree.Flatten(roots)
+            .Where(n => !n.IsLeaf)
+            .Select(n => ((string?)n.Path, n.Children))
+            .Prepend((null, roots));
+
+        foreach (var (path, siblings) in groups)
+        {
+            var total = siblings.Sum(n => weight(n.Item));
+            if (total != 100m)
+            {
+                yield return (path, total);
             }
         }
     }

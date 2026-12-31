@@ -36,6 +36,19 @@ public class ReadinessItemTextTests
             ReadinessItemText.Format(issue, EnUs, EnUs));
     }
 
+    [Theory]
+    [InlineData("en-US", "The subcategory weights of Oral > Lessons in Subject A in class 5A add up to 90 instead of 100.")]
+    [InlineData("de-DE", "Die Gewichtungen der Unterkategorien von Oral > Lessons in Subject A in Klasse 5A ergeben zusammen 90 statt 100.")]
+    public void Format_NamesTheGroup_ForSubcategoryWeights(string culture, string expected)
+    {
+        var issue = new CloseReadinessIssue(
+            CloseReadinessIssueKind.BucketWeightsNotHundred, 4711, "5A", 4712, "Subject A",
+            WeightTotal: 90m, BucketPath: "Oral > Lessons");
+        var info = CultureInfo.GetCultureInfo(culture);
+
+        Assert.Equal(expected, ReadinessItemText.Format(issue, info, info));
+    }
+
     [Fact]
     public void Format_WordsStudentWithoutGrade_WithLastNameFirst()
     {

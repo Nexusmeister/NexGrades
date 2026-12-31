@@ -13,6 +13,10 @@ namespace NexGrades.Domain.SchoolYears;
 /// <param name="StudentFirstName">The student's first name, for display.</param>
 /// <param name="StudentLastName">The student's last name, for display.</param>
 /// <param name="WeightTotal">The summed bucket weights, for <see cref="CloseReadinessIssueKind.BucketWeightsNotHundred"/>.</param>
+/// <param name="BucketPath">
+/// The path of the group whose subcategories do not add up to 100, for
+/// <see cref="CloseReadinessIssueKind.BucketWeightsNotHundred"/>; null for the top-level buckets.
+/// </param>
 public sealed record CloseReadinessIssue(
     CloseReadinessIssueKind Kind,
     int ClassInstanceId,
@@ -22,4 +26,5 @@ public sealed record CloseReadinessIssue(
     int? StudentId = null,
     string? StudentFirstName = null,
     string? StudentLastName = null,
-    decimal? WeightTotal = null);
+    decimal? WeightTotal = null,
+    string? BucketPath = null);

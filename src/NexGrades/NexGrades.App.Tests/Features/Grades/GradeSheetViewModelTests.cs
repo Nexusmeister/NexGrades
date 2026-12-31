@@ -7,6 +7,7 @@ using NexGrades.App.Tests.TestSupport;
 using NexGrades.Data;
 using NexGrades.Data.Entities;
 using NexGrades.Domain.Grades;
+using NexGrades.Domain.Grading;
 using Wpf.Ui;
 using Wpf.Ui.Controls;
 
@@ -84,6 +85,58 @@ public class GradeSheetViewModelTests
     {
         await using var context = new AppDbContext(env.Options);
         return await context.Grades.AsNoTracking().ToListAsync();
+    }
+
+    [Fact]
+    public Task ApplySheet_OffersAndPreselectsLeavesOnly_WhenTheFirstCategoryIsAGroup() => StaTestRunner.RunAsync(async () =>
+    {
+        using var env = new LockTestEnvironment(Now);
+        var ids = await SeedAsync(env, withGrade: false);
+        var viewModel = await CreateAsync(env, ids, FakeContentDialogService.Create(ContentDialogResult.None).Service);
+        viewModel.NewAssessmentBucket = null;
+
+        ApplySheet(viewModel, NestedSheet(ids.SubjectInstanceId));
+
+        Assert.Equal(["Oral > Poem", "Written > Poem"], viewModel.Buckets.Select(b => b.Path));
+        Assert.Equal(901, viewModel.NewAssessmentBucket!.Id);
+    });
+
+    [Fact]
+    public Task ApplySheet_SelectsNothing_WhenTheChosenCategoryHasBecomeAGroup() => StaTestRunner.RunAsync(async () =>
+    {
+        using var env = new LockTestEnvironment(Now);
+        var ids = await SeedAsync(env, withGrade: false);
+        var viewModel = await CreateAsync(env, ids, FakeContentDialogService.Create(ContentDialogResult.None).Service);
+        viewModel.NewAssessmentBucket = new GradeSheetBucket(900, "Oral", 50m, 1, []);
+
+        ApplySheet(viewModel, NestedSheet(ids.SubjectInstanceId));
+
+        Assert.Null(viewModel.NewAssessmentBucket);
+    });
+
+    private static GradeSheet NestedSheet(int subjectInstanceId) =>
+        new(
+            subjectInstanceId,
+            "Testkunde",
+            "5A",
+            1,
+            "2025/26",
+            IsWritable: true,
+            IsClosed: false,
+            UnlockedUntil: null,
+            [
+                new GradeSheetBucket(900, "Oral", 50m, 1, [], IsLeaf: false),
+                new GradeSheetBucket(901, "Poem", 100m, 2, [], 900, 2) { Path = "Oral > Poem" },
+                new GradeSheetBucket(902, "Written", 50m, 3, [], IsLeaf: false),
+                new GradeSheetBucket(903, "Poem", 100m, 4, [], 902, 2) { Path = "Written > Poem" },
+            ],
+            []);
+
+    // The database cannot hold a parent yet (decision record 0005, slice S2), so a nested sheet is applied directly.
+    private static void ApplySheet(GradeSheetViewModel viewModel, GradeSheet sheet)
+    {
+        var method = typeof(GradeSheetViewModel).GetMethod("ApplySheet", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        method.Invoke(viewModel, [sheet]);
     }
 
     [Fact]

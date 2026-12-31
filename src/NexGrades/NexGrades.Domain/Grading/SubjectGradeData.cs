@@ -39,6 +39,11 @@ internal sealed class SubjectGradeData
     public static Expression<Func<Grade, bool>> CountingGrade { get; } =
         g => g.VoidedOn == null && (g.Assessment == null || g.Assessment.VoidedOn == null);
 
+    /// <summary>Builds the category tree of <paramref name="buckets"/>, the active buckets of one subject instance.</summary>
+    /// <exception cref="InvariantViolationException">The parents of the buckets form a cycle.</exception>
+    public static IReadOnlyList<BucketTreeNode<BucketRow>> BuildTree(IEnumerable<BucketRow> buckets) =>
+        BucketTree.Build(buckets, b => b.Id, b => b.ParentId, b => b.SortOrder, b => b.Name);
+
     /// <summary>
     /// Loads the data on <paramref name="context"/> with no tracking. An unassigned subject instance is hidden
     /// everywhere, so it is refused here rather than shown.
@@ -67,7 +72,8 @@ internal sealed class SubjectGradeData
 
         var buckets = (await context.GradeBuckets.AsNoTracking()
             .Where(b => b.SubjectInstanceId == subjectInstanceId && b.ArchivedOn == null)
-            .Select(b => new BucketRow(b.Id, b.Name, b.Weight, b.SortOrder))
+            // Buckets have no stored parent yet, so every one is top level (decision record 0005, slice S2).
+            .Select(b => new BucketRow(b.Id, b.Name, b.Weight, b.SortOrder, null))
             .ToListAsync(cancellationToken))
             .OrderBy(b => b.SortOrder).ThenBy(b => b.Id)
             .ToList();
@@ -132,7 +138,7 @@ internal sealed class SubjectGradeData
         DateTime? UnassignedOn);
 
     /// <summary>A bucket with its snapshotted weight.</summary>
-    public sealed record BucketRow(int Id, string Name, decimal Weight, int SortOrder);
+    public sealed record BucketRow(int Id, string Name, decimal Weight, int SortOrder, int? ParentId);
 
     /// <summary>A student enrollment in the class.</summary>
     public sealed record EnrollmentRow(int StudentId, string FirstName, string LastName, DateTime JoinedOn, DateTime? LeftOn);
