@@ -15,6 +15,9 @@ the grades and average of each bucket, the weighted subject average and the fina
 - The column headers and the `Yes` marker are in the UI language, the language of the app. The Domain supplies the
   data only; the App reads the text from resources in the UI culture. The date in the "left on" marker of a student's
   name is formatted in the format culture. See [UI text and localization](ui-text-and-localization.md#excel-exports).
+- Bucket and subject averages are numeric cells with the format `0.00`, the two decimals the app shows. The cell holds
+  the unrounded value and Excel rounds it only for display. The final grade has the format `0`, and the single grades
+  are text tokens such as "2-". See [Tokens and display](grading-scale-and-final-grade.md#tokens-and-display).
 - Exempt students are not listed, even if they have grades.
 - An unassigned subject instance has no overview: `BuildAsync` throws `InvariantViolationException`, which names the
   subject instance and says it is unassigned. The class page offers the export only for assigned subjects.
