@@ -42,6 +42,8 @@ of paying for the same mistake again.
 - **Cost and friction:** none. The look can only be checked on Windows.
 - **Lessons:** a button beside a taller element needs a `VerticalAlignment`; a XAML source test now checks rows with a
   labelled field.
+- **Repeat check:** none.
+
 ### 2026-12-31: PR #368 (issue #365) Tree-aware category reads
 
 - **Cost and friction:** one build round after the first App changes (an unresolved XML cref, a missing using in a
