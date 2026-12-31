@@ -109,4 +109,102 @@ public class GradeBucketLayoutTests
 
         Assert.DoesNotContain(issues, i => i.Kind == BucketTemplateIssueKind.NameDuplicate);
     }
+
+    // Nested layouts
+
+    private static GradeBucketDraft Group(decimal weight, string name, params GradeBucketDraft[] children) =>
+        new(null, name, weight, IsArchived: false, children);
+
+    /// <summary>A chain of groups with weight 100 down to an active leaf at <paramref name="depth"/>.</summary>
+    private static GradeBucketDraft Chain(int depth, GradeBucketDraft leaf) =>
+        depth == 1 ? leaf : Group(100m, "Level", Chain(depth - 1, leaf));
+
+    [Fact]
+    public void Validate_ReportsNoIssues_ForTheOwnersNestedExample()
+    {
+        var issues = GradeBucketLayout.Validate(
+        [
+            Group(30m, "Oral", Active(20m, "Poem"), Active(30m, "Other"), Group(50m, "Lessons", Active(60m, "Tasks"), Active(40m, "Talk"))),
+            Active(70m, "Written"),
+        ]);
+
+        Assert.Empty(issues);
+    }
+
+    [Fact]
+    public void Validate_ReportsRowsThenTopLevelThenGroupTotalsThenNames_WithPositionsFromTopToBottom()
+    {
+        var issues = GradeBucketLayout.Validate(
+        [
+            Active(60m, "Written"),
+            Group(30m, "Oral", Active(50m, ""), Group(40m, "Lessons", Active(10m, "Talk"), Active(80m, "talk")), Active(5m, "Lessons")),
+        ]);
+
+        Assert.Equal(
+            [
+                new BucketTemplateIssue(BucketTemplateIssueKind.NameEmpty, 2),
+                new BucketTemplateIssue(BucketTemplateIssueKind.WeightTotalNotHundred, null, 90m),
+                new BucketTemplateIssue(BucketTemplateIssueKind.WeightTotalNotHundred, 1, 95m),
+                new BucketTemplateIssue(BucketTemplateIssueKind.WeightTotalNotHundred, 3, 90m),
+                new BucketTemplateIssue(BucketTemplateIssueKind.NameDuplicate, 5),
+                new BucketTemplateIssue(BucketTemplateIssueKind.NameDuplicate, 6),
+            ],
+            issues);
+    }
+
+    [Fact]
+    public void Validate_AllowsEqualNames_InDifferentGroupsAndLevels()
+    {
+        var issues = GradeBucketLayout.Validate(
+        [
+            Group(50m, "Oral", Active(100m, "Test")),
+            Group(50m, "Written", Active(50m, "Test"), Group(50m, "Written", Active(100m, "Test"))),
+        ]);
+
+        Assert.Empty(issues);
+    }
+
+    [Theory]
+    [InlineData(5, false)]
+    [InlineData(6, true)]
+    public void Validate_ReportsTooDeep_OnlyBelowLevelFive(int depth, bool expected)
+    {
+        var issues = GradeBucketLayout.Validate([Chain(depth, Active(100m, "Leaf"))]);
+
+        Assert.Equal(expected ? [new BucketTemplateIssue(BucketTemplateIssueKind.TooDeep, depth - 1)] : [], issues);
+    }
+
+    [Fact]
+    public void Validate_AllowsAnArchivedRowAtLevelSix()
+    {
+        var leaf = new GradeBucketDraft(1, "Leaf", 100m, IsArchived: false, [Archived("Old", 2)]);
+
+        Assert.Empty(GradeBucketLayout.Validate([Chain(5, leaf)]));
+    }
+
+    [Fact]
+    public void Validate_ReportsActiveUnderArchived_ForAnActiveChildOfAnArchivedRow()
+    {
+        var archived = new GradeBucketDraft(1, "Old", 40m, IsArchived: true, [Active(30m, "Child")]);
+
+        var issues = GradeBucketLayout.Validate([Active(100m, "Oral"), archived]);
+
+        Assert.Equal([new BucketTemplateIssue(BucketTemplateIssueKind.ActiveUnderArchived, 2)], issues);
+    }
+
+    [Fact]
+    public void Validate_ChecksNoTotal_ForACategoryWhoseChildrenAreAllArchived()
+    {
+        var leaf = new GradeBucketDraft(1, "Oral", 100m, IsArchived: false, [Archived("Poem", 2), Archived("Talk", 3)]);
+
+        Assert.Empty(GradeBucketLayout.Validate([leaf]));
+    }
+
+    [Fact]
+    public void Validate_IgnoresArchivedChildren_InTheTotalOfAGroupAndInItsNames()
+    {
+        var group = Group(100m, "Oral", Active(100m, "Poem"), Archived("Poem"));
+
+        Assert.Empty(GradeBucketLayout.Validate([group]));
+    }
 }

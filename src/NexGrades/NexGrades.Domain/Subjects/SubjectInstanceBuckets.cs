@@ -7,7 +7,7 @@ namespace NexGrades.Domain.Subjects;
 /// <param name="ClassName">The class's name.</param>
 /// <param name="SchoolYearId">The school year of the class; the year lock applies to it.</param>
 /// <param name="SchoolYearLabel">The school year's label.</param>
-/// <param name="Buckets">The buckets in display order: the active ones first, then the archived ones.</param>
+/// <param name="Buckets">The top-level buckets in display order: the active ones first, then the archived ones.</param>
 public sealed record SubjectInstanceBuckets(
     int SubjectInstanceId,
     string SubjectName,

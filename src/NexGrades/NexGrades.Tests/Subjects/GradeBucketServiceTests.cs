@@ -56,34 +56,6 @@ public class GradeBucketServiceTests
     private static async Task<BucketRow> LoadAsync(SqliteTestDatabase db, int id) =>
         (await LoadAllAsync(db)).Single(b => b.Id == id);
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task UpdateBucketsAsync_Throws_ForALayoutWithSubcategories(bool childArchived)
-    {
-        var s = await SeedAsync();
-        using var db = s.Db;
-        var child = await s.Seed.AddBucketAsync("Poem", 100m, sortOrder: 3, s.OralId);
-        if (childArchived)
-        {
-            await ArchiveDirectlyAsync(db, child, Now);
-        }
-
-        var before = await LoadAllAsync(db);
-
-        // The drafts are a valid flat layout, so only the stored parent stands against the save.
-        var error = await Assert.ThrowsAsync<InvariantViolationException>(() => CreateService(s).UpdateBucketsAsync(
-            s.Seed.SubjectInstanceId,
-            [
-                Draft(s.WrittenId, "Written", childArchived ? 60m : 30m),
-                Draft(s.OralId, "Oral", childArchived ? 40m : 30m),
-                Draft(child, "Poem", 40m, childArchived),
-            ]));
-
-        Assert.Contains("this version cannot edit", error.Message, StringComparison.Ordinal);
-        Assert.Equal(before, await LoadAllAsync(db));
-    }
-
     private static async Task ArchiveDirectlyAsync(SqliteTestDatabase db, int bucketId, DateTime on)
     {
         await using var context = db.CreateContext();

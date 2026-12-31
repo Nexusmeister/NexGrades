@@ -13,7 +13,7 @@ public enum BucketTemplateIssueKind
     NameTooLong,
 
     /// <summary>
-    /// An active bucket has the same name as an earlier active bucket (trimmed, ignoring case). Reported only by
+    /// An active bucket has the same name as an earlier active sibling (trimmed, ignoring case). Reported only by
     /// <see cref="GradeBucketLayout"/>; template names need not be unique, so
     /// <see cref="BucketTemplateLayout.Validate"/> never reports it.
     /// </summary>
@@ -25,6 +25,15 @@ public enum BucketTemplateIssueKind
     /// <summary>An active template's weight is not a whole percent.</summary>
     WeightNotWhole,
 
-    /// <summary>The weights of the active templates do not add up to <see cref="BucketTemplateLayout.RequiredWeightTotal"/>.</summary>
+    /// <summary>
+    /// The weights of the active members of one group of siblings do not add up to
+    /// <see cref="BucketTemplateLayout.RequiredWeightTotal"/>. The position is that of the group, or null for the top level.
+    /// </summary>
     WeightTotalNotHundred,
+
+    /// <summary>An active category lies deeper than <see cref="Grading.BucketTree.MaxDepth"/>.</summary>
+    TooDeep,
+
+    /// <summary>An active category is in an archived one.</summary>
+    ActiveUnderArchived,
 }

@@ -50,48 +50,7 @@ public static class BucketTemplateLayout
     {
         ArgumentNullException.ThrowIfNull(templates);
 
-        var issues = new List<BucketTemplateIssue>();
-        for (var position = 0; position < templates.Count; position++)
-        {
-            var template = templates[position];
-            var nameLength = template.Name?.Trim().Length ?? 0;
-            if (nameLength == 0)
-            {
-                issues.Add(new BucketTemplateIssue(BucketTemplateIssueKind.NameEmpty, position));
-            }
-            else if (nameLength > MaxNameLength)
-            {
-                issues.Add(new BucketTemplateIssue(BucketTemplateIssueKind.NameTooLong, position));
-            }
-
-            if (template.IsArchived)
-            {
-                continue;
-            }
-
-            if (template.Weight != decimal.Truncate(template.Weight))
-            {
-                issues.Add(new BucketTemplateIssue(BucketTemplateIssueKind.WeightNotWhole, position, template.Weight));
-            }
-            else if (template.Weight is < MinWeight or > MaxWeight)
-            {
-                issues.Add(new BucketTemplateIssue(BucketTemplateIssueKind.WeightOutOfRange, position, template.Weight));
-            }
-        }
-
-        if (!templates.Any(t => !t.IsArchived))
-        {
-            issues.Add(new BucketTemplateIssue(BucketTemplateIssueKind.NoActiveTemplate));
-            return issues;
-        }
-
-        var total = ActiveWeightTotal(templates);
-        if (total != RequiredWeightTotal)
-        {
-            issues.Add(new BucketTemplateIssue(BucketTemplateIssueKind.WeightTotalNotHundred, Value: total));
-        }
-
-        return issues;
+        return BucketLayoutRules.Validate([.. templates.Select(t => new BucketLayoutNode(t.Name, t.Weight, t.IsArchived, []))]);
     }
 
     /// <summary>
