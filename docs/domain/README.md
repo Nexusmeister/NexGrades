@@ -26,6 +26,7 @@ column.
 | [Async loads in view models](async-loads-in-view-models.md) | Overlapping loads, user actions during a load, cancelled and failed reads, deterministic tests | `HomeViewModel`, `ClassesOverviewViewModel`, `GradeSheetViewModel`, `StudentGradesViewModel`, `QueryGatedContextFactory` |
 | [Design system](design-system.md) | Shared WPF resources: spacing tokens, styles, the type ramp, semantic colours, icons, empty and status states | `Tokens.xaml`, `Styles.xaml`, `DesignSystem.xaml` |
 | [UI text and localization](ui-text-and-localization.md) | English and German resource files, the key scheme, culture rules, the language setting, translating | `TextResources`, `TextExtension`, `AppLanguageService`, `UiCultureResolver`, `UiCultureApplier` |
+| [UI tests](ui-tests.md) | Driving the real app through UI Automation: running, extending, screenshots, the CI job | `AppSession`, `UiFactAttribute`, `UiTheoryAttribute` |
 
 ## Glossary
 
