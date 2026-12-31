@@ -42,6 +42,15 @@ of paying for the same mistake again.
 - **Cost and friction:** none. The look can only be checked on Windows.
 - **Lessons:** a button beside a taller element needs a `VerticalAlignment`; a XAML source test now checks rows with a
   labelled field.
+### 2026-12-31: PR #360 (issue #359) UI test harness
+
+- **Cost and friction:** two red CI rounds. The design-system page said sidebar entries support the
+  `SelectionItem` pattern; in the running app they offer none (#362), which only the UI Automation tree printed by the
+  failed job showed. One commit was pushed with a compile error because the build check's output was not read before
+  committing. Artifacts cannot be downloaded from the agent's container, so the job prints screenshots into its log
+  on a manual run.
+- **Lessons:** make a UI test print what it saw on failure before the first CI run. Check a documented UI Automation
+  behaviour against the running app before building on it. Commit only after reading the build result.
 - **Repeat check:** none.
 
 ### 2026-12-31: PR #366 (issue #363) Two decimals for averages in the class overview export
