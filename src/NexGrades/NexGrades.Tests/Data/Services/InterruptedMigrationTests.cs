@@ -106,7 +106,7 @@ public sealed class InterruptedMigrationTests : IDisposable
         var hookCalls = 0;
         Task StartInstanceAsync() => Task.Run(() =>
             new DatabaseMigrationService(new OptionsFactory(_options), new CapturingLogger<DatabaseMigrationService>()) { LockTimeout = _longTimeout }
-                .RunAsync(_ =>
+                .RunAsync(token =>
                 {
                     _ = Interlocked.Increment(ref hookCalls);
                     return Task.CompletedTask;

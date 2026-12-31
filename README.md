@@ -125,6 +125,9 @@ used the database. Five backups are kept: the newest ones, plus the oldest backu
 If the backup fails, NexGrades does not start and the database is unchanged. If a migration fails after the backup,
 the startup message names the backup file.
 
+If NexGrades is stopped during a migration, for example by a power cut, start it again. It normally finishes the
+migration by itself. If it cannot, the startup message names the backup from before the first attempt. Restore that one.
+
 NexGrades never restores a backup by itself. To restore one by hand:
 
 1. Quit NexGrades.

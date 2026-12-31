@@ -75,6 +75,13 @@ them in one `IUserSettingsStore.UpdateAsync` call that keeps only `LastRunVersio
 - When no version is known, the pin applies to the oldest `unknown` backup.
 - A failed backup stops startup before anything is migrated. When a migration fails after a backup, the startup
   dialog names the backup file.
+- An attempt that was killed or failed can leave a half-changed schema (see
+  [After a killed migration](startup-logging-and-data-paths.md#after-a-killed-migration)), and the backup of the next
+  start is then a copy of that. `MigrationBackupMarker` therefore writes the path of the first backup to
+  `<database>.migration-pending` before the migration starts. Later attempts keep the file and leave that backup out of
+  the pruning, also when a reset backup of the same version is older and takes the pin. If they fail, the dialog names
+  the first backup as the one to restore, and the new one as the current state. The marker is removed after a successful
+  start or an applied reset. If it cannot be written, a warning is logged and the migration runs.
 - Nothing restores a backup automatically; `README.md` lists the manual steps.
 - Backups hold pupil data, like the database (see
   [0001: Encryption at rest for the database](../decisions/0001-encryption-at-rest.md)).
@@ -218,6 +225,7 @@ See [Rules by area](../../AGENTS.md#rules-by-area) in `AGENTS.md`.
 ## Code
 
 - `NexGrades.Domain/Maintenance/DatabaseBackupService.cs`
+- `NexGrades.Domain/Maintenance/MigrationBackupMarker.cs`
 - `NexGrades.Domain/Maintenance/IDatabaseIntegrityCheck.cs`
 - `NexGrades.Domain/Maintenance/SqliteQuickCheck.cs`
 - `NexGrades.Domain/Maintenance/DatabaseResetService.cs`
