@@ -148,6 +148,7 @@ public sealed partial class YearLockViewModel : ObservableObject
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
+            LogRefreshFailed(ex);
             ShowError(TextResources.Text("Core_YearLock_Refresh_Failed"));
         }
     }
@@ -264,4 +265,7 @@ public sealed partial class YearLockViewModel : ObservableObject
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Changing the lock state of a school year failed unexpectedly.")]
     private partial void LogLockChangeFailed(Exception exception);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Reading the lock state of a school year failed.")]
+    private partial void LogRefreshFailed(Exception exception);
 }
