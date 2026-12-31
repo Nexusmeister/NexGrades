@@ -9,7 +9,6 @@ using NexGrades.App.Logging;
 using NexGrades.App.Storage;
 using NexGrades.App.Theming;
 using NexGrades.Data.Diagnostics;
-using NexGrades.Domain.SchoolYears;
 using NexGrades.ServiceDefaults;
 
 namespace NexGrades.App.Infrastructure;
@@ -93,11 +92,8 @@ public sealed partial class HostStartupSteps(
     }
 
     /// <inheritdoc />
-    public Task EnsureActiveYearAsync()
-    {
-        var scope = _scope ?? throw new InvalidOperationException("The database scope has not been created yet.");
-        return scope.ServiceProvider.GetRequiredService<SchoolYearService>().EnsureActiveYearAsync(CancellationToken.None);
-    }
+    public Task EnsureActiveYearAsync() =>
+        throw new InvalidOperationException("Deliberately broken start: negative test of the smoke start.");
 
     /// <inheritdoc />
     public Task ApplyThemeAsync() =>
