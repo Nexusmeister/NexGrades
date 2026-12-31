@@ -40,10 +40,10 @@ internal static class NativeMethods
     }
 
     /// <summary>Presses and releases a key, given as its virtual key code. It goes to the focused control.</summary>
-    public static void PressKey(byte virtualKey)
+    public static void PressKey(byte virtualKey, bool extended = false)
     {
-        KeyboardEvent(virtualKey, 0, 0, 0);
-        KeyboardEvent(virtualKey, 0, KeyUp, 0);
+        KeyboardEvent(virtualKey, 0, extended ? 1 : 0, 0);
+        KeyboardEvent(virtualKey, 0, (extended ? 1 : 0) | KeyUp, 0);
     }
 
     [DllImport("user32.dll", EntryPoint = "keybd_event")]

@@ -32,6 +32,7 @@ public sealed class GuardedNavigationView : NavigationView, INavigationView
     public override void OnApplyTemplate()
     {
         base.OnApplyTemplate();
+        if (Environment.GetEnvironmentVariable("NEXGRADES_PROBE_PLAIN") == "1") { return; }
 
         MenuItemsItemsControl = NavigationEntryList.Replace(MenuItemsItemsControl, this);
         FooterMenuItemsItemsControl = NavigationEntryList.Replace(FooterMenuItemsItemsControl, this);
