@@ -36,6 +36,28 @@ public class StudentGradesRowTests
             null);
 
     [Fact]
+    public void StudentBucketRow_ShowsAGroup_WithoutTheEmptyState_AndSetsItsSubcategoriesIn()
+    {
+        var group = new StudentBucketRow(
+            new StudentBucketGrades(1, "Oral", 30m, [], 2m, [], IsLeaf: false), isExempt: false);
+        var sub = new StudentBucketRow(
+            new StudentBucketGrades(2, "Poem", 40m, [], null, [], ParentId: 1, Depth: 2) { Path = "Oral > Poem" },
+            isExempt: false);
+
+        Assert.False(group.IsLeaf);
+        Assert.False(group.HasNoGrades);
+        Assert.Equal(0d, group.Indent.Left);
+        Assert.Equal("Oral", group.AutomationName);
+        Assert.True(sub.IsLeaf);
+        Assert.True(sub.HasNoGrades);
+        Assert.Equal(2, sub.Depth);
+        Assert.True(sub.Indent.Left > 0);
+        Assert.Equal("Poem", sub.Name);
+        Assert.Equal("Oral > Poem", sub.Path);
+        Assert.Equal("Oral > Poem", sub.AutomationName);
+    }
+
+    [Fact]
     public void StudentSubjectRow_FormatsAveragesWithDecimalComma_InDeDeCulture()
     {
         InCulture("de-DE", () =>

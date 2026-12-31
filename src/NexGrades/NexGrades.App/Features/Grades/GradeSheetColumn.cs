@@ -19,7 +19,7 @@ public sealed class GradeSheetColumn
     /// <summary>The header's second line: an assessment's date, formatted for the current culture. Empty otherwise.</summary>
     public string SubHeader { get; init; } = string.Empty;
 
-    /// <summary>The name of the bucket the column belongs to; empty for the student and subject columns.</summary>
+    /// <summary>The path of the bucket the column belongs to (its name, for a top-level bucket); empty for the student and subject columns.</summary>
     public string BucketName { get; init; } = string.Empty;
 
     /// <summary>The id of the bucket the column belongs to, if any.</summary>

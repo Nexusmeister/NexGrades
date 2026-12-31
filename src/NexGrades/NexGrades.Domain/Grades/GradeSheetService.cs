@@ -52,16 +52,7 @@ public sealed class GradeSheetService(IDbContextFactory<AppDbContext> contextFac
                 .Select(a => new GradeSheetAssessmentRow(a.GradeBucketId, new GradeSheetAssessment(a.Id, a.Title, a.Date, a.VoidedOn)))
                 .ToListAsync(cancellationToken);
 
-            var buckets = data.Buckets
-                .Select(b => new GradeSheetBucket(
-                    b.Id,
-                    b.Name,
-                    b.Weight,
-                    b.SortOrder,
-                    [.. assessments.Where(a => a.GradeBucketId == b.Id)
-                        .Select(a => a.Assessment)
-                        .OrderBy(a => a.Date).ThenBy(a => a.Id)]))
-                .ToList();
+            var buckets = ToSheetBuckets(data.Buckets, assessments);
             var columns = buckets.SelectMany(b => b.Assessments).ToList();
 
             var finalGradeOverrides = await context.FinalGrades.AsNoTracking()
@@ -171,7 +162,7 @@ public sealed class GradeSheetService(IDbContextFactory<AppDbContext> contextFac
 
         var buckets = await context.GradeBuckets.AsNoTracking()
             .Where(b => b.SubjectInstance.ClassInstanceId == classInstanceId && b.SubjectInstance.UnassignedOn == null && b.ArchivedOn == null)
-            .Select(b => new StudentBucketRow(b.SubjectInstanceId, new SubjectGradeData.BucketRow(b.Id, b.Name, b.Weight, b.SortOrder)))
+            .Select(b => new StudentBucketRow(b.SubjectInstanceId, new SubjectGradeData.BucketRow(b.Id, b.Name, b.Weight, b.SortOrder, null)))
             .ToListAsync(cancellationToken);
 
         var assessments = await context.Assessments.AsNoTracking()
@@ -228,19 +219,9 @@ public sealed class GradeSheetService(IDbContextFactory<AppDbContext> contextFac
     private static StudentSubjectGrades BuildSubject(SubjectInstanceRow subject, StudentClassData data)
     {
         var isExempt = data.ExemptSubjectInstanceIds.Contains(subject.Id);
-        var sheetBuckets = data.Buckets
-            .Where(b => b.SubjectInstanceId == subject.Id)
-            .Select(b => b.Bucket)
-            .OrderBy(b => b.SortOrder).ThenBy(b => b.Id)
-            .Select(b => new GradeSheetBucket(
-                b.Id,
-                b.Name,
-                b.Weight,
-                b.SortOrder,
-                [.. data.Assessments.Where(a => a.GradeBucketId == b.Id)
-                    .Select(a => a.Assessment)
-                    .OrderBy(a => a.Date).ThenBy(a => a.Id)]))
-            .ToList();
+        var sheetBuckets = ToSheetBuckets(
+            data.Buckets.Where(b => b.SubjectInstanceId == subject.Id).Select(b => b.Bucket),
+            data.Assessments);
         var bucketIds = sheetBuckets.Select(b => b.Id).ToHashSet();
         var subjectGrades = data.Grades.Where(g => bucketIds.Contains(g.GradeBucketId)).ToList();
 
@@ -262,7 +243,13 @@ public sealed class GradeSheetService(IDbContextFactory<AppDbContext> contextFac
                 [.. subjectGrades
                     .Where(g => g.GradeBucketId == b.Id)
                     .OrderBy(g => g.RecordedOn).ThenBy(g => g.Id)
-                    .Select(g => ToEntry(g, data.AssessmentTitles))]))
+                    .Select(g => ToEntry(g, data.AssessmentTitles))],
+                b.ParentId,
+                b.Depth,
+                b.IsLeaf)
+            {
+                Path = b.Path,
+            })
             .ToList();
 
         return new StudentSubjectGrades(subject.Id, subject.Name, isExempt,
@@ -270,6 +257,25 @@ public sealed class GradeSheetService(IDbContextFactory<AppDbContext> contextFac
             averages.SubjectAverage,
             isExempt ? null : data.FinalGradeOverrides.GetValueOrDefault(subject.Id));
     }
+
+    /// <summary>The active buckets of one subject with their assessments, a parent before its children.</summary>
+    private static List<GradeSheetBucket> ToSheetBuckets(
+        IEnumerable<SubjectGradeData.BucketRow> buckets, List<GradeSheetAssessmentRow> assessments) =>
+        [.. BucketTree.Flatten(SubjectGradeData.BuildTree(buckets))
+            .Select(node => new GradeSheetBucket(
+                node.Item.Id,
+                node.Item.Name,
+                node.Item.Weight,
+                node.Item.SortOrder,
+                [.. assessments.Where(a => a.GradeBucketId == node.Item.Id)
+                    .Select(a => a.Assessment)
+                    .OrderBy(a => a.Date).ThenBy(a => a.Id)],
+                node.Item.ParentId,
+                node.Depth,
+                node.IsLeaf)
+            {
+                Path = node.Path,
+            })];
 
     private static StudentGradeEntry ToEntry(SubjectGradeData.GradeRow g, Dictionary<int, string> assessmentTitles) =>
         new(

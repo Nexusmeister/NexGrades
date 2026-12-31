@@ -4,7 +4,7 @@ namespace NexGrades.Domain.Grading;
 /// <param name="SubjectInstanceId">The subject instance id.</param>
 /// <param name="SubjectName">The subject name.</param>
 /// <param name="IsExempt">Whether the student is exempt; an exempt student has no averages but keeps the grades listed.</param>
-/// <param name="Buckets">The buckets, ordered by sort order and then id.</param>
+/// <param name="Buckets">All buckets, a parent before its children, siblings by sort order and then id.</param>
 /// <param name="SubjectAverage">The weighted subject average, or null when there is none (or the student is exempt).</param>
 /// <param name="FinalGradeOverride">The final grade the teacher set instead of the proposal, or null when there is none. Always null for an exempt student.</param>
 public sealed record StudentSubjectGrades(

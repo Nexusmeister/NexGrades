@@ -6,6 +6,7 @@ using NexGrades.App.Tests.TestSupport;
 using NexGrades.Data;
 using NexGrades.Data.Entities;
 using NexGrades.Domain.Grades;
+using NexGrades.Domain.Grading;
 using NexGrades.Domain.SchoolYears;
 
 namespace NexGrades.App.Tests.Features.Students;
@@ -86,6 +87,29 @@ public class StudentGradesViewModelTests
         Assert.Single(subject.Buckets[0].Grades);
         Assert.True(viewModel.IsWritable);
     });
+
+    [Fact]
+    public Task BeginAddGrade_NeedsALeaf_AndTitlesAlikeSubcategoriesByTheirPaths() => StaTestRunner.RunAsync(async () =>
+    {
+        using var env = new LockTestEnvironment(Now);
+        var ids = await SeedAsync(env);
+        var (viewModel, _) = await CreateAsync(env, ids);
+        var group = new StudentBucketRow(new StudentBucketGrades(1, "Oral", 30m, [], null, [], IsLeaf: false), isExempt: false);
+        var first = Subcategory(2, "Oral > Poem");
+        var second = Subcategory(3, "Written > Poem");
+
+        Assert.False(viewModel.BeginAddGradeCommand.CanExecute(group));
+        Assert.True(viewModel.BeginAddGradeCommand.CanExecute(first));
+        Assert.NotEqual(first.AutomationName, second.AutomationName);
+
+        viewModel.BeginAddGradeCommand.Execute(first);
+        Assert.Equal("Oral > Poem", viewModel.EditorBucketName);
+        viewModel.BeginAddGradeCommand.Execute(second);
+        Assert.Equal("Written > Poem", viewModel.EditorBucketName);
+    });
+
+    private static StudentBucketRow Subcategory(int id, string path) =>
+        new(new StudentBucketGrades(id, "Poem", 100m, [], null, [], ParentId: 1, Depth: 2) { Path = path }, isExempt: false);
 
     [Theory]
     [InlineData("7")]
