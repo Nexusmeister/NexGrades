@@ -39,9 +39,26 @@ of paying for the same mistake again.
 
 ### 2026-12-31: PR #356 (issue #355) Refuse a database from a newer version
 
-- **Cost and friction:** none so far. One implementing agent; no role agents, because nested agents do not work in this
-  session. `NexGrades.App.Tests` and the smoke start cannot run in the Linux container and rest on CI.
+- **Cost and friction:** one review round, "Ready to merge" with minors only, all fixed: the message text did not cover
+  beta users, two cases rested on EF behaviour without a test, and a docs list held a duplicate. One implementing agent;
+  no role agents, because nested agents do not work in this session. `NexGrades.App.Tests` and the smoke start cannot run
+  in the Linux container and rest on CI. The PR waited for PR #353 to get a smoke start.
 - **Lessons:** a guard for older versions has to ship before the schema change it guards, so it went in on its own.
+- **Repeat check:** nested agents not working, also in PR #353 and PR #352.
+
+### 2026-12-31: PR #353 (issue #350) Smoke start in CI
+
+- **Cost and friction:** nested agents did not work, so one agent did every role; the reviewer runs afterwards. `dev`
+  failed restore with NU1903, so the first proof runs used a throwaway branch that also carried the pending package
+  bump, and `dev` was merged in once PR #352 had fixed it. Deleting that remote branch was refused with HTTP 403. The
+  artifact could not be downloaded from the container. No CI fix round for the change itself. The App smoke start does
+  not apply (no App change). The review found a major: the window count was only printed, so a start that hung before
+  its window passed. A shared scratch file name let another agent's text overwrite this PR's body for a short time.
+- **Lessons:**
+  - Publish a CI result as an annotation too, so an agent can read it without downloading logs or artifacts.
+  - Do not plan on deleting a remote branch from a cloud session.
+  - A gate must require the sign of success, not only the absence of errors.
+  - Use a scratch folder per issue.
 - **Repeat check:** none.
 
 ### 2026-12-31: PR #352 (issue #351) Pin YamlDotNet to clear NU1903

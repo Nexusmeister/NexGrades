@@ -74,6 +74,24 @@ jobs:
       # Formatting follows .editorconfig; CI fails on any file dotnet format would change.
       - name: Verify formatting
         run: dotnet format NexGrades.slnx --verify-no-changes --no-restore
+      # Starts the Debug build against a throwaway database and fails on an unclean start (docs/releasing.md). The
+      # release jobs need this job, so a broken start also blocks the beta and the stable release.
+      - name: Smoke start
+        id: smoke
+        working-directory: .
+        shell: pwsh
+        timeout-minutes: 5
+        run: ./.github/scripts/Test-SmokeStart.ps1 -OutputDirectory "$env:RUNNER_TEMP/smoke-start"
+      # The log of a run against an empty database: no user data.
+      - name: Upload the smoke start log
+        if: failure() && steps.smoke.outcome == 'failure'
+        uses: actions/upload-artifact@v7
+        with:
+          name: smoke-start-log
+          path: ${{ runner.temp }}/smoke-start/smoke-start.log
+          retention-days: 5
+          if-no-files-found: warn
+          overwrite: true
       # Pull requests build the beta release assets without uploading anything, so a packaging problem fails the
       # pull request instead of the next beta. As in the release jobs, beta tags are dropped from this runner's clone
       # only, so MinVer yields X.Y.Z-beta.<height>, the version the beta channel requires.

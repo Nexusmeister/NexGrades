@@ -115,6 +115,8 @@ The box text comes from the resources, so it is in the language of the app: the 
 startup sequence, or the Windows language for a failure that comes before it. The log entry stays in English. See
 [UI text and localization](ui-text-and-localization.md).
 
+CI checks on every run that the app starts cleanly; see [Smoke start gate](../releasing.md#smoke-start-gate).
+
 ## Log files
 
 Log files go to `%LOCALAPPDATA%\NexGrades\logs\` (`IAppDataPaths.LogDirectory`) in every environment, and the
