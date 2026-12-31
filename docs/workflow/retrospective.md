@@ -37,6 +37,16 @@ of paying for the same mistake again.
 
 ## Entries
 
+### 2026-12-31: PR #368 (issue #365) Tree-aware category reads
+
+- **Cost and friction:** one build round after the first App changes (an unresolved XML cref, a missing using in a
+  test, a method over the analyzer length limit). The App tests and the smoke start could not run in the Linux
+  container and were left to CI. Nested view-model tests had to apply a nested sheet directly, because the database
+  cannot hold a parent before the next slice.
+- **Lessons:** to prove that a refactor changes nothing, dump the output of every consumer for seeded data on the
+  unchanged branch first, then compare.
+- **Repeat check:** none.
+
 ### 2026-12-31: PR #361 (issue #357) Exact average arithmetic
 
 - **Cost and friction:** none so far. One analyzer finding in a new test, fixed before the first commit. The App
