@@ -15,7 +15,9 @@ namespace NexGrades.App.Infrastructure;
 /// only a reset that could not be finished after the database was moved aside fails the start with
 /// <see cref="DatabaseResetFailedException"/>, before anything is migrated. If the backup fails, nothing is migrated and the
 /// start fails with <see cref="DatabaseBackupFailedException"/>; if the migration fails after a backup, the start fails
-/// with <see cref="DatabaseMigrationFailedException"/>, which names the backup. After a successful start against the
+/// with <see cref="DatabaseMigrationFailedException"/>, which names the backup. A database from a newer version of the app
+/// fails the start with <see cref="DatabaseNewerThanAppException"/> before any backup or migration; a scheduled reset is
+/// applied before that check, so it still gets a user out of this state. After a successful start against the
 /// default database, the running version is remembered so the next backup can be named after it.
 /// </summary>
 /// <param name="resetService">Applies a database reset scheduled by the previous run, before anything opens the file.</param>
@@ -42,6 +44,7 @@ public sealed partial class StartupDatabaseMigrator(
     /// <summary>Applies a scheduled reset, backs up the database if it is about to be migrated, migrates it and remembers the running version.</summary>
     /// <param name="cancellationToken">Cancels the backup and the migration.</param>
     /// <exception cref="DatabaseResetFailedException">A scheduled reset could not be finished after the database was moved aside, for example a delete failed; nothing was migrated. An abandoned reset does not throw.</exception>
+    /// <exception cref="DatabaseNewerThanAppException">The database has a migration this app does not know; nothing was backed up or migrated.</exception>
     /// <exception cref="DatabaseBackupFailedException">The backup failed; the database is unchanged.</exception>
     /// <exception cref="DatabaseMigrationFailedException">The migration failed after a backup was taken.</exception>
     public async Task RunAsync(CancellationToken cancellationToken = default)

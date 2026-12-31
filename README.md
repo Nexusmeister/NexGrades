@@ -87,6 +87,11 @@ You can change these settings under **Settings** > **Updates**:
 
 Turning beta updates off never moves you to an older version.
 
+Do not go back to an older version by hand either, for example by starting an old portable folder or by installing a
+stable version older than the beta you used. When a newer version has changed the database, an older one does not open
+it: it says so at startup and changes nothing. Install the newest version again (with beta updates, the newest beta). This
+check is not in versions released before it was added, so do not start those on your current data.
+
 ## Where your data lives
 
 NexGrades keeps its data in `%LOCALAPPDATA%\NexGrades`. To open the folder, paste `%LOCALAPPDATA%\NexGrades` into the

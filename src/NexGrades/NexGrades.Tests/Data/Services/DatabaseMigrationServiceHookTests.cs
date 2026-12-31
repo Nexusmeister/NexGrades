@@ -154,6 +154,52 @@ public sealed class DatabaseMigrationServiceHookTests : IDisposable
         Assert.Empty((await ReadMigrationsAsync()).Pending);
     }
 
+    [Fact]
+    public async Task RunAsync_ThrowsDatabaseNewerAndLeavesTheFileUnchanged_WhenAnAppliedMigrationIsUnknown()
+    {
+        MigrateTo(null);
+        await AddUnknownMigrationAsync();
+        var before = await File.ReadAllBytesAsync(_path);
+        var calls = 0;
+
+        var thrown = await Assert.ThrowsAsync<DatabaseNewerThanAppException>(() => CreateService().RunAsync(_ =>
+        {
+            calls++;
+            return Task.CompletedTask;
+        }));
+
+        Assert.Equal(DatabaseNewerThanAppException.DefaultMessage, thrown.Message);
+        Assert.Equal(0, calls);
+        Assert.Equal(before, await File.ReadAllBytesAsync(_path));
+        Assert.DoesNotContain(_logger.Entries, e => e.Level >= LogLevel.Error);
+    }
+
+    [Fact]
+    public async Task RunAsync_ThrowsDatabaseNewerAndMigratesNothing_WhenUnknownAndPendingMigrationsExist()
+    {
+        MigrateTo(EarlierMigration);
+        await AddUnknownMigrationAsync();
+        var before = await File.ReadAllBytesAsync(_path);
+        var calls = 0;
+
+        _ = await Assert.ThrowsAsync<DatabaseNewerThanAppException>(() => CreateService().RunAsync(_ =>
+        {
+            calls++;
+            return Task.CompletedTask;
+        }));
+
+        Assert.Equal(0, calls);
+        Assert.Equal(before, await File.ReadAllBytesAsync(_path));
+        Assert.NotEmpty((await ReadMigrationsAsync()).Pending);
+    }
+
+    private async Task AddUnknownMigrationAsync()
+    {
+        await using var context = new AppDbContext(_options);
+        _ = await context.Database.ExecuteSqlRawAsync(
+            "INSERT INTO __EFMigrationsHistory (MigrationId, ProductVersion) VALUES ('99991231235959_FromANewerVersion', '99.0.0')");
+    }
+
     private sealed class OptionsFactory(DbContextOptions<AppDbContext> options) : IDbContextFactory<AppDbContext>
     {
         public AppDbContext CreateDbContext() => new(options);

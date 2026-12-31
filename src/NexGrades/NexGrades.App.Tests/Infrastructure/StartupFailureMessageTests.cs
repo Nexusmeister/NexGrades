@@ -2,6 +2,7 @@ using System.Globalization;
 using System.IO;
 using NexGrades.App.Infrastructure;
 using NexGrades.App.Localization;
+using NexGrades.Data.Services;
 
 namespace NexGrades.App.Tests.Infrastructure;
 
@@ -151,6 +152,31 @@ public sealed class StartupFailureMessageTests
 
         Assert.Equal([TextResources.Format("Infrastructure_Startup_ResetFailed_WithLogFolder_Format", LogFolder)], messages);
         Assert.Equal([StartupFailureHandler.FailureExitCode], exitCodes);
+    }
+
+    [Theory]
+    [InlineData("en-US", "Nothing was changed.")]
+    [InlineData("de-DE", "Es wurde nichts geändert.")]
+    public void BuildMessage_UsesDatabaseNewerText_WithAndWithoutLogFolder(string culture, string expected)
+    {
+        var previous = CultureInfo.CurrentUICulture;
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(culture);
+        try
+        {
+            var withFolder = StartupFailureHandler.BuildMessage(new DatabaseNewerThanAppException(), LogFolder);
+            var withoutFolder = StartupFailureHandler.BuildMessage(new DatabaseNewerThanAppException(), null);
+
+            Assert.Equal(TextResources.Format("Infrastructure_Startup_DatabaseNewer_WithLogFolder_Format", LogFolder), withFolder);
+            Assert.Equal(TextResources.Text("Infrastructure_Startup_DatabaseNewer"), withoutFolder);
+            Assert.Contains(expected, withFolder, StringComparison.Ordinal);
+            Assert.Contains(expected, withoutFolder, StringComparison.Ordinal);
+            Assert.Contains(LogFolder, withFolder, StringComparison.Ordinal);
+            Assert.DoesNotContain(DatabaseNewerThanAppException.DefaultMessage, withFolder, StringComparison.Ordinal);
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
     }
 
     [Fact]

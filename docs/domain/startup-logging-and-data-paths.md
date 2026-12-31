@@ -49,8 +49,9 @@ all of them, including creating the host, so a failure at any point is reported 
    [Reset database](updates-backups-and-settings.md#reset-database). After an applied reset,
    `StartupDatabaseMigrator` sets `OnboardingState` back to `NotStarted`, so the [first-start onboarding](onboarding.md)
    can be offered again. A failure to write the state does not stop the start.
-   The migrator then applies the pending migrations through `DatabaseMigrationService`, and takes the backup first when
-   one is needed (see [Updates, backups and settings](updates-backups-and-settings.md)).
+   The migrator then calls `DatabaseMigrationService`, which first runs the [version fence](#version-fence), then
+   applies the pending migrations, taking the backup first when one is needed (see
+   [Updates, backups and settings](updates-backups-and-settings.md)).
 7. Ensure the Active year (`EnsureActiveYearAsync`). `SchoolYearService.EnsureActiveYearAsync` bootstraps an `Active`
    school year if none exists. See [School year lifecycle](school-year-lifecycle.md).
 8. Apply the saved theme (`ApplyThemeAsync`), then start the host (`StartHostAsync`), which shows the window.
@@ -73,10 +74,35 @@ to `Program.Start`, which runs `VelopackApp.Build().Run()` before `App` is creat
 arguments and returns on a normal start. `Program.Start` takes the hook handler and the application as parameters, so
 a test can check that the hooks run first.
 
+## Version fence
+
+The app refuses to open a database that a newer version has used. `DatabaseMigrationService` reads the applied
+migrations and throws `DatabaseNewerThanAppException` when one of them is not among the migrations this version knows.
+All versions share one database, and an older version would otherwise find nothing pending, start, and read the newer
+data without knowing what it means.
+
+The order within startup is:
+
+1. A scheduled [database reset](updates-backups-and-settings.md#reset-database) is applied. It comes first, so a reset
+   that was already scheduled still gets the user out of this state. It replaces the file with an empty one and has a
+   verified backup.
+2. The fence. It only reads the migrations history, so the database file stays as it is.
+3. The pre-migration backup and the migration. A refused start takes no backup, so it cannot push an older backup out
+   of the backup folder.
+4. The school year bootstrap and everything after it.
+
+`LastRunVersion` is not stored on a refused start. A reset that is abandoned in step 1 (for example because its backup
+is gone) keeps the data, so the fence then refuses it. The abandoned-reset notice is not shown, because the window
+never opens.
+
+The fence sees migrations only. A column must therefore not ship before the code that understands it. Versions released
+before the fence existed do not have it. A developer who switches from a branch with a new migration back to another
+branch is stopped as well, and deletes the development database; there is no exception for Development.
+
 ## Startup failures
 
-A failure at any step (host creation, configuration, database path, applying a scheduled database reset,
-pre-migration backup, migration, host start) is logged at Critical, shown once in a message box, and ends the process
+A failure at any step (host creation, configuration, database path, applying a scheduled database reset, the version
+fence, pre-migration backup, migration, host start) is logged at Critical, shown once in a message box, and ends the process
 with exit code 1. `StartupSequence` catches it and calls `HostStartupSteps.ReportFailure`, which hands the exception to
 `StartupFailureHandler`. The box never shows the exception text. It names the log folder only when the file logger was
 created. The handler guards everything that can throw, so the box and the exit always happen.
@@ -139,6 +165,8 @@ See [Rules by area](../../AGENTS.md#rules-by-area) in `AGENTS.md`.
 - `NexGrades.App/Infrastructure/StartupDatabaseMigrator.cs`
 - `NexGrades.App/Infrastructure/StartupResetOutcome.cs`
 - `NexGrades.App/Infrastructure/DatabaseResetFailedException.cs`
+- `NexGrades.Data/Services/DatabaseMigrationService.cs`
+- `NexGrades.Data/Services/DatabaseNewerThanAppException.cs`
 - `NexGrades.App/Shell/AbandonedResetNotice.cs`
 - `NexGrades.Domain/Maintenance/DatabaseResetService.cs`
 - `NexGrades.App/Localization/AppLanguageService.cs`
