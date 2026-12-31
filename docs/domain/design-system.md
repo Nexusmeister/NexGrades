@@ -189,6 +189,8 @@ Rows, top to bottom:
 1. The header, `Auto`. A `HeaderedContentControl` with `Ng.PageHeader`.
 2. The action bar, `Auto`. A `WrapPanel` with `Ng.ActionBar`. The main action comes first and uses
    `Appearance="Primary"`.
+   A button beside a taller element sets `VerticalAlignment`, or it stretches to that height: `Bottom` next to a
+   labelled field (`Ng.FormField`), so it lines up with the input, and `Center` next to text.
 3. Optional status rows, `Auto`. For example, the year lock bar.
 4. The content, `*`. A grid, a form in a `ScrollViewer`, or a list.
 
