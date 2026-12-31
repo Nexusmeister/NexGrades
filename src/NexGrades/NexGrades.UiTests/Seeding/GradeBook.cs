@@ -1,0 +1,84 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
+using NexGrades.Data.Entities;
+using NexGrades.Domain.Classes;
+using NexGrades.Domain.Grades;
+using NexGrades.Domain.Grading;
+using NexGrades.Domain.SchoolYears;
+using NexGrades.Domain.Students;
+using NexGrades.Domain.Subjects;
+
+namespace NexGrades.UiTests.Seeding;
+
+/// <summary>
+/// Fills a new database through the Domain services before the app starts, so that a test begins where its scenario
+/// begins and the data obeys the same rules as data typed into the app. Synthetic data only.
+/// </summary>
+internal sealed class GradeBook
+{
+    private readonly SeedContextFactory _factory;
+    private readonly SeedClock _clock = new();
+
+    private GradeBook(string databasePath) => _factory = new SeedContextFactory(databasePath);
+
+    /// <summary>The first day of the Active school year, which is the one that contains today.</summary>
+    public DateOnly FirstDay { get; private set; }
+
+    /// <summary>Creates the database at this path with its Active school year. Every student joins on its first day.</summary>
+    public static async Task<GradeBook> CreateAsync(string databasePath)
+    {
+        var book = new GradeBook(databasePath);
+        await using (var context = book._factory.CreateDbContext())
+        {
+            await context.Database.MigrateAsync();
+        }
+
+        var years = new SchoolYearService(book._factory, book._clock, NullLogger<SchoolYearService>.Instance);
+        await years.EnsureActiveYearAsync();
+        var year = await years.GetActiveYearAsync() ?? throw new InvalidOperationException("There is no Active school year.");
+        book.FirstDay = DateOnly.FromDateTime(year.StartDate);
+        book._clock.Now = year.StartDate;
+        return book;
+    }
+
+    public async Task<int> AddClassAsync(string name) => (await new ClassService(_factory).CreateClassAsync(name)).Id;
+
+    public async Task<int> AddStudentAsync(int classId, string firstName, string lastName) =>
+        (await new StudentService(_factory, _clock).CreateStudentAsync(firstName, lastName, classId)).Id;
+
+    /// <summary>Adds a subject with these grade categories and assigns it to the class. Returns the subject of that class.</summary>
+    public async Task<int> AddSubjectAsync(int classId, string name, string shortCode, params (string Name, decimal Weight)[] categories)
+    {
+        var subject = await new SubjectService(_factory, _clock).CreateSubjectAsync(
+            name, shortCode, [.. categories.Select(c => new BucketTemplateDraft(null, c.Name, c.Weight, IsArchived: false))]);
+        var assigned = await new SubjectAssignmentService(_factory, _clock).AssignSubjectsAsync(classId, [subject.Id], "Grades");
+        return assigned[0].Id;
+    }
+
+    public async Task<int> AddAssessmentAsync(int classSubjectId, string category, string title, DateOnly date)
+    {
+        await using var context = _factory.CreateDbContext();
+        var categoryId = await context.GradeBuckets
+            .Where(b => b.SubjectInstanceId == classSubjectId && b.Name == category)
+            .Select(b => b.Id)
+            .SingleAsync();
+        return (await new AssessmentService(_factory, _clock).CreateAssessmentAsync(categoryId, title, date)).Id;
+    }
+
+    /// <summary>Records a grade such as "2-" for an assessment.</summary>
+    public Task AddGradeAsync(int assessmentId, int studentId, string token) =>
+        new GradeService(_factory, _clock).RecordAssessmentGradeAsync(assessmentId, studentId, GradingScale.ValueForToken(token));
+
+    /// <summary>Exempts a student from a subject. Written directly, because no service and no page can do it.</summary>
+    public async Task ExemptAsync(int classSubjectId, int studentId)
+    {
+        await using var context = _factory.CreateDbContext();
+        _ = context.SubjectParticipations.Add(new SubjectParticipation
+        {
+            SubjectInstanceId = classSubjectId,
+            StudentId = studentId,
+            Mode = ParticipationMode.Exempt,
+        });
+        _ = await context.SaveChangesAsync();
+    }
+}

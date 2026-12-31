@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.IO;
 using System.Reflection;
 using System.Xml.Linq;
@@ -26,6 +27,24 @@ public sealed record AppVariant(string Theme, string Language)
             .Single(data => string.Equals((string?)data.Attribute("name"), key, StringComparison.Ordinal))
             .Element("value")!.Value;
     }
+
+    /// <summary>
+    /// The culture the app formats dates and numbers with: the Windows format when its language is the app's, otherwise
+    /// the default of the app's language ("Culture rules" in <c>docs/domain/ui-text-and-localization.md</c>).
+    /// </summary>
+    public CultureInfo FormatCulture
+    {
+        get
+        {
+            var (language, fallback) = string.Equals(Language, "German", StringComparison.Ordinal) ? ("de", "de-DE") : ("en", "en-GB");
+            return string.Equals(CultureInfo.CurrentCulture.TwoLetterISOLanguageName, language, StringComparison.Ordinal)
+                ? CultureInfo.CurrentCulture
+                : CultureInfo.GetCultureInfo(fallback);
+        }
+    }
+
+    /// <summary>The UI text of a resource key with its placeholders filled in, formatted as the app does.</summary>
+    public string Format(string key, params object[] values) => string.Format(FormatCulture, Text(key), values);
 
     /// <summary>A part of screenshot file names, e.g. <c>dark-german</c>.</summary>
     public override string ToString() => $"{Theme}-{Language}".ToLowerInvariant();
