@@ -40,12 +40,22 @@ of paying for the same mistake again.
 ### 2026-12-31: PR #353 (issue #350) Smoke start in CI
 
 - **Cost and friction:** nested agents did not work, so one agent did every role; the reviewer runs afterwards. `dev`
-  failed restore with NU1903, so both proof runs used a throwaway branch that also carried the pending package bump.
+  failed restore with NU1903, so the first proof runs used a throwaway branch that also carried the pending package bump, and `dev` was merged
+  in once PR #352 had fixed it.
   Deleting that remote branch was refused with HTTP 403. The artifact could not be downloaded from the container.
   No CI fix round for the change itself. The App smoke start does not apply (no App change).
 - **Lessons:**
   - Publish a CI result as an annotation too, so an agent can read it without downloading logs or artifacts.
   - Do not plan on deleting a remote branch from a cloud session.
+- **Repeat check:** none.
+
+### 2026-12-31: PR #352 (issue #351) Pin YamlDotNet to clear NU1903
+
+- **Cost and friction:** a new advisory failed the audit on every branch and blocked all other work. Dependabot PR #348
+  had the fix but could not be merged, because its SonarCloud check suite stayed queued with no run, so the change was
+  made again in this PR. One implementing agent; no role agents, because nested agents do not work in this session.
+- **Lessons:** when a required check never starts on a Dependabot PR, carry the same change in a normal PR instead of
+  waiting.
 - **Repeat check:** none.
 
 ### 2026-12-11: PR #341 (issue #338) Grade sheet detail panel: Save and Void hidden at default window size
