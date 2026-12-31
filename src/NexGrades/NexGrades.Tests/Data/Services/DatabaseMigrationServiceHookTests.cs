@@ -193,6 +193,46 @@ public sealed class DatabaseMigrationServiceHookTests : IDisposable
         Assert.NotEmpty((await ReadMigrationsAsync()).Pending);
     }
 
+    [Fact]
+    public async Task RunAsync_Migrates_WhenTheDatabaseFileIsEmpty()
+    {
+        await File.WriteAllBytesAsync(_path, []);
+        var calls = 0;
+
+        await CreateService().RunAsync(_ =>
+        {
+            calls++;
+            return Task.CompletedTask;
+        });
+
+        var (applied, pending) = await ReadMigrationsAsync();
+        Assert.Equal(0, calls);
+        Assert.NotEmpty(applied);
+        Assert.Empty(pending);
+    }
+
+    [Fact]
+    public async Task RunAsync_Migrates_WhenTheDatabaseHasNoMigrationHistoryTable()
+    {
+        await using (var context = new AppDbContext(_options))
+        {
+            _ = await context.Database.ExecuteSqlRawAsync("CREATE TABLE Unrelated (Id INTEGER)");
+        }
+
+        var calls = 0;
+
+        await CreateService().RunAsync(_ =>
+        {
+            calls++;
+            return Task.CompletedTask;
+        });
+
+        var (applied, pending) = await ReadMigrationsAsync();
+        Assert.Equal(0, calls);
+        Assert.NotEmpty(applied);
+        Assert.Empty(pending);
+    }
+
     private async Task AddUnknownMigrationAsync()
     {
         await using var context = new AppDbContext(_options);

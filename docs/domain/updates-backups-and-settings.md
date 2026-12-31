@@ -177,7 +177,7 @@ The reset replaces the whole database file, which is separate from the rule that
 An update never goes back to an older version, and a database that a newer version has migrated cannot be opened by an
 older one: see the [version fence](startup-logging-and-data-paths.md#version-fence). This applies to a portable copy
 kept in an old folder, or a stable version installed after a beta. The refused app does not check for updates, so the
-newest version has to be installed by hand. The other way back is to restore a backup made before the newer version
+version used last, or a newer one (which may be a beta), has to be installed by hand. The other way back is to restore a backup made before the newer version
 migrated the database, which loses what was entered since.
 
 ## Restart now

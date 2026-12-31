@@ -5,8 +5,8 @@
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <data name="Infrastructure_SaveDialog_ExcelFilter" xml:space="preserve"><value>Excel workbook (*.xlsx)|*.xlsx</value></data>
-  <data name="Infrastructure_Startup_DatabaseNewer" xml:space="preserve"><value>Your grade book was last used with a newer version of NexGrades, so this version cannot open it. Nothing was changed. Install the newest version of NexGrades and start it again.</value></data>
-  <data name="Infrastructure_Startup_DatabaseNewer_WithLogFolder_Format" xml:space="preserve"><value>Your grade book was last used with a newer version of NexGrades, so this version cannot open it. Nothing was changed. Install the newest version of NexGrades and start it again.
+  <data name="Infrastructure_Startup_DatabaseNewer" xml:space="preserve"><value>Your grade book was last used with a newer version of NexGrades, so this version cannot open it. Nothing was changed. Install the version of NexGrades you used last, or a newer one, and start it again. This may be a beta version.</value></data>
+  <data name="Infrastructure_Startup_DatabaseNewer_WithLogFolder_Format" xml:space="preserve"><value>Your grade book was last used with a newer version of NexGrades, so this version cannot open it. Nothing was changed. Install the version of NexGrades you used last, or a newer one, and start it again. This may be a beta version.
 
 Details were written to the log folder:
 {0}</value><comment>{0} is the path of the log folder.</comment></data>

@@ -99,6 +99,10 @@ The fence sees migrations only. A column must therefore not ship before the code
 before the fence existed do not have it. A developer who switches from a branch with a new migration back to another
 branch is stopped as well, and deletes the development database; there is no exception for Development.
 
+A development database from before August 2026 holds migration ids that were removed when the schema was replaced
+(`AddStudent`, `AddClasses`, `AddSubjects`, `AddClassIdToStudent`). It is refused with the same message, although
+nothing newer used it. No release ever had these migrations, and such a database already failed to start. Delete it.
+
 ## Startup failures
 
 A failure at any step (host creation, configuration, database path, applying a scheduled database reset, the version
@@ -174,7 +178,6 @@ See [Rules by area](../../AGENTS.md#rules-by-area) in `AGENTS.md`.
 - `NexGrades.App/Logging/FileLogging.cs`
 - `NexGrades.App/Logging/FileLoggingOptions.cs`
 - `NexGrades.App/Shell/ApplicationHostService.cs`
-- `NexGrades.Data/Services/DatabaseMigrationService.cs`
 - `Aspire/NexGrades.ServiceDefaults/ServiceDefaultsExtensions.cs`
 
 ## Related
