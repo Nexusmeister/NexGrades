@@ -37,6 +37,13 @@ of paying for the same mistake again.
 
 ## Entries
 
+### 2026-12-31: PR #356 (issue #355) Refuse a database from a newer version
+
+- **Cost and friction:** none so far. One implementing agent; no role agents, because nested agents do not work in this
+  session. `NexGrades.App.Tests` and the smoke start cannot run in the Linux container and rest on CI.
+- **Lessons:** a guard for older versions has to ship before the schema change it guards, so it went in on its own.
+- **Repeat check:** none.
+
 ### 2026-12-31: PR #352 (issue #351) Pin YamlDotNet to clear NU1903
 
 - **Cost and friction:** a new advisory failed the audit on every branch and blocked all other work. Dependabot PR #348
