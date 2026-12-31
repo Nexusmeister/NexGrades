@@ -237,12 +237,12 @@ No schema change. The projections carry a `ParentId` that is always null for now
 
 **Domain, `Grading/`.**
 
-- `BucketTree` (public static): `MaxDepth`, `PathSeparator`, and
-  `Build<T>(IEnumerable<T> nodes, Func<T, int> id, Func<T, int?> parentId, Func<T, int> sortOrder, Func<T, string>
-  name)`, which returns the top-level `BucketTreeNode<T>` list. A node has `Item`, `Parent`, `Children`, `Depth`,
-  `Path` and `IsLeaf`. Siblings are ordered by sort order, then id. The input holds active categories only. A node
-  whose parent is not in the input counts as top level, so nothing is hidden. A cycle throws
-  `InvariantViolationException`. `Flatten` returns the nodes with a parent before its children.
+- `BucketTree` (public static) has `MaxDepth`, `PathSeparator`, `Flatten` and
+  `Build<T>(IEnumerable<T> nodes, Func<T, int> id, Func<T, int?> parentId, Func<T, int> order, Func<T, string> name)`.
+  `Build` returns the top-level `BucketTreeNode<T>` list. A node has `Item`, `Parent`, `Children`, `Depth`, `Path` and
+  `IsLeaf`. Siblings are ordered by sort order, then id. The input holds active categories only. A node whose parent is
+  not in the input counts as top level, so nothing is hidden. A cycle throws `InvariantViolationException`. `Flatten`
+  returns the nodes with a parent before its children.
 - `AverageCalculator.WeightedAverage(IEnumerable<WeightedBucketAverage>)` takes over the body of `SubjectAverage`, and
   `SubjectAverage` calls it.
 - `GradeSheetAverages.Compute` keeps its signature and recurses. `BucketAverages` has an entry for every node. Only
@@ -407,8 +407,8 @@ Migration `AddGradeLevels` with two `AddColumn` and nothing else.
   An unknown class, a class that is not Active and a level outside 1 to 13 are refused. The interceptor locks and audits
   it, because `ClassInstance` has a year. It changes no subject instance.
 - `RolloverService.RollClassInstanceForwardAsync` gets `int? gradeLevelOverride = null` before the cancellation token
-  and stores it on the new class. The level comes from the new class. `ClassRolloverState` gets `int?
-  SuggestedGradeLevelOverride`: the old override plus one, at most 13, or null without an override.
+  and stores it on the new class. The level comes from the new class. `ClassRolloverState` gets
+  `int? SuggestedGradeLevelOverride`: the old override plus one, at most 13, or null without an override.
 - `GradeBucketSnapshot.AddBuckets(context, subjectInstanceId, subject, int? gradeLevel)` uses the level's layout when it
   has an active template. Otherwise it uses the default layout, after `EnsureActiveTemplate`, which from now on looks at
   default templates only. `SubjectAssignmentService` resolves the level for each class separately.

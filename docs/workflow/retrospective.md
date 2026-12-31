@@ -50,6 +50,15 @@ of paying for the same mistake again.
     of a later one.
 - **Repeat check:** none found; the lead's check after the merge is authoritative.
 
+### 2026-12-31: PR #352 (issue #351) Pin YamlDotNet to clear NU1903
+
+- **Cost and friction:** a new advisory failed the audit on every branch and blocked all other work. Dependabot PR #348
+  had the fix but could not be merged, because its SonarCloud check suite stayed queued with no run, so the change was
+  made again in this PR. One implementing agent; no role agents, because nested agents do not work in this session.
+- **Lessons:** when a required check never starts on a Dependabot PR, carry the same change in a normal PR instead of
+  waiting.
+- **Repeat check:** none.
+
 ### 2026-12-11: PR #341 (issue #338) Grade sheet detail panel: Save and Void hidden at default window size
 
 - **Cost and friction:** no CI fix rounds. Two review rounds (reviewer, sonnet). The first gave "Ready to merge"
