@@ -21,6 +21,32 @@ Beta release tags (`v0.1.2-beta.4`) are tags with the `v` prefix as well, so Min
 version, which keeps the table above true. A local clone that fetched the beta tags shows `X.Y.Z-beta.N.<height>`
 versions; delete them locally if that bothers you (`git tag --list 'v*-beta.*'` piped to `git tag -d`).
 
+## Smoke start gate
+
+The `build` job of `ci.yml` starts the App once on every run, on every branch and pull request. The `Smoke start` step
+runs `.github/scripts/Test-SmokeStart.ps1` against the Debug build of the `Build` step, in Development with a new,
+empty database and settings file in a temp folder. It waits 30 seconds and fails unless all of these hold:
+
+- the log lines of this start contain at least one "starting on" line,
+- they contain no `[ERR]` or `[FTL]` line,
+- the app did not exit during the wait,
+- the app shows no message box (the startup failure box).
+
+**Release impact:** `release-beta` and `release-stable` need the `build` job, so a failing smoke start also blocks the
+beta of a push to `dev` and the stable release of a push to `main`.
+
+**Reading the result:** the step prints one line starting with `Smoke start passed.` or `Smoke start failed:`, with the
+counts. The same line is an annotation of the check run `build`. After a failure the run also has the artifact
+`smoke-start-log` (kept for 5 days) with that line and the log lines of the start. The database is new and empty, so
+the log holds no user data.
+
+A push run builds the pushed commit itself. A pull request run builds the merge of the head with the base branch.
+
+It only shows that the app starts. It is no UI test, and it does not show that a page other than the ones opened at
+startup loads. You can also run the script on Windows after building, from the repository root:
+`./.github/scripts/Test-SmokeStart.ps1 -OutputDirectory "$env:TEMP\smoke-start"`. It reads the log folder in
+`%LOCALAPPDATA%\NexGrades\logs`, which cannot be moved, so close other running copies of the app first.
+
 ## Betas (push to `dev`)
 
 Only the tip of `dev` is published. Every push to `dev` that passes the test and build jobs publishes a GitHub
