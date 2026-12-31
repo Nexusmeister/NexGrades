@@ -35,11 +35,6 @@ public sealed partial class ClosedYearsViewModel(
     {
         try
         {
-            if (!string.Equals(TextResources.UiCulture.TwoLetterISOLanguageName, "de", StringComparison.Ordinal))
-            {
-                throw new InvalidOperationException("Temporary failing load.");
-            }
-
             var states = await monitor.LoadClosedYearsAsync(cancellationToken);
             LoadFailed = false;
 
