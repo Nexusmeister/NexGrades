@@ -42,7 +42,9 @@ locked, so the edit needs no unlock. The id of the year does not change. `FindPl
 rollover states and `YearCloseService.CloseAndActivateNextYearAsync` therefore still find and use the same year,
 and the start stays after the `Active` year ends.
 
-Classes that were already rolled into the planned year keep their joined dates when the start date changes; see
+When the start date changes, the joined dates of the year's enrollments that equal the old start move to the new one,
+in the same transaction. `UpdatePlannedYearAsync` returns a `PlannedYearUpdate` with the number moved, and the success
+message names it. Which dates stay is described under
 [Joined date after a rollover](students-and-enrollment.md#joined-date-after-a-rollover).
 
 In the App, the School year page shows the planned year in its overview and in its next-year step. Once the
@@ -87,6 +89,9 @@ ids in an issue are for linking only.
   assigned subject instances. An unassigned subject is hidden, so it raises none. `BucketWeightsNotHundred` counts
   the weights of active buckets only; archived buckets are ignored.
 
+A student is checked when the enrollment is active now, or on the year's first day when that is still ahead, as it is
+after a year was ended early. A rollover uses the same rule.
+
 A grade counts for readiness only while neither it nor its assessment is voided; see
 [Grades, assessments and averages](grades-assessments-and-averages.md).
 
@@ -121,6 +126,7 @@ See [Rules by area](../../AGENTS.md#rules-by-area) in `AGENTS.md`.
 - `NexGrades.Data/Entities/SchoolYear.cs`
 - `NexGrades.Domain/SchoolYears/SchoolYearService.cs`
 - `NexGrades.Domain/SchoolYears/YearCloseService.cs`
+- `NexGrades.Domain/SchoolYears/PlannedYearUpdate.cs`
 - `NexGrades.App/Features/SchoolYears/SchoolYearViewModel.cs`
 - `NexGrades.Domain/SchoolYears/CloseReadiness.cs`
 - `NexGrades.Domain/SchoolYears/CloseReadinessIssue.cs`

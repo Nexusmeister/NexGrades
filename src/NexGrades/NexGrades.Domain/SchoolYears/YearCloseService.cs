@@ -40,11 +40,10 @@ public sealed partial class YearCloseService(IDbContextFactory<AppDbContext> con
     private async Task<CloseReadiness> GetCloseReadinessAsync(
         AppDbContext context, int schoolYearId, CancellationToken cancellationToken)
     {
-        var schoolYearExists = await context.SchoolYears.AnyAsync(sy => sy.Id == schoolYearId, cancellationToken);
-        if (!schoolYearExists)
-        {
-            throw new InvariantViolationException($"School year {schoolYearId} does not exist.");
-        }
+        var schoolYear = await context.SchoolYears.AsNoTracking()
+            .FirstOrDefaultAsync(sy => sy.Id == schoolYearId, cancellationToken)
+            ?? throw new InvariantViolationException($"School year {schoolYearId} does not exist.");
+        var membersAsOf = EnrollmentActivity.MembersAsOf(schoolYear, clock);
 
         // Several collections are included, so split the query to avoid a cartesian explosion of joined rows.
         var classInstances = await context.ClassInstances
@@ -68,7 +67,7 @@ public sealed partial class YearCloseService(IDbContextFactory<AppDbContext> con
             }
 
             var activeStudentIds = classInstance.Enrollments
-                .Where(e => EnrollmentActivity.IsActive(e, clock))
+                .Where(e => EnrollmentActivity.IsActive(e, membersAsOf))
                 .Select(e => e.StudentId)
                 .ToHashSet();
 

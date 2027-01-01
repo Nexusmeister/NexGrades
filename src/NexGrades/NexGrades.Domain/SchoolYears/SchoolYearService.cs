@@ -219,13 +219,19 @@ public sealed partial class SchoolYearService(IDbContextFactory<AppDbContext> co
     /// year can be edited: the Active year is running and a Closed year is history, even while unlocked. The new
     /// dates must not leave an assessment or grade of the year outside them (voided ones count too, because
     /// un-voiding them must stay possible).
+    /// <para>
+    /// When the start date changes, the enrollments of the year that join on the old first day, as a rollover sets
+    /// them, move to the new first day in the same transaction. Other joined dates were set by hand and stay, and so
+    /// does one whose student would then have left on or before it.
+    /// </para>
     /// </summary>
+    /// <returns>The saved year and how many joined dates moved with it.</returns>
     /// <exception cref="InvariantViolationException">
     /// The year is missing or not Planned, there is no Active year, the label is empty or in use by another year, the
     /// dates are not a valid range, the range does not start after the Active year ends, it overlaps another year, or
     /// an assessment or grade of the year would lie outside the new dates.
     /// </exception>
-    public Task<SchoolYearSummary> UpdatePlannedYearAsync(
+    public Task<PlannedYearUpdate> UpdatePlannedYearAsync(
         int schoolYearId, SchoolYearDraft draft, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(draft);
@@ -255,6 +261,9 @@ public sealed partial class SchoolYearService(IDbContextFactory<AppDbContext> co
             EnsureDraftFits(active, draft, label, [.. years.Where(sy => sy.Id != schoolYearId)]);
             await EnsureNoDatedRecordsOutsideAsync(context, schoolYearId, draft, cancellationToken);
 
+            var movedJoinedDates = await MoveJoinedDatesAsync(
+                context, schoolYearId, schoolYear.StartDate, draft.StartDate, cancellationToken);
+
             schoolYear.Label = label;
             schoolYear.StartDate = draft.StartDate;
             schoolYear.EndDate = draft.EndDate;
@@ -263,8 +272,36 @@ public sealed partial class SchoolYearService(IDbContextFactory<AppDbContext> co
             await transaction.CommitAsync(cancellationToken);
             LogPlannedYearUpdated();
 
-            return new SchoolYearSummary(schoolYear.Id, schoolYear.Label, schoolYear.StartDate, schoolYear.EndDate, schoolYear.Status);
+            return new PlannedYearUpdate(
+                new SchoolYearSummary(schoolYear.Id, schoolYear.Label, schoolYear.StartDate, schoolYear.EndDate, schoolYear.Status),
+                movedJoinedDates);
         });
+    }
+
+    /// <summary>
+    /// Moves the joined dates that equal <paramref name="oldStart"/> to <paramref name="newStart"/>, date-only, and
+    /// returns how many moved. The caller saves.
+    /// </summary>
+    private static async Task<int> MoveJoinedDatesAsync(
+        AppDbContext context, int schoolYearId, DateTime oldStart, DateTime newStart, CancellationToken cancellationToken)
+    {
+        if (oldStart.Date == newStart.Date)
+        {
+            return 0;
+        }
+
+        var enrollments = await context.Enrollments
+            .Where(e => e.ClassInstance.SchoolYearId == schoolYearId)
+            .ToListAsync(cancellationToken);
+        var moving = enrollments
+            .Where(e => e.JoinedOn.Date == oldStart.Date && (e.LeftOn is not { } leftOn || newStart.Date < leftOn.Date))
+            .ToList();
+        foreach (var enrollment in moving)
+        {
+            enrollment.JoinedOn = newStart.Date;
+        }
+
+        return moving.Count;
     }
 
     /// <summary>

@@ -37,6 +37,14 @@ of paying for the same mistake again.
 
 ## Entries
 
+### 2027-01-01: PR #TBD (issue #420) Move joined dates with the planned year's start
+
+- **Cost and friction:** none so far. The close readiness check had the same "not started yet" gap as the rollover,
+  found by the review of #421; both now use one rule.
+- **Lessons:**
+  - When a stored date moves into the future, check every filter that compares it with the clock.
+- **Repeat check:** PR #421.
+
 ### 2027-01-01: PR #421 (issue #415) Rolled-forward students join on the first day of the new year
 
 - **Cost and friction:** a first version carried every student who had not left, which broke an existing test; the

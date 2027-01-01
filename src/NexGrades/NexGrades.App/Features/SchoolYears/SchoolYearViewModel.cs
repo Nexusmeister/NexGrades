@@ -455,8 +455,9 @@ public sealed partial class SchoolYearViewModel(
             return;
         }
 
+        var movedJoinedDates = 0;
         var saved = await RunGuardedAsync(
-            async () => _ = await schoolYearService.UpdatePlannedYearAsync(nextYear.Id, new SchoolYearDraft(NextYearLabel, start, end)),
+            async () => movedJoinedDates = (await schoolYearService.UpdatePlannedYearAsync(nextYear.Id, new SchoolYearDraft(NextYearLabel, start, end))).MovedJoinedDates,
             SchoolYearAction.SaveNextYear,
             TextResources.Text("SchoolYears_NextYear_SaveFailed"));
         if (!saved)
@@ -464,7 +465,12 @@ public sealed partial class SchoolYearViewModel(
             return;
         }
 
-        ShowSuccess(TextResources.Text("SchoolYears_NextYear_Saved"));
+        ShowSuccess(movedJoinedDates switch
+        {
+            0 => TextResources.Text("SchoolYears_NextYear_Saved"),
+            1 => TextResources.Format("SchoolYears_NextYear_Saved_Moved_One_Format", movedJoinedDates),
+            _ => TextResources.Format("SchoolYears_NextYear_Saved_Moved_Many_Format", movedJoinedDates),
+        });
         await ReloadAsync();
     }
 

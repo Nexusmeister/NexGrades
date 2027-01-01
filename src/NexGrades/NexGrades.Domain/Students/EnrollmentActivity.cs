@@ -27,6 +27,14 @@ internal static class EnrollmentActivity
         joinedOn <= asOf && (leftOn is null || asOf < leftOn);
 
     /// <summary>
+    /// The instant that decides who is a member of a class of <paramref name="year"/>: now, but not before the year's
+    /// first day. A year that is ended early is Active before it starts, and the enrollments that a rollover gave it
+    /// begin on that first day. Used when the class is rolled forward and when the year's close readiness is checked.
+    /// </summary>
+    public static DateTime MembersAsOf(SchoolYear year, IClock clock) =>
+        clock.Now > year.StartDate.Date ? clock.Now : year.StartDate.Date;
+
+    /// <summary>
     /// Day-based variant for grades and assessments, which carry a date without a time. Enrollment dates may
     /// include a time of day (a student added at 09:15 is on the roll for that whole day), so only their date
     /// part counts. The leave date is exclusive: the student is not active on the day they left.
