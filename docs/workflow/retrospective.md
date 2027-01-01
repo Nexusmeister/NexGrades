@@ -37,7 +37,7 @@ of paying for the same mistake again.
 
 ## Entries
 
-### 2027-01-01: PR #PRNUM (issue #374) UI tests of the end of a school year and of a closed one
+### 2027-01-01: PR #423 (issue #374) UI tests of the end of a school year and of a closed one
 
 - **Cost and friction:** four of the first seventeen tests failed because of the tests themselves: a row name without the
   date it ends with, an empty list taken for a hidden one, an assertion that ran a second time in the opposite state. One
