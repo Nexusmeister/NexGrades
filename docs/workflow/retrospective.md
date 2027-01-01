@@ -37,6 +37,13 @@ of paying for the same mistake again.
 
 ## Entries
 
+### 2027-01-01: PR #425 (issue #416) Upgrade test on the released beta's own schema
+
+- **Cost and friction:** one review finding on #418: the first upgrade test built the old database with this build's
+  migrations, so an edited released migration would have gone unnoticed.
+- **Lessons:** an upgrade test takes the old schema from the old build, never from the code under test.
+- **Repeat check:** none.
+
 ### 2027-01-01: PR #418 (issue #416) Ready for dev: upgrade test of a released database
 
 - **Cost and friction:** one agent did every role (nested agents are not available).
