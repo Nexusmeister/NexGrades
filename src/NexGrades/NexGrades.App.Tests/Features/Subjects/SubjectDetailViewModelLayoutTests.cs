@@ -214,6 +214,39 @@ public class SubjectDetailViewModelLayoutTests
         Assert.All(stored, t => Assert.Null(t.ArchivedOn));
     });
 
+    // A category that was archived before the layout was removed must stay archived: restoring everything that is
+    // archived would bring it back, and the weights would add up to 130.
+    [Fact]
+    public Task AddLayoutCommand_LeavesAnEarlierArchivedCategoryArchived_AfterASavedRemoval() => StaTestRunner.RunAsync(async () =>
+    {
+        using var env = new LockTestEnvironment(Now);
+        var id = (await new SubjectService(env.Factory, env.Clock).CreateSubjectAsync(
+            "Subject A", "SA", [T("Main", 100m)], [new(5, [T("Old", 30m), T("Oral", 30m), T("Written", 40m)])])).Id;
+        var (archiving, _) = await OpenAsync(env, id);
+        Show(archiving, 5);
+        archiving.Editor.ArchiveCommand.Execute(archiving.Templates[0]);
+        archiving.Templates[0].WeightText = "40";
+        archiving.Templates[1].WeightText = "60";
+        await archiving.SaveCommand.ExecuteAsync(null);
+        var (removing, _) = await OpenAsync(env, id);
+        Show(removing, 5);
+        await removing.RemoveLayoutCommand.ExecuteAsync(null);
+        await removing.SaveCommand.ExecuteAsync(null);
+        var archivedFirst = (await ReadLevelAsync(env, 5)).Single(t => t.Name == "Old").ArchivedOn;
+
+        var (viewModel, _) = await OpenAsync(env, id);
+        Add(viewModel, 5);
+
+        Assert.Equal(["Oral 40", "Written 60"], Rows(viewModel));
+        Assert.Equal(["Old"], viewModel.ArchivedTemplates.Select(r => r.Name));
+        Assert.False(viewModel.HasTemplateIssue);
+        await viewModel.SaveCommand.ExecuteAsync(null);
+
+        var stored = await ReadLevelAsync(env, 5);
+        Assert.Equal(["Oral", "Written"], stored.Where(t => t.ArchivedOn is null).Select(t => t.Name).Order(StringComparer.Ordinal));
+        Assert.Equal(archivedFirst, stored.Single(t => t.Name == "Old").ArchivedOn);
+    });
+
     [Fact]
     public Task TemplateIssueText_NamesTheLayout_AndSaveIsRefused() => StaTestRunner.RunAsync(async () =>
     {

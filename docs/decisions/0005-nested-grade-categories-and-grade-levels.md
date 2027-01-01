@@ -221,6 +221,8 @@ What this changes for the safety of the slices:
 - `dev` is merged into the integration branch regularly. If `dev` has gained a migration, the migrations of the branch
   are removed and generated again after it. If a slice changes a migration that is on the branch only, it is generated
   again as well. Both give it a new id, so the fence stops outdated development databases.
+- `ReleasedBetaUpgradeTests` upgrades the rows of a school that a released beta wrote through its own services and
+  compares every row and every average with what that beta computed.
 - CI runs `build` (with the smoke start) and `test` for a push to any branch, but the package check only for a pull
   request against `dev` or `main`. The pull request that takes the branch to `dev` therefore has to pass everything
   again, together with an upgrade of a database made by the latest beta. `BucketParentsMigrationTests` (S2) starts from

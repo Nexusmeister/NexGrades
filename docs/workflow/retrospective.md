@@ -37,6 +37,13 @@ of paying for the same mistake again.
 
 ## Entries
 
+### 2027-01-01: PR #418 (issue #416) Ready for dev: upgrade test of a released database
+
+- **Cost and friction:** one agent did every role (nested agents are not available).
+- **Lessons:** an upgrade test can be built from a released tag without a database file: let the old build's services
+  write the data, keep its rows and its answers as text, and compare after the upgrade.
+- **Repeat check:** none.
+
 ### 2027-01-01: PR #408 (issue #406) Grade levels S6: the UI
 
 - **Cost and friction:** one agent did every role (nested agents are not available). A second sync of `dev` came in

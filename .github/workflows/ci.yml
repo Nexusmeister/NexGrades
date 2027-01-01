@@ -111,13 +111,14 @@ jobs:
     timeout-minutes: 10
     strategy:
       fail-fast: false
-      # The filters must stay complementary, so that every test runs in exactly one part.
+      # The filters must stay complementary and disjoint, so that every test runs in exactly one part: `grades` takes
+      # its folder first, and the other two exclude it.
       matrix:
         include:
           - part: grades
             filter: FullyQualifiedName~.Grades.
           - part: categories
-            filter: FullyQualifiedName~.Nested|FullyQualifiedName~.GradeLevelTests
+            filter: (FullyQualifiedName~.Nested|FullyQualifiedName~.GradeLevelTests)&FullyQualifiedName!~.Grades.
           - part: other
             filter: FullyQualifiedName!~.Grades.&FullyQualifiedName!~.Nested&FullyQualifiedName!~.GradeLevelTests
     defaults:
