@@ -37,6 +37,12 @@ of paying for the same mistake again.
 
 ## Entries
 
+### 2027-01-01: PR #402 (issue #399) Show where the data is instead of a folder choice with no effect
+
+- **Cost and friction:** none so far; one build round for a using directive that became unused.
+- **Lessons:** when a view model loses its last observable property, drop the toolkit using with it.
+- **Repeat check:** none.
+
 ### 2027-01-01: PR #394 (issues #385, #388) Grade sheet: unsaved input in the assessment forms and details
 
 - **Cost and friction:** one review round. The first version saved the typed details only together with a changed grade;

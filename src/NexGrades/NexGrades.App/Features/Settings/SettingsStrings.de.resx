@@ -14,8 +14,11 @@
   <data name="Settings_Language_SaveFailed_Message" xml:space="preserve"><value>Die Sprache konnte nicht gespeichert werden.</value></data>
   <data name="Settings_Page_Title" xml:space="preserve"><value>Einstellungen</value></data>
   <data name="Settings_SaveLocation_Header" xml:space="preserve"><value>Speicherort</value></data>
-  <data name="Settings_SaveLocation_Description" xml:space="preserve"><value>Ordner zum Speichern der App-Daten auswählen</value></data>
-  <data name="Settings_SaveLocation_Select" xml:space="preserve"><value>Ordner auswählen</value></data>
+  <data name="Settings_SaveLocation_Description" xml:space="preserve"><value>Der Ordner, in dem die Datenbank mit Ihrem Notenbuch liegt.</value></data>
+  <data name="Settings_SaveLocation_Open" xml:space="preserve"><value>Datenordner öffnen</value></data>
+  <data name="Settings_SaveLocation_Open_Tooltip" xml:space="preserve"><value>Den Ordner mit der Datenbank Ihres Notenbuchs öffnen</value></data>
+  <data name="Settings_SaveLocation_Unavailable" xml:space="preserve"><value>Diese Datenbank liegt in keinem Ordner.</value></data>
+  <data name="Settings_SaveLocation_OpenFailed" xml:space="preserve"><value>Der Datenordner konnte nicht geöffnet werden.</value></data>
   <data name="Settings_Logs_Header" xml:space="preserve"><value>Protokolldateien</value></data>
   <data name="Settings_Logs_Description" xml:space="preserve"><value>Öffnet den Ordner mit den Protokolldateien der Anwendung, für den Support.</value></data>
   <data name="Settings_Logs_Open" xml:space="preserve"><value>Protokollordner öffnen</value></data>
@@ -35,10 +38,6 @@
   <data name="Settings_Theme_Light" xml:space="preserve"><value>Hell</value></data>
   <data name="Settings_Theme_Dark" xml:space="preserve"><value>Dunkel</value></data>
   <data name="Settings_Theme_SaveFailed" xml:space="preserve"><value>Das Design konnte nicht gespeichert werden. Es gilt, bis Sie NexGrades schließen.</value></data>
-  <data name="Settings_SaveLocation_TooMany_Title" xml:space="preserve"><value>Zu viele Ordner</value></data>
-  <data name="Settings_SaveLocation_TooMany_Message" xml:space="preserve"><value>Wählen Sie einen einzelnen Ordner aus.</value></data>
-  <data name="Settings_SaveLocation_Missing_Title" xml:space="preserve"><value>Fehlende Einstellung</value></data>
-  <data name="Settings_SaveLocation_Missing_Message" xml:space="preserve"><value>Ein Speicherort muss ausgewählt werden. Es wird auf den Standardspeicherort in „Dokumente“ zurückgegriffen.</value></data>
   <data name="Settings_Logs_OpenFailed" xml:space="preserve"><value>Der Protokollordner konnte nicht geöffnet werden.</value></data>
   <data name="Settings_Updates_Version_Format" xml:space="preserve"><value>Version {0}</value><comment>{0} is the version number of the running app.</comment></data>
   <data name="Settings_Updates_UpToDate" xml:space="preserve"><value>NexGrades ist auf dem neuesten Stand.</value></data>

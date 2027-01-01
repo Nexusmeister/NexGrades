@@ -230,6 +230,7 @@ proposal, and notes. The English column is quoted from the code where it exists.
 | English | English | Language names are always shown in their own language. |
 | Deutsch | Deutsch | Language names are always shown in their own language. |
 | save location | Speicherort | Folder where the database is kept. |
+| open data folder | Datenordner öffnen | Button. |
 | log files | Protokolldateien | Alternative: "Logdateien". |
 | open log folder | Protokollordner öffnen | Button. |
 | updates | Updates | Section heading. Alternative: "Aktualisierungen". |
