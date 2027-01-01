@@ -115,10 +115,29 @@ public sealed partial class SubjectClassAssigner(
             return;
         }
 
+        ShowAssigned(choices, classInstanceIds);
+    }
+
+    /// <summary>
+    /// Reports the assignment, and names the classes that got the default layout because their grade level is unknown.
+    /// </summary>
+    private void ShowAssigned(SubjectClassChoices choices, IReadOnlyList<int> classInstanceIds)
+    {
         var message = classInstanceIds.Count == 1
             ? TextResources.Format("Subjects_AssignClasses_Success_One_Format", choices.Classes.First(c => c.ClassInstanceId == classInstanceIds[0]).Name)
             : TextResources.Format("Subjects_AssignClasses_Success_Many_Format", classInstanceIds.Count);
-        snackbar.Show(TextResources.Text("Common_Success"), message, ControlAppearance.Success, new SymbolIcon(SymbolRegular.CheckmarkCircle24), TimeSpan.FromSeconds(5));
+        var usingDefault = choices.Classes
+            .Where(c => c.GetsDefaultForUnknownLevel && classInstanceIds.Contains(c.ClassInstanceId))
+            .Select(c => c.Name)
+            .ToList();
+        var timeout = TimeSpan.FromSeconds(5);
+        if (usingDefault.Count > 0)
+        {
+            message += " " + TextResources.Format("Subjects_AssignClasses_DefaultLayout_Format", string.Join(", ", usingDefault));
+            timeout = TimeSpan.FromSeconds(12);
+        }
+
+        snackbar.Show(TextResources.Text("Common_Success"), message, ControlAppearance.Success, new SymbolIcon(SymbolRegular.CheckmarkCircle24), timeout);
     }
 
     private void ShowInfo(string message) =>

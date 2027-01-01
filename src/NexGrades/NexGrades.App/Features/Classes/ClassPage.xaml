@@ -85,6 +85,27 @@
                                   Text="{Binding ViewModel.NameReadOnlyHint}"
                                   Visibility="{Binding ViewModel.HasNameReadOnlyHint, Converter={StaticResource BooleanToVisibilityConverter}}" />
 
+                    <HeaderedContentControl Header="{loc:Text Classes_ClassPage_GradeLevel_Header}"
+                                            Margin="{StaticResource Ng.Margin.Related}"
+                                            Style="{StaticResource Ng.FormField}"
+                                            Visibility="{Binding ViewModel.IsEditing, Converter={StaticResource BooleanToVisibilityConverter}}">
+                        <ComboBox MinWidth="200"
+                                  HorizontalAlignment="Left"
+                                  AutomationProperties.AutomationId="Class.GradeLevel"
+                                  AutomationProperties.Name="{loc:Text Classes_ClassPage_GradeLevel_Header}"
+                                  IsEnabled="{Binding ViewModel.IsGradeLevelEditable}"
+                                  ItemsSource="{Binding ViewModel.GradeLevelChoices}"
+                                  DisplayMemberPath="Label"
+                                  ItemContainerStyle="{StaticResource Ng.ComboBoxItem.Label}"
+                                  SelectedItem="{Binding ViewModel.SelectedGradeLevel, Mode=TwoWay}" />
+                    </HeaderedContentControl>
+                    <ui:TextBlock Margin="{StaticResource Ng.Margin.Block}"
+                                  FontTypography="Caption"
+                                  Foreground="{DynamicResource Ng.Brush.TextSecondary}"
+                                  TextWrapping="Wrap"
+                                  Text="{loc:Text Classes_ClassPage_GradeLevel_Hint}"
+                                  Visibility="{Binding ViewModel.IsEditing, Converter={StaticResource BooleanToVisibilityConverter}}" />
+
                     <!-- Why Save is disabled -->
                     <ui:TextBlock Margin="{StaticResource Ng.Margin.Block}"
                                   FontTypography="Caption"
@@ -212,6 +233,12 @@
                                    AutomationProperties.AutomationId="Class.AssignSubjects"
                                    Command="{Binding ViewModel.AssignSubjectsCommand}"
                                    Visibility="{Binding ViewModel.ShowSubjectActions, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                        <ui:TextBlock Margin="{StaticResource Ng.Margin.Related}"
+                                      FontTypography="Caption"
+                                      Foreground="{DynamicResource Ng.Brush.TextSecondary}"
+                                      TextWrapping="Wrap"
+                                      Text="{loc:Text Classes_ClassPage_Subjects_SaveGradeLevel_Hint}"
+                                      Visibility="{Binding ViewModel.ShowGradeLevelUnsavedHint, Converter={StaticResource BooleanToVisibilityConverter}}" />
                         <ui:TextBlock Margin="{StaticResource Ng.Margin.Related}"
                                       FontTypography="Caption"
                                       Foreground="{DynamicResource Ng.Brush.TextSecondary}"

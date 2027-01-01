@@ -37,6 +37,7 @@ public class GradeLevelsTests
     [InlineData("14a")]
     [InlineData("-5")]
     [InlineData("٣a")]
+    [InlineData("5\U0001D7D0")]
     public void FromClassName_ReturnsNull_WhenTheNameCanMeanSomethingElse(string? name) =>
         Assert.Null(GradeLevels.FromClassName(name));
 

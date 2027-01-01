@@ -15,6 +15,9 @@ public partial class SubjectDetailPage : INavigableView<SubjectDetailViewModel>
         DataContext = this;
 
         InitializeComponent();
+
+        // The button that removed the layout is gone, so the keyboard focus would be lost.
+        ViewModel.LayoutRemoved += (_, _) => LayoutSelector.Focus();
     }
 
     /// <summary>The view model that drives this page.</summary>

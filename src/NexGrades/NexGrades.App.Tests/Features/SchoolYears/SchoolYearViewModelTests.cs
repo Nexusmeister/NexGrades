@@ -149,7 +149,7 @@ public class SchoolYearViewModelTests
         Assert.Equal("Error", env.FakeSnackbar.Titles[0]);
     });
 
-    // The page shows no grade level yet, but it must not lose one that a newer version stored (decision record 0005).
+    // A stored level is suggested one higher and passed on without the teacher touching it (decision record 0005).
     [Fact]
     public Task ApplyClassChoicesCommand_PassesAStoredGradeLevelOn_WhenRollingClassesForward() => StaTestRunner.RunAsync(async () =>
     {
@@ -198,6 +198,36 @@ public class SchoolYearViewModelTests
         Assert.Equal(
             [("1/2", 2, "Level 2"), ("Igel", 2, "Level 2"), ("Test class", null, "Default"), ("Top", 13, "Default")],
             rolled.Select(ci => (ci.Name, ci.GradeLevelOverride, ci.Bucket)));
+    });
+
+    [Fact]
+    public Task ApplyClassChoicesCommand_StoresTheGradeLevelTheTeacherChose() => StaTestRunner.RunAsync(async () =>
+    {
+        using var env = new LockTestEnvironment(Now);
+        var plannedId = await SeedActiveAndPlannedAsync(env);
+        await using (var context = new AppDbContext(env.Options))
+        {
+            var activeId = await context.SchoolYears.Where(sy => sy.Status == SchoolYearStatus.Active).Select(sy => sy.Id).SingleAsync();
+            context.ClassInstances.Add(new ClassInstance
+            {
+                Name = "Test class",
+                SchoolYearId = activeId,
+                ClassGroup = new ClassGroup { CohortLabel = "Test cohort", FoundedInSchoolYearId = activeId },
+            });
+            await context.SaveChangesAsync();
+        }
+
+        var viewModel = Create(env, ContentDialogResult.Primary).ViewModel;
+        await viewModel.OnNavigatedToAsync();
+        var row = Assert.Single(viewModel.Classes);
+        row.Choice = ClassYearEndChoice.RollForward;
+        row.NewName = "Test class";
+        row.SelectedGradeLevel = row.GradeLevelChoices.Single(o => o.Level == 8);
+
+        await viewModel.ApplyClassChoicesCommand.ExecuteAsync(null);
+
+        await using var verify = new AppDbContext(env.Options);
+        Assert.Equal(8, (await verify.ClassInstances.AsNoTracking().SingleAsync(ci => ci.SchoolYearId == plannedId)).GradeLevelOverride);
     });
 
     [Fact]

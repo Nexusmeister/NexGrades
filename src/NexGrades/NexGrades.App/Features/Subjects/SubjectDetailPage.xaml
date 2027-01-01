@@ -82,6 +82,53 @@
                                   TextWrapping="Wrap"
                                   Margin="{StaticResource Ng.Margin.Related}" />
 
+                    <HeaderedContentControl Header="{loc:Text Subjects_DetailPage_Layouts_Header}"
+                                            Style="{StaticResource Ng.FormField}">
+                        <ComboBox x:Name="LayoutSelector"
+                                  MinWidth="200"
+                                  HorizontalAlignment="Left"
+                                  AutomationProperties.AutomationId="Subject.Layout"
+                                  AutomationProperties.Name="{loc:Text Subjects_DetailPage_Layouts_Header}"
+                                  ItemsSource="{Binding ViewModel.Layouts}"
+                                  DisplayMemberPath="Label"
+                                  ItemContainerStyle="{StaticResource Ng.ComboBoxItem.Label}"
+                                  SelectedItem="{Binding ViewModel.SelectedLayout, Mode=TwoWay}" />
+                    </HeaderedContentControl>
+
+                    <WrapPanel Margin="{StaticResource Ng.Margin.Tight}">
+                        <ComboBox MinWidth="160"
+                                  Margin="{StaticResource Ng.Margin.ActionItem}"
+                                  AutomationProperties.AutomationId="Subject.Layout.NewLevel"
+                                  AutomationProperties.Name="{loc:Text Subjects_DetailPage_Layouts_NewLevel_A11y}"
+                                  ItemsSource="{Binding ViewModel.NewLevels}"
+                                  DisplayMemberPath="Label"
+                                  ItemContainerStyle="{StaticResource Ng.ComboBoxItem.Label}"
+                                  SelectedItem="{Binding ViewModel.NewLevel, Mode=TwoWay}" />
+                        <ui:Button Margin="{StaticResource Ng.Margin.ActionItem}"
+                                   Content="{loc:Text Subjects_DetailPage_Layouts_Add}"
+                                   Icon="{ui:SymbolIcon Add24}"
+                                   AutomationProperties.AutomationId="Subject.Layout.Add"
+                                   Command="{Binding ViewModel.AddLayoutCommand}" />
+                        <ui:Button Margin="{StaticResource Ng.Margin.ActionItem}"
+                                   Content="{loc:Text Subjects_DetailPage_Layouts_Remove}"
+                                   Icon="{ui:SymbolIcon Subtract24}"
+                                   AutomationProperties.AutomationId="Subject.Layout.Remove"
+                                   Command="{Binding ViewModel.RemoveLayoutCommand}"
+                                   Visibility="{Binding ViewModel.IsLevelLayout, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                    </WrapPanel>
+
+                    <ui:TextBlock Text="{loc:Text Subjects_DetailPage_Layouts_Level_Hint}"
+                                  FontTypography="Caption"
+                                  Foreground="{DynamicResource Ng.Brush.TextSecondary}"
+                                  TextWrapping="Wrap"
+                                  Margin="{StaticResource Ng.Margin.Related}"
+                                  Visibility="{Binding ViewModel.IsLevelLayout, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                    <ui:InfoBar IsClosable="False"
+                                Severity="Informational"
+                                Margin="{StaticResource Ng.Margin.Related}"
+                                Message="{loc:Text Subjects_DetailPage_Layouts_Restored}"
+                                IsOpen="{Binding ViewModel.IsRestoredLayout, Mode=OneWay}" />
+
                     <ContentControl ContentTemplate="{StaticResource BucketHeaderTemplate}" Focusable="False" IsTabStop="False" />
 
                     <ItemsControl ItemContainerStyle="{StaticResource Ng.ItemsControlItem.AutomationName}" AutomationProperties.AutomationId="Subject.Buckets.List"
@@ -102,8 +149,8 @@
                                   Margin="{StaticResource Ng.Margin.Related}" />
                     <ui:InfoBar IsClosable="False"
                                 Severity="Warning"
-                                Message="{Binding ViewModel.Editor.IssueText}"
-                                IsOpen="{Binding ViewModel.Editor.HasIssue, Mode=OneWay}" />
+                                Message="{Binding ViewModel.TemplateIssueText}"
+                                IsOpen="{Binding ViewModel.HasTemplateIssue, Mode=OneWay}" />
 
                     <StackPanel Visibility="{Binding ViewModel.Editor.HasArchivedRows, Converter={StaticResource BooleanToVisibilityConverter}}">
                         <ui:TextBlock FontTypography="BodyStrong"

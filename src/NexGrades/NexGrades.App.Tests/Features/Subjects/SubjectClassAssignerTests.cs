@@ -18,6 +18,22 @@ public class SubjectClassAssignerTests
         new(new SubjectAssignmentService(factory ?? env.Factory, env.Clock), dialog, env.Snackbar, NullLogger<SubjectClassAssigner>.Instance);
 
     [Fact]
+    public Task OfferAsync_NamesTheClassesWithoutAGradeLevel_WhenTheSubjectHasLevelLayouts() => StaTestRunner.RunAsync(async () =>
+    {
+        using var env = new LockTestEnvironment(Now);
+        var (_, classIds) = await SubjectClassSeed.SeedYearWithClassesAsync(env, SchoolYearStatus.Active, "5A", "Test class");
+        var subject = await new SubjectService(env.Factory, env.Clock).CreateSubjectAsync(
+            "Maths", "Ma", [new BucketTemplateDraft(null, "Main", 100m, IsArchived: false)],
+            [new(5, [new BucketTemplateDraft(null, "Five", 100m, IsArchived: false)])]);
+        var dialog = new FakeSelectItemsDialog(classIds);
+
+        await Create(env, dialog).OfferAsync(subject.Id, "Maths");
+
+        var message = Assert.Single(env.FakeSnackbar.Messages);
+        Assert.Contains("get the default layout: Test class.", message, StringComparison.Ordinal);
+    });
+
+    [Fact]
     public Task OfferAsync_ShowsInfoAndOpensNoDialog_WhenThereIsNoActiveYear() => StaTestRunner.RunAsync(async () =>
     {
         using var env = new LockTestEnvironment(Now);

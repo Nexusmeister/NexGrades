@@ -142,6 +142,8 @@ proposal, and notes. The English column is quoted from the code where it exists.
 | total of the weights | Summe: {0} % | One format string with the sum of the active weights. English: "Total: {0}%". |
 | subcategory | Unterkategorie | A grade category inside another one. |
 | level (of a grade category) | Ebene | For example "Mündlich > Gedicht, Ebene 2". Not the grade level of a class. |
+| grade level (of a class) | Klassenstufe | 1 to 13. |
+| layout (of grade categories) | Gewichtung | "Default layout" is "Standardgewichtung". |
 | add subcategory | Unterkategorie hinzufügen | Tooltip of the button on an active row of the grade category editor. |
 | remove level | Ebene entfernen | Button on a grade category with one subcategory, which takes its place. |
 | total of the subcategories | Unterkategorien: {0} % | English: "Subcategories: {0}%". |

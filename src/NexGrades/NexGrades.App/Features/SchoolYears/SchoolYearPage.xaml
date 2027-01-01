@@ -112,6 +112,17 @@
                                                   Visibility="{Binding HasNewNameValidationMessage, Converter={StaticResource BooleanToVisibilityConverter}}"/>
                                 </StackPanel>
                             </HeaderedContentControl>
+                            <HeaderedContentControl Header="{loc:Text SchoolYears_Class_GradeLevel_Header}"
+                                                    Margin="{StaticResource Ng.Margin.Related}"
+                                                    Style="{StaticResource Ng.FormField}">
+                                <ComboBox Width="240"
+                                          HorizontalAlignment="Left"
+                                          AutomationProperties.Name="{loc:Text SchoolYears_Class_GradeLevel_Header}"
+                                          ItemsSource="{Binding GradeLevelChoices}"
+                                          DisplayMemberPath="Label"
+                                          ItemContainerStyle="{StaticResource Ng.ComboBoxItem.Label}"
+                                          SelectedItem="{Binding SelectedGradeLevel, Mode=TwoWay}" />
+                            </HeaderedContentControl>
                         </ds:FormPanel>
                         <CheckBox Margin="0,8,0,0"
                                   Content="{loc:Text SchoolYears_Class_End}"

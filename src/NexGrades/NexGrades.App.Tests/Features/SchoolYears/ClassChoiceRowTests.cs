@@ -26,6 +26,42 @@ public class ClassChoiceRowTests
     }
 
     [Fact]
+    public void Apply_KeepsTheGradeLevelTheTeacherChose()
+    {
+        var state = new ClassRolloverState(4711, "1/2", ClassInstanceStatus.Active, 0, "1/2", null, null, false, 2);
+        var row = new ClassChoiceRow(state);
+
+        row.SelectedGradeLevel = row.GradeLevelChoices.Single(o => o.Level == 4);
+        row.Apply(state with { SuggestedGradeLevelOverride = 3 });
+
+        Assert.Equal(4, row.GradeLevelOverride);
+    }
+
+    [Fact]
+    public void Apply_KeepsAutomatic_WhenTheTeacherChoseIt()
+    {
+        var state = new ClassRolloverState(4711, "1/2", ClassInstanceStatus.Active, 0, "1/2", null, null, false, 2);
+        var row = new ClassChoiceRow(state);
+
+        row.SelectedGradeLevel = row.GradeLevelChoices[0];
+        row.Apply(state);
+
+        Assert.Null(row.GradeLevelOverride);
+    }
+
+    [Fact]
+    public void NewName_ChangesTheAutomaticGradeLevel()
+    {
+        var row = CreateRow(0);
+        Assert.Equal("Automatic (6)", row.SelectedGradeLevel!.Label);
+
+        row.NewName = "7A";
+
+        Assert.Equal("Automatic (7)", row.SelectedGradeLevel!.Label);
+        Assert.Null(row.GradeLevelOverride);
+    }
+
+    [Fact]
     public void CarryOverText_UsesSingularWording_ForOneStudent()
     {
         var original = CultureInfo.CurrentCulture;

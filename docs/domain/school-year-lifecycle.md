@@ -62,6 +62,13 @@ The step is reached from the start of the flow only when no planned year exists.
 starts at the first unfinished step (the classes while any class is pending, otherwise the readiness check), and
 Back from the classes returns to the next-year step.
 
+### Grade level of the new classes
+
+In the classes step, each class that is to be rolled forward shows the grade level of the class in the new year. It starts
+with the suggestion, one above the stored level ([Classes, cohorts and rollover](classes-cohorts-and-rollover.md#rollover)),
+or "Automatic", which follows the new name. A stored level beats the name: a class "Igel" with level 4 that becomes "6A"
+is shown with 5. The suggestion is refreshed until the teacher changes the field in that row.
+
 ## Closing a year
 
 `YearCloseService.CloseAndActivateNextYearAsync` closes the `Active` year and activates the `Planned` next

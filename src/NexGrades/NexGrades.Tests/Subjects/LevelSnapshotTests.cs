@@ -115,6 +115,63 @@ public class LevelSnapshotTests
         Assert.Equal(gradeLevel, (await context.ClassInstances.SingleAsync(c => c.Id == classId)).GradeLevelOverride);
     }
 
+    [Theory]
+    [InlineData("Igel", null, true)]
+    [InlineData("1/2", null, true)]
+    [InlineData("Igel", 5, false)]
+    [InlineData("Igel", 7, false)]
+    [InlineData("5A", null, false)]
+    [InlineData("7c", null, false)]
+    public async Task ChoiceReads_MarkTheDefaultLayout_OnlyForAClassWithoutAGradeLevel(string name, int? gradeLevel, bool marked)
+    {
+        using var db = new SqliteTestDatabase();
+        var seed = await SeedAsync(db);
+        var classId = await AddClassAsync(db, seed, name, gradeLevel);
+
+        var overview = await Assignments(db).GetClassSubjectsAsync(classId);
+        var choices = await Assignments(db).GetClassesForSubjectAsync(seed.SubjectId);
+
+        var assignable = Assert.Single(overview.Assignable);
+        Assert.True(assignable.HasLevelLayout);
+        Assert.Equal(marked, assignable.GetsDefaultForUnknownLevel);
+        Assert.Equal(marked, Assert.Single(choices.Classes).GetsDefaultForUnknownLevel);
+    }
+
+    [Fact]
+    public async Task ChoiceReads_MarkNothing_ForASubjectWithoutALevelLayoutInUse()
+    {
+        using var db = new SqliteTestDatabase();
+        var seed = await SeedAsync(db);
+        var details = (await Subjects(db).GetSubjectForEditAsync(seed.SubjectId, DefaultName))!;
+        await Subjects(db).UpdateSubjectAsync(seed.SubjectId, details.Name, details.ShortCode, Drafts(details.Templates, archive: false),
+            [.. details.LevelLayouts.Select(l => new LevelLayoutDraft(l.GradeLevel, Drafts(l.Templates, archive: true)))]);
+        var classId = await AddClassAsync(db, seed, "Igel");
+
+        var overview = await Assignments(db).GetClassSubjectsAsync(classId);
+        var choices = await Assignments(db).GetClassesForSubjectAsync(seed.SubjectId);
+
+        var assignable = Assert.Single(overview.Assignable);
+        Assert.False(assignable.HasLevelLayout);
+        Assert.False(assignable.GetsDefaultForUnknownLevel);
+        Assert.False(Assert.Single(choices.Classes).GetsDefaultForUnknownLevel);
+    }
+
+    [Fact]
+    public async Task ChoiceReads_MarkNothing_WhenAnUnassignedSubjectKeepsItsCategories()
+    {
+        using var db = new SqliteTestDatabase();
+        var seed = await SeedAsync(db);
+        var classId = await AddClassAsync(db, seed, "Igel");
+        var assigned = await Assignments(db).AssignSubjectsAsync(classId, [seed.SubjectId], DefaultName);
+        await Assignments(db).UnassignSubjectAsync(assigned[0].Id);
+
+        var overview = await Assignments(db).GetClassSubjectsAsync(classId);
+        var choices = await Assignments(db).GetClassesForSubjectAsync(seed.SubjectId);
+
+        Assert.False(Assert.Single(overview.Assignable).GetsDefaultForUnknownLevel);
+        Assert.False(Assert.Single(choices.Classes).GetsDefaultForUnknownLevel);
+    }
+
     [Fact]
     public async Task AssignSubjectToClassesAsync_ChoosesTheLayoutForEachClassSeparately()
     {

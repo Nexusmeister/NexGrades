@@ -9,4 +9,8 @@ namespace NexGrades.Domain.Subjects;
 /// True when the subject is currently assigned to the class. An unassigned row counts as not assigned; assigning the
 /// subject again restores that row.
 /// </param>
-public sealed record ClassChoice(int ClassInstanceId, string Name, bool IsAssigned);
+/// <param name="GetsDefaultForUnknownLevel">
+/// True when assigning the subject to this class copies the default layout only because the class's grade level is
+/// unknown: the subject has a layout for a grade level, and the class keeps no categories of it from before.
+/// </param>
+public sealed record ClassChoice(int ClassInstanceId, string Name, bool IsAssigned, bool GetsDefaultForUnknownLevel = false);

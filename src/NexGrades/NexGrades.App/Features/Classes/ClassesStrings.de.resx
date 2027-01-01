@@ -95,4 +95,12 @@
   <data name="Classes_Overview_Row_A11y_Format" xml:space="preserve"><value>{0}, Klassenverband {1}</value><comment>{0} is the class name, {1} is the cohort name.</comment></data>
   <data name="Classes_ClassPage_Student_A11y_Format" xml:space="preserve"><value>{0}, Einschreibung {1}</value><comment>{0} is the student name, {1} is the enrollment period, for example a date or two dates.</comment></data>
   <data name="Classes_ClassPage_JoinedOn_Edit_Row_A11y_Format" xml:space="preserve"><value>Eintrittsdatum von {0} ändern</value><comment>{0} is the student name.</comment></data>
+  <data name="Classes_GradeLevel_Automatic_Format" xml:space="preserve"><value>Automatisch ({0})</value></data>
+  <data name="Classes_GradeLevel_Automatic_None" xml:space="preserve"><value>Automatisch (keine)</value></data>
+  <data name="Classes_ClassPage_GradeLevel_Header" xml:space="preserve"><value>Klassenstufe</value></data>
+  <data name="Classes_ClassPage_GradeLevel_Hint" xml:space="preserve"><value>Bestimmt, welche Bewertungsbereiche ein Fach beim Zuordnen bekommt. Bereits zugeordnete Fächer behalten ihre.</value></data>
+  <data name="Classes_ClassPage_GradeLevel_Failed" xml:space="preserve"><value>Die Klassenstufe konnte nicht gespeichert werden.</value></data>
+  <data name="Classes_ClassPage_GradeLevel_ClosedYear" xml:space="preserve"><value>Dieses Schuljahr ist abgeschlossen, daher konnte die Klassenstufe nicht gespeichert werden.</value></data>
+  <data name="Classes_ClassPage_Subjects_SaveGradeLevel_Hint" xml:space="preserve"><value>Speichern Sie die Klasse, bevor Sie Fächer zuordnen, damit diese die Bewertungsbereiche der neuen Klassenstufe bekommen.</value></data>
+  <data name="Classes_ClassPage_Assign_DefaultLayout_Format" xml:space="preserve"><value>Diese Klasse hat keine Klassenstufe, daher gilt die Standardgewichtung für: {0}.</value></data>
 </root>

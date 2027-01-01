@@ -89,4 +89,16 @@
   <data name="Subjects_DetailPage_Templates_TooDeep_Format" xml:space="preserve"><value>Grade category {0} is too deep. Grade categories can have at most {1} levels.</value><comment>{0} is the row number of the grade category; {1} is the maximum number of levels.</comment></data>
   <data name="Subjects_DetailPage_Templates_ActiveUnderArchived_Format" xml:space="preserve"><value>Grade category {0} is in an archived grade category. Restore that one first.</value><comment>{0} is the row number of the grade category.</comment></data>
   <data name="Subjects_DetailPage_Templates_GradesCountAgain_Hint" xml:space="preserve"><value>Without an active subcategory, the grades recorded in this grade category itself count again. That can change averages.</value></data>
+  <data name="Subjects_DetailPage_Layouts_Header" xml:space="preserve"><value>Layout</value></data>
+  <data name="Subjects_DetailPage_Layouts_Default" xml:space="preserve"><value>Default layout</value></data>
+  <data name="Subjects_DetailPage_Layouts_Level_Format" xml:space="preserve"><value>Grade level {0}</value><comment>{0} is a grade level from 1 to 13.</comment></data>
+  <data name="Subjects_DetailPage_Layouts_NewLevel_A11y" xml:space="preserve"><value>Grade level for a new layout</value></data>
+  <data name="Subjects_DetailPage_Layouts_Add" xml:space="preserve"><value>Add layout</value></data>
+  <data name="Subjects_DetailPage_Layouts_Remove" xml:space="preserve"><value>Remove layout</value></data>
+  <data name="Subjects_DetailPage_Layouts_Level_Hint" xml:space="preserve"><value>Classes of this grade level get this layout instead of the default one.</value></data>
+  <data name="Subjects_DetailPage_Layouts_Restored" xml:space="preserve"><value>This grade level had a layout before. It is back as it was last saved.</value></data>
+  <data name="Subjects_DetailPage_Layouts_Remove_Title" xml:space="preserve"><value>Remove this layout?</value></data>
+  <data name="Subjects_DetailPage_Layouts_Remove_Message_Format" xml:space="preserve"><value>The layout for grade level {0} has unsaved changes. They will be discarded when you save the subject.</value><comment>{0} is a grade level from 1 to 13.</comment></data>
+  <data name="Subjects_DetailPage_Layouts_Issue_Format" xml:space="preserve"><value>{0}: {1}</value><comment>{0} is the name of the layout, such as Default layout or Grade level 5; {1} is the problem.</comment></data>
+  <data name="Subjects_AssignClasses_DefaultLayout_Format" xml:space="preserve"><value>These classes have no grade level and get the default layout: {0}.</value><comment>{0} is a list of class names.</comment></data>
 </root>

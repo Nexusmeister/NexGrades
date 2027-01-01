@@ -24,7 +24,7 @@ using Wpf.Ui.Controls;
 namespace NexGrades.App.Features.Classes;
 
 /// <summary>
-/// Add and edit form for a class. Editing changes the class name, and an Active class of the Active year can have
+/// Add and edit form for a class. Editing changes the class name and the grade level, and an Active class of the Active year can have
 /// subjects assigned and unassigned. A new class also gets its own class group, so it starts a new cohort. Changing
 /// a student's joined date in the roster is a write too. Saving, subject changes and joined date changes follow the
 /// year lock: an existing class is guarded by its own school year, a new class by the Active year (and there is no
@@ -64,6 +64,7 @@ public partial class ClassViewModel(
     private int _rosterVersion;
     private readonly LeaveGuard _leaveGuard = new(contentDialogService);
     private string _loadedName = string.Empty;
+    private int? _loadedGradeLevel;
 
     /// <summary>The catalogue subjects that can still be assigned, from the latest subjects read.</summary>
     private IReadOnlyList<AssignableSubject> _assignable = [];
@@ -73,8 +74,15 @@ public partial class ClassViewModel(
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ClassValidationMessage), nameof(HasClassValidationMessage))]
-    [NotifyCanExecuteChangedFor(nameof(SaveClassCommand))]
+    [NotifyPropertyChangedFor(nameof(ShowGradeLevelUnsavedHint))]
+    [NotifyCanExecuteChangedFor(nameof(SaveClassCommand), nameof(AssignSubjectsCommand))]
     private string _name = string.Empty;
+
+    /// <summary>The chosen entry of <see cref="GradeLevelChoices"/>; saved with the name.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowGradeLevelUnsavedHint))]
+    [NotifyCanExecuteChangedFor(nameof(AssignSubjectsCommand))]
+    private GradeLevelOption? _selectedGradeLevel;
 
     [ObservableProperty] private string _title = TextResources.Text("Classes_ClassPage_Add_Title");
 
@@ -82,12 +90,14 @@ public partial class ClassViewModel(
     [NotifyPropertyChangedFor(nameof(ClassValidationMessage), nameof(HasClassValidationMessage))]
     [NotifyPropertyChangedFor(nameof(ShowSubjectActions), nameof(ShowSubjectsReadOnlyHint))]
     [NotifyPropertyChangedFor(nameof(IsNameEditable), nameof(IsNameReadOnly), nameof(NameReadOnlyHint), nameof(HasNameReadOnlyHint))]
+    [NotifyPropertyChangedFor(nameof(IsGradeLevelEditable), nameof(ShowGradeLevelUnsavedHint))]
     [NotifyCanExecuteChangedFor(nameof(SaveClassCommand), nameof(AssignSubjectsCommand))]
     private bool _isEditing;
 
     /// <summary>The status of the class being edited; only an Active class can be renamed.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsNameEditable), nameof(IsNameReadOnly), nameof(NameReadOnlyHint), nameof(HasNameReadOnlyHint))]
+    [NotifyPropertyChangedFor(nameof(IsGradeLevelEditable))]
     [NotifyCanExecuteChangedFor(nameof(SaveClassCommand))]
     private ClassInstanceStatus _instanceStatus = ClassInstanceStatus.Active;
 
@@ -101,7 +111,7 @@ public partial class ClassViewModel(
     /// The year lock is separate; the commands also need <see cref="YearLockViewModel.IsWritable"/>.
     /// </summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowSubjectActions), nameof(ShowSubjectsReadOnlyHint))]
+    [NotifyPropertyChangedFor(nameof(ShowSubjectActions), nameof(ShowSubjectsReadOnlyHint), nameof(ShowGradeLevelUnsavedHint))]
     [NotifyCanExecuteChangedFor(nameof(AssignSubjectsCommand))]
     private bool _canChangeSubjects;
 
@@ -110,7 +120,7 @@ public partial class ClassViewModel(
     /// hint show, so the hint does not flash while the class is still loading.
     /// </summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowSubjectActions), nameof(ShowSubjectsReadOnlyHint))]
+    [NotifyPropertyChangedFor(nameof(ShowSubjectActions), nameof(ShowSubjectsReadOnlyHint), nameof(ShowGradeLevelUnsavedHint))]
     private bool _subjectsLoaded;
 
     [ObservableProperty] private ObservableCollection<ClassStudentRow> _activeStudents = [];
@@ -149,6 +159,30 @@ public partial class ClassViewModel(
     /// it with a <c>YearLockBar</c>.
     /// </summary>
     public YearLockViewModel YearLock { get; } = yearLockFactory.Create();
+
+    /// <summary>
+    /// The choices of the class's grade level: "Automatic", worded after the typed name, and the levels. Shown for an
+    /// existing class only.
+    /// </summary>
+    public ObservableCollection<GradeLevelOption> GradeLevelChoices { get; } = GradeLevelOptions.Create(string.Empty);
+
+    /// <summary>True for an existing class that is Active; like the name, Save then follows the year lock.</summary>
+    public bool IsGradeLevelEditable => IsEditing && InstanceStatus == ClassInstanceStatus.Active;
+
+    /// <summary>
+    /// True while the typed name or the chosen level gives the class another grade level than the stored ones, and a
+    /// subject that can be assigned has layouts for grade levels. A subject gets the layout of the stored level and keeps
+    /// it, so nothing can be assigned until the class is saved.
+    /// </summary>
+    private bool HasUnsavedEffectiveGradeLevel =>
+        IsEditing
+        && _assignable.Any(s => s.HasLevelLayout)
+        && GradeLevels.Resolve(SelectedGradeLevel?.Level, Name) != GradeLevels.Resolve(_loadedGradeLevel, _loadedName);
+
+    /// <summary>True when the page says why subjects cannot be assigned: the grade level is not saved yet.</summary>
+    public bool ShowGradeLevelUnsavedHint => ShowSubjectActions && HasUnsavedEffectiveGradeLevel;
+
+    partial void OnNameChanged(string value) => GradeLevelOptions.UpdateAutomatic(GradeLevelChoices, value);
 
     /// <summary>Longest class name the form accepts; for the text box's <c>MaxLength</c> and a counter.</summary>
     public int MaxNameLength { get; } = ClassService.MaxNameLength;
@@ -278,7 +312,9 @@ public partial class ClassViewModel(
         InstanceStatus = ClassInstanceStatus.Active;
         SuccessorName = null;
         _loadedName = string.Empty;
+        _loadedGradeLevel = null;
         Name = string.Empty;
+        SelectedGradeLevel = GradeLevelChoices[0];
         Title = TextResources.Text("Classes_ClassPage_Add_Title");
     }
 
@@ -319,7 +355,9 @@ public partial class ClassViewModel(
         }
 
         _loadedName = existing.Name;
+        _loadedGradeLevel = existing.GradeLevelOverride;
         Name = existing.Name;
+        SelectedGradeLevel = GradeLevelOptions.Find(GradeLevelChoices, existing.GradeLevelOverride);
         Title = TextResources.Text("Classes_ClassPage_Edit_Title");
         SuccessorName = successorName;
         InstanceStatus = existing.Status;
@@ -467,6 +505,7 @@ public partial class ClassViewModel(
         _assignable = overview.Assignable;
         CanChangeSubjects = overview.CanChangeSubjects;
         SubjectsLoaded = true;
+        OnPropertyChanged(nameof(ShowGradeLevelUnsavedHint));
         NotifySubjectCommandsChanged();
     }
 
@@ -599,7 +638,8 @@ public partial class ClassViewModel(
         }
     }
 
-    private bool CanAssignSubjects() => IsEditing && CanChangeSubjects && YearLock.IsWritable && !_isChangingSubjects;
+    private bool CanAssignSubjects() =>
+        IsEditing && CanChangeSubjects && YearLock.IsWritable && !_isChangingSubjects && !HasUnsavedEffectiveGradeLevel;
 
     /// <summary>
     /// Asks which of the not yet assigned subjects to assign and assigns them in one step. A subject without bucket
@@ -637,15 +677,23 @@ public partial class ClassViewModel(
             return;
         }
 
+        var success = subjectIds.Count == 1
+            ? TextResources.Format("Classes_ClassPage_Assign_Success_One_Format", assignable.First(s => s.SubjectId == subjectIds[0]).Name)
+            : TextResources.Format("Classes_ClassPage_Assign_Success_Many_Format", subjectIds.Count);
+        var usingDefault = assignable.Where(s => s.GetsDefaultForUnknownLevel && subjectIds.Contains(s.SubjectId)).Select(s => s.Name).ToList();
+        if (usingDefault.Count > 0)
+        {
+            success += " " + TextResources.Format("Classes_ClassPage_Assign_DefaultLayout_Format", string.Join(", ", usingDefault));
+        }
+
         await ChangeSubjectsAsync(
             () => subjectAssignment.AssignSubjectsAsync(
                 classInstanceId, subjectIds, TextResources.Text("Subjects_DetailPage_Templates_DefaultName"), cancellationToken),
-            subjectIds.Count == 1
-                ? TextResources.Format("Classes_ClassPage_Assign_Success_One_Format", assignable.First(s => s.SubjectId == subjectIds[0]).Name)
-                : TextResources.Format("Classes_ClassPage_Assign_Success_Many_Format", subjectIds.Count),
+            success,
             TextResources.Text("Classes_ClassPage_Assign_ClosedYear"),
             TextResources.Text("Classes_ClassPage_Assign_Failed"),
-            cancellationToken);
+            cancellationToken,
+            usingDefault.Count > 0 ? TimeSpan.FromSeconds(12) : null);
     }
 
     private bool CanUnassignSubject(SubjectInstanceRow? row) => row?.CanUnassign == true && YearLock.IsWritable && !_isChangingSubjects;
@@ -674,14 +722,19 @@ public partial class ClassViewModel(
     /// year refreshes the lock instead, so the bar and the commands show the new state.
     /// </summary>
     private async Task ChangeSubjectsAsync(
-        Func<Task> change, string successMessage, string closedYearMessage, string failedMessage, CancellationToken cancellationToken)
+        Func<Task> change,
+        string successMessage,
+        string closedYearMessage,
+        string failedMessage,
+        CancellationToken cancellationToken,
+        TimeSpan? successTimeout = null)
     {
         _isChangingSubjects = true;
         NotifySubjectCommandsChanged();
         try
         {
             await change();
-            snackbar.Show(TextResources.Text("Common_Success"), successMessage, ControlAppearance.Success, new SymbolIcon(SymbolRegular.CheckmarkCircle24), TimeSpan.FromSeconds(5));
+            snackbar.Show(TextResources.Text("Common_Success"), successMessage, ControlAppearance.Success, new SymbolIcon(SymbolRegular.CheckmarkCircle24), successTimeout ?? TimeSpan.FromSeconds(5));
         }
         catch (ClosedYearException)
         {
@@ -761,11 +814,20 @@ public partial class ClassViewModel(
     private async Task SaveClassAsync(CancellationToken cancellationToken = default)
     {
         var editId = _editingClassInstanceId;
+        var savingGradeLevel = false;
         try
         {
             if (editId is { } id)
             {
                 await classService.RenameClassAsync(id, Name, cancellationToken);
+                var gradeLevel = SelectedGradeLevel?.Level;
+                if (gradeLevel != _loadedGradeLevel)
+                {
+                    // The name is stored now; should the level fail, only the level is still unsaved.
+                    _loadedName = Name.Trim();
+                    savingGradeLevel = true;
+                    await classService.SetGradeLevelAsync(id, gradeLevel, cancellationToken);
+                }
             }
             else
             {
@@ -774,10 +836,7 @@ public partial class ClassViewModel(
         }
         catch (ClosedYearException)
         {
-            snackbar.Show(
-                TextResources.Text("Common_Error"),
-                TextResources.Text(editId is null ? "Classes_ClassPage_Create_ClosedYear" : "Classes_ClassPage_Rename_ClosedYear"),
-                ControlAppearance.Caution, new SymbolIcon(SymbolRegular.ErrorCircle24), TimeSpan.FromSeconds(5));
+            ShowClosedYearOnSave(editId is null, savingGradeLevel);
             await YearLock.RefreshAsync(cancellationToken);
             return;
         }
@@ -796,12 +855,7 @@ public partial class ClassViewModel(
         }
         catch (Exception ex) when (ex is InvariantViolationException or DbUpdateException)
         {
-            snackbar.Show(
-                TextResources.Text("Common_Error"),
-                TextResources.Format(editId is null ? "Classes_ClassPage_Create_Failed_Format" : "Classes_ClassPage_Rename_Failed_Format", MaxNameLength),
-                ControlAppearance.Caution,
-                new SymbolIcon(SymbolRegular.ErrorCircle24),
-                TimeSpan.FromSeconds(5));
+            ShowSaveFailure(editId is null, savingGradeLevel);
             return;
         }
 
@@ -809,12 +863,29 @@ public partial class ClassViewModel(
         _leaveGuard.LeaveWithoutPrompt(navigation.GoBack);
     }
 
+    private void ShowClosedYearOnSave(bool isNew, bool savingGradeLevel)
+    {
+        var key = savingGradeLevel ? "Classes_ClassPage_GradeLevel_ClosedYear"
+            : isNew ? "Classes_ClassPage_Create_ClosedYear"
+            : "Classes_ClassPage_Rename_ClosedYear";
+        ShowSaveError(TextResources.Text(key));
+    }
+
+    private void ShowSaveFailure(bool isNew, bool savingGradeLevel) =>
+        ShowSaveError(savingGradeLevel
+            ? TextResources.Text("Classes_ClassPage_GradeLevel_Failed")
+            : TextResources.Format(isNew ? "Classes_ClassPage_Create_Failed_Format" : "Classes_ClassPage_Rename_Failed_Format", MaxNameLength));
+
+    private void ShowSaveError(string message) =>
+        snackbar.Show(TextResources.Text("Common_Error"), message, ControlAppearance.Caution, new SymbolIcon(SymbolRegular.ErrorCircle24), TimeSpan.FromSeconds(5));
+
     /// <summary>
-    /// True when the typed class name differs from the loaded one (empty for a new class), or an open joined date
-    /// edit holds a date other than the row's current one.
+    /// True when the typed class name differs from the loaded one (empty for a new class), the chosen grade level differs
+    /// from the stored one, or an open joined date edit holds a date other than the row's current one.
     /// </summary>
     private bool HasUnsavedChanges =>
         !string.Equals(Name.Trim(), _loadedName.Trim(), StringComparison.Ordinal)
+        || (IsEditing && SelectedGradeLevel?.Level != _loadedGradeLevel)
         || (EditingJoinedStudent is { } row && JoinedOnInput?.Date != row.JoinedOn.Date);
 
     /// <summary>Goes back without saving, asking first when the name has been changed.</summary>

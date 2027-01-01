@@ -89,4 +89,16 @@
   <data name="Subjects_DetailPage_Templates_TooDeep_Format" xml:space="preserve"><value>Bewertungsbereich {0} liegt zu tief. Bewertungsbereiche können höchstens {1} Ebenen haben.</value><comment>{0} is the row number of the grade category; {1} is the maximum number of levels.</comment></data>
   <data name="Subjects_DetailPage_Templates_ActiveUnderArchived_Format" xml:space="preserve"><value>Bewertungsbereich {0} liegt in einem archivierten Bewertungsbereich. Stellen Sie diesen zuerst wieder her.</value><comment>{0} is the row number of the grade category.</comment></data>
   <data name="Subjects_DetailPage_Templates_GradesCountAgain_Hint" xml:space="preserve"><value>Ohne aktive Unterkategorie zählen die Noten wieder, die direkt in diesem Bewertungsbereich erfasst sind. Das kann Durchschnitte ändern.</value></data>
+  <data name="Subjects_DetailPage_Layouts_Header" xml:space="preserve"><value>Gewichtung</value></data>
+  <data name="Subjects_DetailPage_Layouts_Default" xml:space="preserve"><value>Standardgewichtung</value></data>
+  <data name="Subjects_DetailPage_Layouts_Level_Format" xml:space="preserve"><value>Klassenstufe {0}</value></data>
+  <data name="Subjects_DetailPage_Layouts_NewLevel_A11y" xml:space="preserve"><value>Klassenstufe für eine neue Gewichtung</value></data>
+  <data name="Subjects_DetailPage_Layouts_Add" xml:space="preserve"><value>Gewichtung hinzufügen</value></data>
+  <data name="Subjects_DetailPage_Layouts_Remove" xml:space="preserve"><value>Gewichtung entfernen</value></data>
+  <data name="Subjects_DetailPage_Layouts_Level_Hint" xml:space="preserve"><value>Klassen dieser Klassenstufe bekommen diese Gewichtung anstelle der Standardgewichtung.</value></data>
+  <data name="Subjects_DetailPage_Layouts_Restored" xml:space="preserve"><value>Diese Klassenstufe hatte schon einmal eine Gewichtung. Sie ist so wieder da, wie sie zuletzt gespeichert war.</value></data>
+  <data name="Subjects_DetailPage_Layouts_Remove_Title" xml:space="preserve"><value>Gewichtung entfernen?</value></data>
+  <data name="Subjects_DetailPage_Layouts_Remove_Message_Format" xml:space="preserve"><value>Die Gewichtung für Klassenstufe {0} hat nicht gespeicherte Änderungen. Sie werden verworfen, wenn Sie das Fach speichern.</value></data>
+  <data name="Subjects_DetailPage_Layouts_Issue_Format" xml:space="preserve"><value>{0}: {1}</value></data>
+  <data name="Subjects_AssignClasses_DefaultLayout_Format" xml:space="preserve"><value>Diese Klassen haben keine Klassenstufe und bekommen die Standardgewichtung: {0}.</value></data>
 </root>

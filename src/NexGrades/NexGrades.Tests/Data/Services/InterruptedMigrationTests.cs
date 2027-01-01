@@ -31,6 +31,9 @@ public sealed class InterruptedMigrationTests : IDisposable
     private const string AfterLastMigration = "DELETE FROM \"__EFMigrationsLock\"";
     private const string StaleLockMessage = "Removed the migration lock that an interrupted migration left behind";
 
+    // The newest migration that a release has; the two after it add the columns of decision record 0005.
+    private const string ReleasedMigration = "20261209134011_AddGradeBucketArchivedOn";
+
     private static readonly TimeSpan _shortTimeout = TimeSpan.FromMilliseconds(600);
     private static readonly TimeSpan _longTimeout = TimeSpan.FromSeconds(60);
 
@@ -64,6 +67,36 @@ public sealed class InterruptedMigrationTests : IDisposable
     public async Task RunAsync_FinishesTheMigrationWithAllDataUnchanged_WhenAnEarlierOneWasKilled(string killedBefore)
     {
         await SeedEarlierDatabaseAsync();
+        var before = await ReadAllRowsAsync(_path);
+        await MigrationProcess.KillBeforeAsync(_path, killedBefore);
+
+        await RunAsync(_shortTimeout);
+
+        Assert.Equal(1, _hookCalls);
+        Assert.Equal(before, await ReadAllRowsAsync(_path));
+        Assert.Empty(await ReadPendingAsync(_path));
+        Assert.Equal(0, await CountLockRowsAsync());
+        _ = Assert.Single(_logger.Entries, e => e.Level == LogLevel.Warning && e.Message == StaleLockMessage);
+    }
+
+    // Every command of the two migrations that add parent ids and grade levels, each with its history row.
+    [Theory]
+    [InlineData("ALTER TABLE \"GradeBuckets\" ADD \"ParentId\"")]
+    [InlineData("ALTER TABLE \"BucketTemplates\" ADD \"ParentId\"")]
+    [InlineData("CREATE INDEX \"IX_GradeBuckets_ParentId\"")]
+    [InlineData("CREATE INDEX \"IX_BucketTemplates_ParentId\"")]
+    [InlineData("'20261231193934_AddBucketParents'")]
+    [InlineData("ALTER TABLE \"ClassInstances\" ADD \"GradeLevelOverride\"")]
+    [InlineData("ALTER TABLE \"BucketTemplates\" ADD \"GradeLevel\"")]
+    [InlineData("'20270101060722_AddGradeLevels'")]
+    public async Task RunAsync_FinishesTheMigrationWithAllDataUnchanged_WhenTheUpgradeOfAReleaseWasKilled(string killedBefore)
+    {
+        await SeedEarlierDatabaseAsync();
+        await using (var context = new AppDbContext(_options))
+        {
+            await context.GetService<IMigrator>().MigrateAsync(ReleasedMigration);
+        }
+
         var before = await ReadAllRowsAsync(_path);
         await MigrationProcess.KillBeforeAsync(_path, killedBefore);
 

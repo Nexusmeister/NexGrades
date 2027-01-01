@@ -3,6 +3,7 @@
 - Status: Accepted by the project lead under delegation. **The owner's confirmation is pending.** Slice S0 is in `dev`
   (PR #356), and S1 goes there before the confirmation. S2 to S6 are built on an integration branch and wait for it
   (see [Release plan](#release-plan) and [For the owner](#for-the-owner-decisions-that-are-hard-to-reverse)).
+- Built: S2 to S6 are on the integration branch `feature/346-nested-buckets`.
 - Date: 2026-12-31
 - Issues: #344, #345, #346; prerequisites #355 (slice S0) and #357 (rounding)
 
@@ -112,10 +113,10 @@ seeded databases:
 | Interrupted at the table swap | the next start fails with `duplicate column name: ParentId`; the teacher has to restore the backup by hand | rolled back; the next start repeats the migration |
 | Existing rows | copied; ids, weights, grades, indexes and id counters were intact in a test | not touched |
 
-"The next start repeats the migration" holds when the migration fails with an error. When the process is killed during
-it, the data is rolled back too, but EF Core's migration lock row (`__EFMigrationsLock`) stays and the next start waits
-for it without end (found in slice S2). That applies to every migration since EF Core 9, not to this one in
-particular.
+"The next start repeats the migration" also holds when the process is killed during it. The data is rolled back, and EF
+Core's migration lock row (`__EFMigrationsLock`), which stays behind, is removed by the next start once nobody else has
+the database open (#376, fixed by #382; see
+[startup, logging and data paths](../domain/startup-logging-and-data-paths.md)).
 
 The constraint would protect little. Nothing is ever deleted, and it cannot express the rule that matters, which is
 that a parent belongs to the same subject instance or subject. The Domain guarantees that rule, because a save is one
@@ -548,6 +549,14 @@ allowed, refused, locked and audited.
   is used. Files: `ClassViewModel`, `SubjectClassAssigner`.
 - **School-year change:** each class shows the level of the new class, prefilled with the suggestion. `Apply`
   refreshes it until the teacher has changed it in the row. Files: `SchoolYearViewModel`, `ClassChoiceRow`, the page.
+
+**Done** (issue #406). Where the text above left room, this was decided:
+
+- Remove asks only when the layout was changed since it came into the form.
+- The class page shows the grade level of an existing class only, and saves it with the name.
+- Assign waits for that save while the level of the unsaved class differs and an assignable subject has level layouts,
+  because an assigned subject keeps its categories.
+- The notice is part of the message after the assignment, on the class page and on the subject pages.
 
 **Tests.** View-model tests for each point above, including add after a saved removal, after an unsaved one, after a
 removal in the same save as other changes to the level, and for a new level, `XamlLoadTests`, the German text tests,

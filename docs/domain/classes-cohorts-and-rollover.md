@@ -63,7 +63,11 @@ two digits, the number is from 1 to 13, and no other digit follows anywhere.
 
 The level read from a name is never stored. `ClassService.SetGradeLevelAsync` stores the one a teacher chooses, and
 `null` goes back to the name. It is allowed for an `Active` instance only, and the closed-year lock and the audit apply
-as for a rename. No page offers it yet.
+as for a rename.
+
+The class page offers it for an existing class as "Grade level" (German "Klassenstufe"): "Automatic (5)" or
+"Automatic (none)", after the typed name, and 1 to 13. It is saved with the name by the same Save button, so the year lock
+applies to both. A rolled-forward or archived class shows it read-only. A new class gets the field once it exists.
 
 The level is looked at only when the class gets a subject, by assignment or by rollover. Changing the level or the name
 changes no subject the class already has.
@@ -97,8 +101,9 @@ caller decides whether the `ClassGroup` also becomes `Ended`.
 
 `RolloverService.GetClassRolloverStatesAsync` reports, for every class of a year, whether it still needs a
 decision, how many students carry over, a suggested next name and its successor in the target year. For a class with a
-stored grade level it also suggests the next one (`SuggestedGradeLevelOverride`, at most 13). The School year page passes
-that suggestion on without showing it, so a class such as `1/2` or `Igel` keeps a stored level. A partly
+stored grade level it also suggests the next one (`SuggestedGradeLevelOverride`, at most 13). The School year page shows
+the [level of each new class](school-year-lifecycle.md#grade-level-of-the-new-classes), prefilled with that suggestion.
+A partly
 finished rollover resumes from database state alone, because the guided end-of-year flow derives its resume
 point from this.
 
@@ -108,7 +113,7 @@ creates a `SubjectInstance` is the subject assignment on the class page (see
 
 ## Class page and subjects
 
-The class page (`ClassViewModel`) edits the name of a class and its subjects. The subjects section is shown for an
+The class page (`ClassViewModel`) edits the name and the [grade level](#grade-level) of a class, and its subjects. The subjects section is shown for an
 existing class only.
 
 - For a rolled-forward or archived class the name is shown read-only, with a hint, and Save is disabled. The hint names
@@ -128,6 +133,9 @@ existing class only.
   the subjects cannot be changed (`ShowSubjectsReadOnlyHint`), and the list stays read-only. Neither the actions nor
   the hint appear until the subjects have loaded (`ClassViewModel.SubjectsLoaded`), so the hint does not flash while
   loading.
+- A subject gets the layout of the **stored** level and keeps it. So while the typed name or the chosen level gives
+  another level than the stored ones, and a subject that can be assigned has level layouts, Assign is disabled and a hint
+  says to save first.
 - The actions are enabled only while the class's school year is writable, bound to `YearLock.IsWritable`. A change of
   writability re-checks them and does not clear the typed name.
 - After an assign or an unassign, the page reads the subjects again. A write refused because the year is closed

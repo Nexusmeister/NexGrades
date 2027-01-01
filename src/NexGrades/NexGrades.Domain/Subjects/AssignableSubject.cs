@@ -6,4 +6,9 @@ namespace NexGrades.Domain.Subjects;
 /// <param name="SubjectId">The catalogue subject.</param>
 /// <param name="Name">The subject's name.</param>
 /// <param name="ShortCode">The subject's short code.</param>
-public sealed record AssignableSubject(int SubjectId, string Name, string ShortCode);
+/// <param name="HasLevelLayout">True when the subject has a layout for a grade level, so the class's level matters.</param>
+/// <param name="GetsDefaultForUnknownLevel">
+/// True when assigning the subject to this class copies the default layout only because the class's grade level is
+/// unknown: the subject has a layout for a grade level, and the class keeps no categories of it from before.
+/// </param>
+public sealed record AssignableSubject(int SubjectId, string Name, string ShortCode, bool HasLevelLayout = false, bool GetsDefaultForUnknownLevel = false);

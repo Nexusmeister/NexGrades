@@ -95,4 +95,12 @@
   <data name="Classes_Overview_Row_A11y_Format" xml:space="preserve"><value>{0}, cohort {1}</value><comment>{0} is the class name, {1} is the cohort name.</comment></data>
   <data name="Classes_ClassPage_Student_A11y_Format" xml:space="preserve"><value>{0}, enrollment {1}</value><comment>{0} is the student name, {1} is the enrollment period, for example a date or two dates.</comment></data>
   <data name="Classes_ClassPage_JoinedOn_Edit_Row_A11y_Format" xml:space="preserve"><value>Change the joined date of {0}</value><comment>{0} is the student name.</comment></data>
+  <data name="Classes_GradeLevel_Automatic_Format" xml:space="preserve"><value>Automatic ({0})</value><comment>{0} is the grade level read from the class name.</comment></data>
+  <data name="Classes_GradeLevel_Automatic_None" xml:space="preserve"><value>Automatic (none)</value></data>
+  <data name="Classes_ClassPage_GradeLevel_Header" xml:space="preserve"><value>Grade level</value></data>
+  <data name="Classes_ClassPage_GradeLevel_Hint" xml:space="preserve"><value>Decides which grade categories a subject gets when it is assigned. Subjects the class already has keep theirs.</value></data>
+  <data name="Classes_ClassPage_GradeLevel_Failed" xml:space="preserve"><value>The grade level could not be saved.</value></data>
+  <data name="Classes_ClassPage_GradeLevel_ClosedYear" xml:space="preserve"><value>This school year is closed, so the grade level could not be saved.</value></data>
+  <data name="Classes_ClassPage_Subjects_SaveGradeLevel_Hint" xml:space="preserve"><value>Save the class before you assign subjects, so that they get the categories of the new grade level.</value></data>
+  <data name="Classes_ClassPage_Assign_DefaultLayout_Format" xml:space="preserve"><value>This class has no grade level, so the default layout is used for: {0}.</value><comment>{0} is a list of subject names.</comment></data>
 </root>

@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text;
 using NexGrades.Domain.Exceptions;
 
 namespace NexGrades.Domain.Classes;
@@ -37,10 +38,11 @@ public static class GradeLevels
             return null;
         }
 
-        // Any number sign counts, such as a superscript or a fraction: in doubt the level is unknown.
-        foreach (var character in trimmed[digits..])
+        // Any number sign counts, such as a superscript or a fraction: in doubt the level is unknown. Runes, because
+        // some of those signs take two chars.
+        foreach (var rune in trimmed[digits..].EnumerateRunes())
         {
-            if (char.IsNumber(character))
+            if (Rune.IsNumber(rune))
             {
                 return null;
             }
