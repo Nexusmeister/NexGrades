@@ -2,6 +2,8 @@ using System.Globalization;
 using System.Text;
 using Microsoft.Data.Sqlite;
 
+namespace ReleasedBetaFixture;
+
 // A database as a SQL script: its own schema, its migration history, every row and the id counters.
 internal static class Dump
 {

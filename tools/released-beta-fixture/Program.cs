@@ -1,25 +1,22 @@
-// Writes the fixture of ReleasedBetaUpgradeTests with the services of a released build; see README.md.
-//   seed <output folder>             creates a school and writes school.sql and school.answers.txt
-//   open <database> <answers file>   starts this build on a database and writes what it computes
+// Writes the fixture of ReleasedBetaUpgradeTests with the services of a released build; see README.md. It creates a
+// school and writes school.sql and school.answers.txt into the folder fixture-out of the current folder.
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using NexGrades.Data;
 using NexGrades.Data.Entities;
-using NexGrades.Data.Services;
 using NexGrades.Domain.Auditing;
 using NexGrades.Domain.Classes;
 using NexGrades.Domain.Grades;
 using NexGrades.Domain.Grading;
-using NexGrades.Domain.Maintenance;
 using NexGrades.Domain.Notes;
 using NexGrades.Domain.SchoolYears;
 using NexGrades.Domain.Students;
 using NexGrades.Domain.Subjects;
 using NexGrades.Tests.TestSupport;
+using ReleasedBetaFixture;
 
-var mode = args[0];
 var work = Directory.CreateTempSubdirectory("released-beta-").FullName;
-var path = mode == "open" ? args[1] : Path.Combine(work, "school.db");
+var path = Path.Combine(work, "school.db");
 var clock = new Clock { Now = new DateTime(2024, 9, 2, 8, 0, 0) };
 var options = new DbContextOptionsBuilder<AppDbContext>()
     .UseSqlite($"Data Source={path};Pooling=False")
@@ -29,27 +26,6 @@ var factory = new Factory(options);
 
 // The day the answers are computed for; ReleasedBetaUpgradeTests uses the same one.
 var AnswersAt = new DateTime(2026, 10, 1);
-
-if (mode == "open")
-{
-    // What the start of this old app does with the database, then what it would show.
-    var applied = 0;
-    try
-    {
-        await new DatabaseMigrationService(factory, NullLogger<DatabaseMigrationService>.Instance)
-            .RunAsync(_ => { applied++; return Task.CompletedTask; });
-        Console.WriteLine($"start: accepted (pre-migration step ran {applied} times)");
-        var answers = await ReleasedBetaAnswers.ReadAsync(factory, AnswersAt);
-        File.WriteAllText(args[2], answers);
-        Console.WriteLine($"read: {answers.Split('\n').Length - 1} lines of averages");
-    }
-    catch (Exception ex)
-    {
-        Console.WriteLine($"start: refused with {ex.GetType().Name}: {ex.Message}");
-    }
-
-    return;
-}
 
 await using (var context = factory.CreateDbContext())
 {
@@ -69,6 +45,7 @@ var notes = new NoteService(factory, clock);
 var rollover = new RolloverService(factory, clock);
 var close = new YearCloseService(factory, clock, NullLogger<YearCloseService>.Instance);
 var unlock = new UnlockService(factory, clock, NullLogger<UnlockService>.Instance);
+// A fixed seed, so that every run writes the same school; nothing here is a secret.
 var random = new Random(4711);
 var tokens = new[] { "1+", "1", "1-", "2+", "2", "2-", "3+", "3", "3-", "4+", "4", "4-", "5+", "5", "5-", "6" };
 decimal Grade() => GradingScale.ValueForToken(tokens[random.Next(tokens.Length)]);
@@ -288,7 +265,7 @@ await GradeYearAsync(second2.Id, secondDay, 2);
 var third = await years.CreateNextYearAsync(second2.Id, await years.ProposeNextYearAsync(second2.Id));
 _ = await rollover.RollClassInstanceForwardAsync(c5new, third.Id, "6a", "Grades");
 
-var output = Directory.CreateDirectory(args[1]).FullName;
+var output = Directory.CreateDirectory("fixture-out").FullName;
 File.WriteAllText(Path.Combine(output, "school.sql"), await Dump.ScriptAsync(path));
 File.WriteAllText(Path.Combine(output, "school.answers.txt"), await ReleasedBetaAnswers.ReadAsync(factory, AnswersAt));
 await using (var context = factory.CreateDbContext())
@@ -298,13 +275,3 @@ await using (var context = factory.CreateDbContext())
 }
 
 Directory.Delete(work, recursive: true);
-
-internal sealed class Clock : NexGrades.Domain.Time.IClock
-{
-    public DateTime Now { get; set; }
-}
-
-internal sealed class Factory(DbContextOptions<AppDbContext> options) : IDbContextFactory<AppDbContext>
-{
-    public AppDbContext CreateDbContext() => new(options);
-}
