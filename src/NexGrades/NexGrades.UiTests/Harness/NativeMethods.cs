@@ -49,6 +49,15 @@ internal static class NativeMethods
     /// <summary>Presses and releases one key.</summary>
     public static void PressKey(VirtualKey key) => Send([Key((ushort)key, '\0', 0), Key((ushort)key, '\0', KeyUp)]);
 
+    /// <summary>Presses and releases one key while Alt is held.</summary>
+    public static void PressWithAlt(VirtualKey key) => Send(
+    [
+        Key((ushort)VirtualKey.Alt, '\0', 0),
+        Key((ushort)key, '\0', 0),
+        Key((ushort)key, '\0', KeyUp),
+        Key((ushort)VirtualKey.Alt, '\0', KeyUp),
+    ]);
+
     private static Input Key(ushort virtualKey, char character, uint flags) => new()
     {
         Type = KeyboardInput,

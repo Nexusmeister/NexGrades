@@ -53,7 +53,8 @@ public sealed class GuardedNavigationView : NavigationView, INavigationView
     /// <inheritdoc />
     protected override void OnBackButtonClick(object sender, RoutedEventArgs e)
     {
-        if (Guard?.TryGuardBack(GoBack) == true)
+        // A UI Automation client that found the button before a dialog opened can still press it.
+        if (DialogShield.IsBehindDialog(this) || Guard?.TryGuardBack(GoBack) == true)
         {
             return;
         }
