@@ -86,6 +86,7 @@
   <data name="Grades_Assessment_Restore_Success" xml:space="preserve"><value>Der Leistungsnachweis wurde wiederhergestellt.</value></data>
   <data name="Grades_Cell_Save_Unexpected" xml:space="preserve"><value>Die Note konnte wegen eines unerwarteten Problems nicht gespeichert werden.</value></data>
   <data name="Grades_Cell_Save_Failed" xml:space="preserve"><value>Die Note konnte nicht gespeichert werden. Prüfen Sie, ob die Schülerin / der Schüler zum Datum des Leistungsnachweises zugeordnet und nicht befreit war.</value></data>
+  <data name="Grades_Cell_Save_DetailDateFailed" xml:space="preserve"><value>Die Note und ihre Details konnten nicht gespeichert werden. Prüfen Sie, ob das Datum in den Notendetails im Schuljahr liegt und ob die Schülerin / der Schüler an diesem Tag zugeordnet und nicht befreit war.</value></data>
   <data name="Grades_Cell_Save_ClosedYear" xml:space="preserve"><value>Die Note konnte nicht gespeichert werden, weil ihr Schuljahr abgeschlossen ist.</value></data>
   <data name="Grades_FinalGrade_Save_Unexpected" xml:space="preserve"><value>Die Zeugnisnote konnte wegen eines unerwarteten Problems nicht gespeichert werden.</value></data>
   <data name="Grades_FinalGrade_Save_Failed" xml:space="preserve"><value>Die Zeugnisnote konnte nicht gespeichert werden. Geben Sie eine ganze Note von 1 bis 6 ein, und prüfen Sie, ob die Schülerin / der Schüler zugeordnet und nicht befreit ist.</value></data>
@@ -100,6 +101,7 @@
   <data name="Grades_Row_StudentName_Format" xml:space="preserve"><value>{0}, {1}</value><comment>{0} is the last name, {1} is the first name.</comment></data>
   <data name="Grades_Row_Exempt" xml:space="preserve"><value>Von der Benotung befreit.</value></data>
   <data name="Grades_Row_Left_Format" xml:space="preserve"><value>Ausgetreten am {0:d}.</value><comment>{0} is the date the student left the class.</comment></data>
+  <data name="Grades_Cell_DetailDateRefused_Description" xml:space="preserve"><value>Diese Note und ihre Details sind nicht gespeichert. Korrigieren Sie das Datum in den Notendetails, und geben Sie die Note danach erneut ein.</value></data>
   <data name="Grades_Cell_Error_Description" xml:space="preserve"><value>Diese Note ist nicht gespeichert. Geben Sie eine Note von 1+ bis 6 ein, oder leeren Sie die Zelle.</value></data>
   <data name="Grades_Cell_Exempt_Description" xml:space="preserve"><value>Die Schülerin / der Schüler ist von der Benotung befreit.</value></data>
   <data name="Grades_Cell_NotEnrolled_Description" xml:space="preserve"><value>Die Schülerin / der Schüler war an diesem Datum der Klasse nicht zugeordnet.</value></data>

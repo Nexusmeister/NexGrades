@@ -246,6 +246,12 @@ public class GradeSheetUnsavedInputTests
         Assert.Equal(2.0m, Assert.Single(await host.LoadGradesAsync()).Value);
         Assert.True(host.Cell(0, GradeSheetPageHost.First).HasError);
 
+        // Both texts name the date of the details; clearing the cell, which would void the grade, is not suggested.
+        Assert.Equal(
+            TextResources.Text("Grades_Cell_DetailDateRefused_Description"), host.Cell(0, GradeSheetPageHost.First).Description);
+        Assert.Contains(
+            TextResources.Text(typed == "2" ? "Grades_Detail_Save_Failed" : "Grades_Cell_Save_DetailDateFailed"), host.Snackbar.Messages);
+
         host.SelectCell(0, GradeSheetPageHost.First);
         Assert.Equal("Typed comment", host.ViewModel.DetailComment);
         Assert.Equal(new DateTime(2026, 9, 1), host.ViewModel.DetailDate);
@@ -282,6 +288,53 @@ public class GradeSheetUnsavedInputTests
         Assert.Equal("Typed comment", host.ViewModel.DetailComment);
         Assert.True(host.ViewModel.HasUnsavedInput);
         Assert.Null(Assert.Single(await host.LoadGradesAsync()).Comment);
+    });
+
+    [Theory]
+    [InlineData("7")]
+    [InlineData("3")]
+    public void CellDescription_DoesNotBlameTheDate_WhenSomethingElseIsWrong(string typed) => SharedStaThread.RunPumped(async () =>
+    {
+        using var host = await GradeSheetPageHost.OpenAsync(FakeContentDialogService.Create(ContentDialogResult.None).Service);
+        host.SelectCell(0, GradeSheetPageHost.First);
+        host.ViewModel.DetailDate = new DateTime(2026, 9, 1);
+        await host.TypeAsync(0, GradeSheetPageHost.First, "3");
+        await host.PressEnterAsync();
+
+        // A text that is no grade, or a year closed meanwhile, is a new reason.
+        await host.TypeAsync(0, GradeSheetPageHost.First, typed);
+        if (typed == "3")
+        {
+            host.ViewModel.DetailDate = new DateTime(2025, 9, 17);
+            await host.CloseYearAsync();
+        }
+
+        await host.PressEnterAsync();
+
+        var cell = host.Cell(0, GradeSheetPageHost.First);
+        Assert.True(cell.HasError);
+        Assert.Equal(TextResources.Text("Grades_Cell_Error_Description"), cell.Description);
+    });
+
+    [Fact]
+    public void VoidGrade_AsksOnce_WhenTheMarkedCellHoldsTypedDetails() => SharedStaThread.RunPumped(async () =>
+    {
+        var (dialogs, fake) = FakeContentDialogService.Create(ContentDialogResult.Primary);
+        using var host = await GradeSheetPageHost.OpenAsync(dialogs);
+        host.ViewModel.ShowVoidedGrades = true;
+        await GradeSheetPageHost.PumpAsync();
+        host.SelectCell(0, GradeSheetPageHost.First);
+        host.ViewModel.DetailComment = "Typed comment";
+        await host.TypeAsync(0, GradeSheetPageHost.First, "7");
+        await host.PressEnterAsync();
+        host.SelectCell(0, GradeSheetPageHost.First);
+
+        await host.ViewModel.VoidGradeCommand.ExecuteAsync(null);
+        await GradeSheetPageHost.PumpAsync();
+
+        Assert.Equal(1, fake.Shown);
+        Assert.True(host.Cell(0, GradeSheetPageHost.First).IsVoidedGrade);
+        Assert.False(host.ViewModel.HasUnsavedInput);
     });
 
     [Fact]

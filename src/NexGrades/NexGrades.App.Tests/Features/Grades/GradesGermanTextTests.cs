@@ -45,6 +45,25 @@ public class GradesGermanTextTests
     }
 
     [Fact]
+    public void RefusedDetailDate_IsNamedInGerman_WithoutSuggestingToClearTheCell()
+    {
+        InGerman(() =>
+        {
+            var cell = new GradeCellViewModel(
+                1, new GradeSheetCell(AssessmentId: 10, State: GradeSheetCellState.Editable, Grade: null), false, true, _ => { })
+            {
+                HasError = true,
+                IsDetailDateRefused = true,
+            };
+
+            Assert.Contains("Datum in den Notendetails", cell.Description, StringComparison.Ordinal);
+            Assert.DoesNotContain("leeren", cell.Description, StringComparison.Ordinal);
+            Assert.Contains(
+                "Datum in den Notendetails", TextResources.Text("Grades_Cell_Save_DetailDateFailed"), StringComparison.Ordinal);
+        });
+    }
+
+    [Fact]
     public void FinalGradeCellDescription_IsGerman_ForGermanUiCulture()
     {
         InGerman(() =>

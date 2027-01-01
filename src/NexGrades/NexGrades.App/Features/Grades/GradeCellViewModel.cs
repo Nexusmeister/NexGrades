@@ -62,6 +62,14 @@ public sealed partial class GradeCellViewModel : ObservableObject, IGradeSheetEd
     [NotifyPropertyChangedFor(nameof(Description))]
     private bool _hasError;
 
+    /// <summary>
+    /// True when the cell could not be saved because of the date typed in the grade details. The grade itself is fine then,
+    /// so <see cref="Description"/> points to the date and does not suggest clearing the cell, which would void the grade.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Description))]
+    private bool _isDetailDateRefused;
+
     /// <summary>True when the cell holds a grade that counts: not voided, in an assessment that is not voided.</summary>
     public bool HasActiveGrade => Grade is { VoidedOn: null } && !IsAssessmentVoided;
 
@@ -102,6 +110,7 @@ public sealed partial class GradeCellViewModel : ObservableObject, IGradeSheetEd
     /// </summary>
     public string Description => VisualState switch
     {
+        GradeCellVisualState.Error when IsDetailDateRefused => TextResources.Text("Grades_Cell_DetailDateRefused_Description"),
         GradeCellVisualState.Error => TextResources.Text("Grades_Cell_Error_Description"),
         GradeCellVisualState.Exempt => TextResources.Text("Grades_Cell_Exempt_Description"),
         GradeCellVisualState.NotEnrolled => TextResources.Text("Grades_Cell_NotEnrolled_Description"),
