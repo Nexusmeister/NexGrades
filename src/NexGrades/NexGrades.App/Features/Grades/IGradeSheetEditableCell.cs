@@ -30,6 +30,6 @@ internal interface IGradeSheetEditableCell
     /// <summary>True when the cell holds input that is not saved yet.</summary>
     bool HasUnsavedText { get; }
 
-    /// <summary>Saves the cell again, but only if its last save failed or its text was not legal.</summary>
+    /// <summary>Saves the cell again, but only if its last save failed, its text was not legal or its details are not saved.</summary>
     void RetrySaveIfFailed();
 }

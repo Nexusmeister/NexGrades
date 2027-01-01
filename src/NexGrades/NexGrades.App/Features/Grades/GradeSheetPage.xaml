@@ -575,11 +575,11 @@
                                                     Style="{StaticResource Ng.Section}">
                                 <ItemsControl ItemContainerStyle="{StaticResource Ng.ItemsControlItem.AutomationName}" AutomationProperties.AutomationId="GradeSheet.Assessments"
                                               AutomationProperties.Name="{loc:Text Grades_Assessments_Header}"
-                                              ItemsSource="{Binding ViewModel.Columns}"
+                                              ItemsSource="{Binding ViewModel.AssessmentColumns}"
                                               KeyboardNavigation.TabNavigation="Continue">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate DataType="{x:Type grades:GradeSheetColumn}">
-                                            <Grid Margin="{StaticResource Ng.Margin.Tight}" Style="{StaticResource AssessmentColumnsOnlyStyle}"
+                                            <Grid Margin="{StaticResource Ng.Margin.Tight}"
                                                   AutomationProperties.Name="{Binding AutomationName}">
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="*"/>
