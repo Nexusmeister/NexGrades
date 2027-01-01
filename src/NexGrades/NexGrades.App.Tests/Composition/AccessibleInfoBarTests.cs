@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Automation.Peers;
+using System.Windows.Interop;
 using NexGrades.App.DesignSystem;
 using NexGrades.App.Localization;
 using NexGrades.App.Tests.TestSupport;
@@ -14,6 +15,7 @@ public class AccessibleInfoBarTests
     public void Peer_SaysTitleAndMessage_OfAnOpenBar() => SharedStaThread.Run(() =>
     {
         var bar = new AccessibleInfoBar { Title = "Test title", Message = "Test message", IsOpen = true };
+        using var window = Show(bar);
 
         var peer = UIElementAutomationPeer.CreatePeerForElement(bar);
 
@@ -51,12 +53,22 @@ public class AccessibleInfoBarTests
     public void Peer_IsNotReported_WhenTheBarIsClosed() => SharedStaThread.Run(() =>
     {
         var bar = new AccessibleInfoBar { Title = "Test title", IsOpen = false };
+        using var window = Show(bar);
 
         var peer = UIElementAutomationPeer.CreatePeerForElement(bar);
 
         Assert.False(peer.IsControlElement());
         Assert.False(peer.IsContentElement());
     });
+
+    // WPF reports an element as part of the control view only while it is visible, so it needs a window.
+    private static HwndSource Show(AccessibleInfoBar bar)
+    {
+        var window = new HwndSource(new HwndSourceParameters("AccessibleInfoBarTests")) { RootVisual = bar };
+        bar.UpdateLayout();
+        Assert.True(bar.IsVisible, "The bar is not shown, so the test would prove nothing.");
+        return window;
+    }
 
     // WPF applies an implicit style only to its exact type, so without this the bar would have no look at all.
     [Fact]
