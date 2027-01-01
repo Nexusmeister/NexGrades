@@ -4,6 +4,7 @@ using NexGrades.App.Features.Subjects;
 using NexGrades.App.Tests.TestSupport;
 using NexGrades.Data;
 using NexGrades.Data.Entities;
+using NexGrades.Domain.Grades;
 using NexGrades.Domain.Subjects;
 using Wpf.Ui;
 using Wpf.Ui.Controls;
@@ -677,5 +678,132 @@ public class SubjectDetailViewModelTests
 
         Assert.Equal(0, await CountSubjectsAsync(env));
         Assert.Equal(["Error"], env.FakeSnackbar.Titles);
+    });
+
+    /// <summary>"Written" (60) and "Oral" (40) with "Poem" (100), saved through the form.</summary>
+    private static async Task<int> SaveNestedSubjectAsync(LockTestEnvironment env)
+    {
+        var viewModel = Create(env);
+        viewModel.Name = "Testfach";
+        viewModel.ShortCode = "TF";
+        viewModel.Templates[0].Name = "Written";
+        viewModel.Templates[0].WeightText = "60";
+        viewModel.AddTemplateCommand.Execute(null);
+        var oral = viewModel.Templates[1];
+        oral.Name = "Oral";
+        oral.WeightText = "40";
+        viewModel.Editor.AddSubcategoryCommand.Execute(oral);
+        viewModel.Templates[2].Name = "Poem";
+        viewModel.Templates[2].WeightText = "100";
+        Assert.False(viewModel.HasTemplateIssue);
+
+        await viewModel.SaveCommand.ExecuteAsync(null);
+
+        await using var context = new AppDbContext(env.Options);
+        return (await context.Subjects.AsNoTracking().SingleAsync()).Id;
+    }
+
+    [Fact]
+    public Task SaveCommand_StoresSubcategories_AndTheFormShowsThemAgainAsync() => StaTestRunner.RunAsync(async () =>
+    {
+        using var env = new LockTestEnvironment(new DateTime(2025, 10, 1));
+        var id = await SaveNestedSubjectAsync(env);
+        var (dialogs, fake) = FakeContentDialogService.Create(ContentDialogResult.None);
+        var viewModel = new OpenableSubjectViewModel(env, dialogs);
+
+        await viewModel.OpenAsync(id);
+
+        Assert.Equal(["Written", "Oral", "Oral > Poem"], viewModel.Templates.Select(t => t.Path));
+        Assert.True(viewModel.Editor.IsNested);
+        Assert.True(await viewModel.CanLeaveAsync());
+        Assert.Equal(0, fake.Shown);
+    });
+
+    [Fact]
+    public Task CanLeaveAsync_Prompts_WhenOnlyASubcategoryChangedAsync() => StaTestRunner.RunAsync(async () =>
+    {
+        using var env = new LockTestEnvironment(new DateTime(2025, 10, 1));
+        var id = await SaveNestedSubjectAsync(env);
+        var (dialogs, fake) = FakeContentDialogService.Create(ContentDialogResult.None);
+        var viewModel = new OpenableSubjectViewModel(env, dialogs);
+        await viewModel.OpenAsync(id);
+        viewModel.Templates[2].Name = "Talk";
+
+        Assert.False(await viewModel.CanLeaveAsync());
+        Assert.Equal(1, fake.Shown);
+    });
+
+    [Fact]
+    public Task SaveCommand_ShowsTheGroupTotalAndSavesNothing_WhenASubcategoryTotalIsWrongAsync() => StaTestRunner.RunAsync(async () =>
+    {
+        using var env = new LockTestEnvironment(new DateTime(2025, 10, 1));
+        var id = await SaveNestedSubjectAsync(env);
+        var (dialogs, _) = FakeContentDialogService.Create(ContentDialogResult.None);
+        var viewModel = new OpenableSubjectViewModel(env, dialogs);
+        await viewModel.OpenAsync(id);
+        viewModel.Templates[2].WeightText = "90";
+
+        await viewModel.SaveCommand.ExecuteAsync(null);
+
+        Assert.Equal("Error", env.FakeSnackbar.Titles[^1]);
+        Assert.Equal(
+            "The weights of the subcategories of grade category 2 add up to 90%. They must add up to exactly 100%.",
+            viewModel.TemplateIssueText);
+        Assert.Equal(100m, (await ReadTemplatesAsync(env))[^1].Weight);
+    });
+
+    [Fact]
+    public Task SaveCommand_ArchivesAndRestoresAGroupWithItsSubcategoriesAsync() => StaTestRunner.RunAsync(async () =>
+    {
+        using var env = new LockTestEnvironment(new DateTime(2025, 10, 1));
+        var id = await SaveNestedSubjectAsync(env);
+        var (dialogs, _) = FakeContentDialogService.Create(ContentDialogResult.None);
+        var viewModel = new OpenableSubjectViewModel(env, dialogs);
+        await viewModel.OpenAsync(id);
+        viewModel.ArchiveTemplateCommand.Execute(viewModel.Templates[1]);
+        viewModel.Templates[0].WeightText = "100";
+
+        await viewModel.SaveCommand.ExecuteAsync(null);
+
+        var archived = (await ReadTemplatesAsync(env)).Where(t => t.ArchivedOn is not null).ToList();
+        Assert.Equal(["Oral", "Poem"], archived.Select(t => t.Name));
+        Assert.Single(archived.Select(t => t.ArchivedOn).Distinct());
+
+        await viewModel.OpenAsync(id);
+        viewModel.RestoreTemplateCommand.Execute(viewModel.ArchivedTemplates[0]);
+        viewModel.Templates[0].WeightText = "60";
+        await viewModel.SaveCommand.ExecuteAsync(null);
+
+        Assert.All(await ReadTemplatesAsync(env), t => Assert.Null(t.ArchivedOn));
+    });
+
+    [Fact]
+    public Task SavedSubcategories_ReachAClass_AndWeighItsAverageAsync() => StaTestRunner.RunAsync(async () =>
+    {
+        using var env = new LockTestEnvironment(new DateTime(2025, 10, 1));
+        var (_, classIds) = await SubjectClassSeed.SeedYearWithClassesAsync(env, SchoolYearStatus.Active, "5A");
+        var id = await SaveNestedSubjectAsync(env);
+        await new SubjectAssignmentService(env.Factory, env.Clock).AssignSubjectsAsync(classIds[0], [id], "Grades");
+
+        int studentId;
+        int instanceId;
+        Dictionary<string, int> buckets;
+        await using (var context = new AppDbContext(env.Options))
+        {
+            var student = new Student { FirstName = "Testvorname", LastName = "Testnachname" };
+            context.Add(new Enrollment { Student = student, ClassInstanceId = classIds[0], JoinedOn = new DateTime(2025, 8, 1) });
+            await context.SaveChangesAsync();
+            studentId = student.Id;
+            instanceId = (await context.SubjectInstances.SingleAsync()).Id;
+            buckets = await context.GradeBuckets.ToDictionaryAsync(b => b.Name, b => b.Id);
+        }
+
+        var grades = new GradeService(env.Factory, env.Clock);
+        await grades.RecordGradeAsync(buckets["Written"], studentId, 2m, new DateOnly(2025, 9, 10));
+        await grades.RecordGradeAsync(buckets["Poem"], studentId, 4m, new DateOnly(2025, 9, 10));
+
+        // Oral is Poem alone, so 4; the subject is 2 * 60 % + 4 * 40 % = 2.80.
+        var sheet = await new GradeSheetService(env.Factory, env.Clock).GetGradeSheetAsync(instanceId);
+        Assert.Equal(2.8m, Assert.Single(sheet.Students).SubjectAverage);
     });
 }

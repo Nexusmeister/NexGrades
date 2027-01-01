@@ -12,15 +12,24 @@ namespace NexGrades.App.Features.Subjects;
 /// <summary>
 /// The rows of a nested layout of grade categories while it is edited: their order, their levels, the commands that
 /// change them, and the live check. It knows nothing about loading, saving or the year lock; the view model of the page
-/// does, and sets <see cref="IsWritable"/>.
+/// does, and sets <see cref="IsWritable"/>. It edits a class's grade buckets or a subject's bucket templates; the two
+/// differ in what they check (<see cref="GradeBucketLayout"/> or <see cref="BucketTemplateLayout"/>).
 /// </summary>
 /// <remarks>
 /// The active rows are one list from top to bottom, a category before its subcategories, and each row knows the one it
 /// is in (<see cref="BucketTemplateRow.Parent"/>). The archived rows are a second list, shown below. A change of
 /// <see cref="IsWritable"/> never touches a row.
 /// </remarks>
-public sealed partial class BucketTreeEditor : ObservableObject
+/// <param name="editsTemplates">
+/// True for the templates of a subject: their names need not be unique, and an archived template keeps a typed weight.
+/// </param>
+public sealed partial class BucketTreeEditor(bool editsTemplates = false) : ObservableObject
 {
+    private readonly bool _editsTemplates = editsTemplates;
+
+    /// <summary>Longest category name; for the text box's <c>MaxLength</c>.</summary>
+    public int MaxNameLength { get; } = BucketTemplateLayout.MaxNameLength;
+
     /// <summary>The active categories from top to bottom, a category before its subcategories.</summary>
     public ObservableCollection<BucketTemplateRow> Rows { get; } = [];
 
@@ -67,6 +76,24 @@ public sealed partial class BucketTreeEditor : ObservableObject
     {
         ArgumentNullException.ThrowIfNull(buckets);
 
+        Clear();
+        AddLoaded(buckets, parent: null);
+        OnRowsChanged();
+    }
+
+    /// <summary>Replaces all rows with those of <paramref name="templates"/>.</summary>
+    /// <param name="templates">The top-level templates as the Domain returned them, archived ones included.</param>
+    public void LoadTemplates(IReadOnlyList<BucketTemplateDetails> templates)
+    {
+        ArgumentNullException.ThrowIfNull(templates);
+
+        Clear();
+        AddLoaded(templates, parent: null);
+        OnRowsChanged();
+    }
+
+    private void Clear()
+    {
         foreach (var row in AllRows())
         {
             row.PropertyChanged -= OnRowPropertyChanged;
@@ -74,8 +101,17 @@ public sealed partial class BucketTreeEditor : ObservableObject
 
         Rows.Clear();
         ArchivedRows.Clear();
-        AddLoaded(buckets, parent: null);
-        OnRowsChanged();
+    }
+
+    private void AddLoaded(IReadOnlyList<BucketTemplateDetails> templates, BucketTemplateRow? parent)
+    {
+        foreach (var template in templates)
+        {
+            var row = BucketTemplateRow.FromTemplate(template, TextResources.FormatCulture, parent);
+            row.PropertyChanged += OnRowPropertyChanged;
+            (row.IsArchived ? ArchivedRows : Rows).Add(row);
+            AddLoaded(template.Children ?? [], row);
+        }
     }
 
     private void AddLoaded(IReadOnlyList<GradeBucketDetails> buckets, BucketTemplateRow? parent)
@@ -109,6 +145,14 @@ public sealed partial class BucketTreeEditor : ObservableObject
     /// <returns>The top-level drafts.</returns>
     public IReadOnlyList<GradeBucketDraft>? TryBuildDrafts() =>
         FindUnreadableWeight() is null ? BuildDrafts(parent: null, []) : null;
+
+    /// <summary><see cref="TryBuildDrafts"/> as the drafts of a subject's templates.</summary>
+    /// <returns>The top-level drafts, or <see langword="null"/> when an active weight is not a number.</returns>
+    public IReadOnlyList<BucketTemplateDraft>? TryBuildTemplateDrafts() =>
+        TryBuildDrafts() is { } drafts ? ToTemplateDrafts(drafts) : null;
+
+    private static List<BucketTemplateDraft> ToTemplateDrafts(IReadOnlyList<GradeBucketDraft> drafts) =>
+        [.. drafts.Select(d => new BucketTemplateDraft(d.Id, d.Name, d.Weight, d.IsArchived, ToTemplateDrafts(d.Children ?? [])))];
 
     /// <summary>Builds the drafts below <paramref name="parent"/> and lists their rows in <paramref name="order"/>, as a finding counts them.</summary>
     private List<GradeBucketDraft> BuildDrafts(BucketTemplateRow? parent, List<BucketTemplateRow> order)
@@ -312,8 +356,12 @@ public sealed partial class BucketTreeEditor : ObservableObject
             return;
         }
 
-        // The save keeps an archived category's stored weight and ignores a typed one, so show the stored weight.
-        row.ResetWeightText(TextResources.FormatCulture);
+        // The save of a class's bucket keeps the stored weight and ignores a typed one, so show the stored weight. A
+        // template takes a typed weight along; only one that cannot be read is replaced by the stored one.
+        if (!_editsTemplates || !row.TryGetWeight(TextResources.FormatCulture, out _))
+        {
+            row.ResetWeightText(TextResources.FormatCulture);
+        }
         row.IsArchived = true;
         ArchivedRows.Add(row);
     }
@@ -517,7 +565,8 @@ public sealed partial class BucketTreeEditor : ObservableObject
 
     /// <summary>
     /// Words the first problem with the categories: an active weight that is not a number, otherwise the first
-    /// finding of <see cref="GradeBucketLayout.Validate"/>. <see langword="null"/> when the categories can be saved.
+    /// finding of <see cref="GradeBucketLayout.Validate"/>, or of <see cref="BucketTemplateLayout.Validate"/> for
+    /// templates. <see langword="null"/> when the categories can be saved.
     /// </summary>
     private string? FindIssue()
     {
@@ -529,7 +578,8 @@ public sealed partial class BucketTreeEditor : ObservableObject
         }
 
         var order = new List<BucketTemplateRow>();
-        var issues = GradeBucketLayout.Validate(BuildDrafts(parent: null, order));
+        var drafts = BuildDrafts(parent: null, order);
+        var issues = _editsTemplates ? BucketTemplateLayout.Validate(ToTemplateDrafts(drafts)) : GradeBucketLayout.Validate(drafts);
         if (issues.Count == 0)
         {
             return null;

@@ -293,29 +293,6 @@ public class SubjectServiceTests
         Assert.All(templates, t => Assert.Null(t.ArchivedOn));
     }
 
-    [Fact]
-    public async Task UpdateSubjectAsync_Throws_ForALayoutWithSubcategories()
-    {
-        using var db = new SqliteTestDatabase();
-        var subjectId = await SeedSubjectAsync(db);
-        var seeded = await SeedTemplatesAsync(db, subjectId, ("Oral", 100m, null));
-        await using (var context = db.CreateContext())
-        {
-            context.Add(new BucketTemplate { SubjectId = subjectId, ParentId = seeded[0].Id, Name = "Poem", Weight = 100m, SortOrder = 2 });
-            await context.SaveChangesAsync();
-        }
-
-        var before = await ReadTemplatesAsync(db);
-
-        var error = await Assert.ThrowsAsync<InvariantViolationException>(() => new SubjectService(db.CreateContextFactory(), Clock)
-            .UpdateSubjectAsync(subjectId, "Renamed", "RN", [Active("Oral", 100m, before[0].Id), Active("Poem", 100m, before[1].Id) with { IsArchived = true }]));
-
-        Assert.Contains("this version cannot edit", error.Message, StringComparison.Ordinal);
-        await AssertTemplatesUnchangedAsync(db, before);
-        await using var verify = db.CreateContext();
-        Assert.NotEqual("Renamed", (await verify.Subjects.SingleAsync()).Name);
-    }
-
     private static IReadOnlyList<BucketTemplateDraft> InvalidLayout(string kind) => kind switch
     {
         "empty" => [],

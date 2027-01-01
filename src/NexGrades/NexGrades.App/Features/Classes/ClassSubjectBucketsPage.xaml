@@ -17,17 +17,8 @@
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary Source="/NexGrades.App;component/DesignSystem/DesignSystem.xaml" />
+                <ResourceDictionary Source="/NexGrades.App;component/Features/Subjects/BucketTreeTemplates.xaml" />
             </ResourceDictionary.MergedDictionaries>
-
-            <!-- Wider while there are subcategories, so the name box on the deepest level is as wide as in a flat layout. -->
-            <Style x:Key="BucketFormPanel" TargetType="ds:FormPanel" BasedOn="{StaticResource Ng.FormPanel}">
-                <Setter Property="MaxFormWidth" Value="{StaticResource Ng.Size.CategoryFormMaxWidth}" />
-                <Style.Triggers>
-                    <DataTrigger Binding="{Binding ViewModel.Editor.IsNested}" Value="True">
-                        <Setter Property="MaxFormWidth" Value="{StaticResource Ng.Size.NestedCategoryFormMaxWidth}" />
-                    </DataTrigger>
-                </Style.Triggers>
-            </Style>
         </ResourceDictionary>
     </Page.Resources>
 
@@ -81,133 +72,13 @@
                               TextWrapping="Wrap"
                               Margin="{StaticResource Ng.Margin.Related}" />
 
-                <Grid Margin="{StaticResource Ng.Margin.Tight}">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                        <!-- As wide as the buttons of the rows, so the headers stand above their boxes. -->
-                        <ColumnDefinition Width="Auto" SharedSizeGroup="RowButtons" />
-                    </Grid.ColumnDefinitions>
-                    <ui:TextBlock Grid.Column="0"
-                                  FontTypography="BodyStrong"
-                                  Text="{loc:Text Subjects_DetailPage_Templates_Name_Header}" />
-                    <ui:TextBlock Grid.Column="1"
-                                  FontTypography="BodyStrong"
-                                  Width="88"
-                                  TextWrapping="Wrap"
-                                  Margin="{StaticResource Ng.Margin.InlineGap}"
-                                  Text="{loc:Text Subjects_DetailPage_Templates_Weight_Header}" />
-                </Grid>
+                <ContentControl ContentTemplate="{StaticResource BucketHeaderTemplate}" Focusable="False" IsTabStop="False" />
 
                 <ItemsControl ItemContainerStyle="{StaticResource Ng.ItemsControlItem.AutomationName}" AutomationProperties.AutomationId="Class.Buckets.List"
                               AutomationProperties.Name="{loc:Text Subjects_DetailPage_Templates_Header}"
+                              ItemTemplate="{StaticResource BucketRowTemplate}"
                               ItemsSource="{Binding ViewModel.Editor.Rows}"
-                              KeyboardNavigation.TabNavigation="Continue">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                            <Grid Margin="{StaticResource Ng.Margin.Related}"
-                                  AutomationProperties.Name="{Binding AutomationName}">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="Auto" SharedSizeGroup="RowButtons" />
-                                </Grid.ColumnDefinitions>
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="Auto" />
-                                    <RowDefinition Height="Auto" />
-                                    <RowDefinition Height="Auto" />
-                                </Grid.RowDefinitions>
-
-                                <!-- A subcategory is set in by its level. The number is the one the messages name. -->
-                                <Border Grid.Column="0" Padding="{Binding Indent}">
-                                    <DockPanel>
-                                        <ui:TextBlock DockPanel.Dock="Left"
-                                                      MinWidth="16"
-                                                      VerticalAlignment="Center"
-                                                      FontTypography="Caption"
-                                                      Foreground="{DynamicResource Ng.Brush.TextSecondary}"
-                                                      Typography.NumeralAlignment="Tabular"
-                                                      Margin="{StaticResource Ng.Margin.InlineGap}"
-                                                      Text="{Binding Number}"
-                                                      Visibility="{Binding IsInNestedLayout, Converter={StaticResource BooleanToVisibilityConverter}}" />
-                                        <ui:TextBox Margin="{StaticResource Ng.Margin.InlineGap}"
-                                                    AutomationProperties.Name="{Binding NameAutomationName}"
-                                                    AutomationProperties.HelpText="{Binding Hint, TargetNullValue=''}"
-                                                    IsReadOnly="{Binding DataContext.ViewModel.Editor.IsReadOnly, RelativeSource={RelativeSource AncestorType=Page}}"
-                                                    MaxLength="{Binding DataContext.ViewModel.MaxNameLength, RelativeSource={RelativeSource AncestorType=Page}, Mode=OneTime}"
-                                                    Text="{Binding Name, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                                    </DockPanel>
-                                </Border>
-                                <ui:TextBox Grid.Column="1"
-                                            Width="88"
-                                            MaxLength="3"
-                                            Margin="{StaticResource Ng.Margin.InlineGap}"
-                                            AutomationProperties.Name="{Binding WeightAutomationName}"
-                                            IsReadOnly="{Binding DataContext.ViewModel.Editor.IsReadOnly, RelativeSource={RelativeSource AncestorType=Page}}"
-                                            Text="{Binding WeightText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                                <StackPanel Grid.Column="2" Orientation="Horizontal">
-                                    <ui:Button Margin="{StaticResource Ng.Margin.InlineGap}"
-                                               Icon="{ui:SymbolIcon TextBulletListTree24}"
-                                               ToolTip="{Binding AddSubcategoryToolTip}"
-                                               ToolTipService.ShowOnDisabled="True"
-                                               AutomationProperties.Name="{Binding AddSubcategoryAutomationName}"
-                                               Command="{Binding DataContext.ViewModel.Editor.AddSubcategoryCommand, RelativeSource={RelativeSource AncestorType=Page}}"
-                                               CommandParameter="{Binding}" />
-                                    <ui:Button Margin="{StaticResource Ng.Margin.InlineGap}"
-                                               Icon="{ui:SymbolIcon ArrowUp24}"
-                                               ToolTip="{loc:Text Subjects_DetailPage_Templates_MoveUp_Tooltip}"
-                                               AutomationProperties.Name="{Binding MoveUpAutomationName}"
-                                               Command="{Binding DataContext.ViewModel.Editor.MoveUpCommand, RelativeSource={RelativeSource AncestorType=Page}}"
-                                               CommandParameter="{Binding}" />
-                                    <ui:Button Margin="{StaticResource Ng.Margin.InlineGap}"
-                                               Icon="{ui:SymbolIcon ArrowDown24}"
-                                               ToolTip="{loc:Text Subjects_DetailPage_Templates_MoveDown_Tooltip}"
-                                               AutomationProperties.Name="{Binding MoveDownAutomationName}"
-                                               Command="{Binding DataContext.ViewModel.Editor.MoveDownCommand, RelativeSource={RelativeSource AncestorType=Page}}"
-                                               CommandParameter="{Binding}" />
-                                    <ui:Button AutomationProperties.Name="{Binding ArchiveAutomationName}"
-                                               Command="{Binding DataContext.ViewModel.Editor.ArchiveCommand, RelativeSource={RelativeSource AncestorType=Page}}"
-                                               CommandParameter="{Binding}"
-                                               Icon="{ui:SymbolIcon Archive24}"
-                                               ToolTip="{Binding ArchiveToolTip}"
-                                               ToolTipService.ShowOnDisabled="True" />
-                                </StackPanel>
-
-                                <Border Grid.Row="1"
-                                        Grid.ColumnSpan="3"
-                                        Padding="{Binding Indent}"
-                                        Visibility="{Binding IsGroup, Converter={StaticResource BooleanToVisibilityConverter}}">
-                                    <WrapPanel Margin="{StaticResource Ng.Margin.CategoryDetail}">
-                                        <ui:TextBlock VerticalAlignment="Center"
-                                                      FontTypography="Caption"
-                                                      Foreground="{DynamicResource Ng.Brush.TextSecondary}"
-                                                      Margin="{StaticResource Ng.Margin.InlineGap}"
-                                                      Text="{Binding GroupTotalText}" />
-                                        <ui:Button Content="{loc:Text Subjects_DetailPage_Templates_RemoveLevel}"
-                                                   Icon="{ui:SymbolIcon TextIndentDecrease24}"
-                                                   ToolTip="{Binding RemoveLevelToolTip}"
-                                                   ToolTipService.ShowOnDisabled="True"
-                                                   AutomationProperties.Name="{Binding RemoveLevelAutomationName}"
-                                                   Command="{Binding DataContext.ViewModel.Editor.RemoveLevelCommand, RelativeSource={RelativeSource AncestorType=Page}}"
-                                                   CommandParameter="{Binding}"
-                                                   Visibility="{Binding HasSingleSubcategory, Converter={StaticResource BooleanToVisibilityConverter}}" />
-                                    </WrapPanel>
-                                </Border>
-
-                                <Border Grid.Row="2"
-                                        Grid.ColumnSpan="3"
-                                        Padding="{Binding Indent}"
-                                        Visibility="{Binding HasHint, Converter={StaticResource BooleanToVisibilityConverter}}">
-                                    <ui:TextBlock FontTypography="Caption"
-                                                  Foreground="{DynamicResource Ng.Brush.TextSecondary}"
-                                                  TextWrapping="Wrap"
-                                                  Margin="{StaticResource Ng.Margin.CategoryDetail}"
-                                                  Text="{Binding Hint}" />
-                                </Border>
-                            </Grid>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
+                              KeyboardNavigation.TabNavigation="Continue" />
 
                 <ui:Button Margin="{StaticResource Ng.Margin.Block}"
                            Content="{loc:Text Subjects_DetailPage_Templates_Add}"
@@ -232,38 +103,8 @@
                                   Margin="{StaticResource Ng.Margin.Related}" />
                     <ItemsControl ItemContainerStyle="{StaticResource Ng.ItemsControlItem.AutomationName}" AutomationProperties.AutomationId="Class.Buckets.ArchivedList"
                               AutomationProperties.Name="{loc:Text Subjects_DetailPage_Templates_Archived_Header}"
-                              ItemsSource="{Binding ViewModel.Editor.ArchivedRows}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <Grid Margin="{StaticResource Ng.Margin.Related}"
-                                  AutomationProperties.Name="{Binding AutomationName}">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <ui:TextBlock Grid.Column="0"
-                                                  VerticalAlignment="Center"
-                                                  TextTrimming="CharacterEllipsis"
-                                                  Margin="{StaticResource Ng.Margin.InlineGap}"
-                                                  Text="{Binding Path}" />
-                                    <ui:TextBlock Grid.Column="1"
-                                                  VerticalAlignment="Center"
-                                                  Foreground="{DynamicResource Ng.Brush.TextSecondary}"
-                                                  Margin="{StaticResource Ng.Margin.InlineGap}"
-                                                  Text="{Binding WeightText, StringFormat={loc:Text Subjects_DetailPage_Templates_Weight_Format}}" />
-                                    <ui:Button Grid.Column="2"
-                                               Content="{loc:Text Subjects_DetailPage_Templates_Restore}"
-                                               Icon="{ui:SymbolIcon ArrowUndo24}"
-                                               ToolTip="{Binding RestoreToolTip}"
-                                               ToolTipService.ShowOnDisabled="True"
-                                               AutomationProperties.Name="{Binding RestoreAutomationName}"
-                                               Command="{Binding DataContext.ViewModel.Editor.RestoreCommand, RelativeSource={RelativeSource AncestorType=Page}}"
-                                               CommandParameter="{Binding}" />
-                                </Grid>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
+                              ItemTemplate="{StaticResource ArchivedBucketRowTemplate}"
+                              ItemsSource="{Binding ViewModel.Editor.ArchivedRows}" />
                 </StackPanel>
             </ds:FormPanel>
         </ScrollViewer>

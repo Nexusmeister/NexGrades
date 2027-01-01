@@ -71,7 +71,7 @@ per method.
 - `StudentService`: creating and renaming students, enrolling them on creation.
 - `EnrollmentService`: enrolling a student and changing the joined date, with the one-enrollment-per-year rule.
 - `SubjectService`: adding subjects to the catalogue, and editing their name, short code and bucket layout
-  (the templates, including archiving and restoring them).
+  (the tree of templates, including archiving and restoring them).
 - `GradeBucketService`: reading and editing the tree of grade buckets of one subject instance (rename, reweight,
   reorder, move, add, divide, archive, restore).
 - `GradeService`: recording, changing, voiding and restoring grades; final grade overrides.

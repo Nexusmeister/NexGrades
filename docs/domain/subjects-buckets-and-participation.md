@@ -17,31 +17,36 @@ instances created afterwards.
 A template can be a subcategory of another template of the same subject (`ParentId`, `null` for a top-level one);
 its weight is then relative to its siblings; see
 [decision record 0005](../decisions/0005-nested-grade-categories-and-grade-levels.md). The database has no foreign
-key for `ParentId`, so the Domain alone guarantees that a parent belongs to the same owner. The subject form edits flat
-layouts only, so `SubjectService.UpdateSubjectAsync` refuses a subject that has a template with a parent, archived ones
-included. Subcategories are created per class, on its
-[grade categories page](#editing-a-classs-grade-categories).
+key for `ParentId`, so the Domain alone guarantees that a parent belongs to the same owner. Subcategories are created on
+the subject form for classes that get the subject afterwards, and on a class's
+[grade categories page](#editing-a-classs-grade-categories) for that class alone.
 
 ## Subject form
 
 The subject form (`SubjectDetailPage` with `SubjectDetailViewModel`) serves Add and Edit. Its title is "Add subject"
 or "Edit subject". The Subjects overview has an Edit subject action that opens it with the subject's id. The form
 edits the name, the short code and the whole bucket layout. One save is one `SubjectService` call that takes all of
-them: `CreateSubjectAsync` for a new subject, `UpdateSubjectAsync` for an existing one. Both take the whole layout in
-display order, where the position in the list becomes the sort order, and archived templates are included.
+them: `CreateSubjectAsync` for a new subject, `UpdateSubjectAsync` for an existing one. Both take the whole tree of
+`BucketTemplateDraft` values in display order, archived templates included. The position, read from top to bottom with
+a template before its children, becomes the sort order. Templates are never audited and have no grades, so one save
+stores the tree, and `UpdateSubjectAsync` moves stored templates between levels.
 
 After a new subject is saved, the form offers to assign it to classes. See
 [Assigning a subject to classes](#assigning-a-subject-to-classes).
 
-The form lists the active templates first, each with a name and a weight in percent, and shows the sum of the active
-weights. An active row can be moved up, moved down or archived; the last active row cannot be archived. Add appends a
-new empty row to the active list. Archived templates are listed below, read-only, with a restore action that puts the
-template back at the end of the active list. A row added in the same edit is removed rather than archived. A saved
-row whose name is empty or longer than 50 characters cannot be archived until the name is fixed, because archived
-rows are read-only and the name could no longer be corrected. Archiving a saved row whose weight text is not a
-number first puts the stored (loaded) weight back, then moves the row to the archived list. The form checks the
-layout while the user types and shows the first problem, and Save is refused while one exists. The Domain checks
-the layout again on save.
+The form edits the templates with `BucketTreeEditor`, the same rows and commands as a class's
+[grade categories page](#the-page), including subcategories. It lists the active templates first, each with a name and
+a weight in percent, and shows the sum of the top-level weights. The differences to a class's page:
+
+- A template has no grades or assessments, so a category is never divided and every command depends on the tree alone.
+- Template names need not be unique.
+- Archiving a saved row takes a typed weight along. Only a weight text that is not a number is replaced by the stored
+  (loaded) weight first.
+
+The last top-level row cannot be archived. A row added in the same edit is removed rather than archived. A saved row
+whose name is empty or longer than 50 characters cannot be archived until the name is fixed, because archived rows are
+read-only and the name could no longer be corrected. The form checks the layout while the user types and shows the
+first problem, and Save is refused while one exists. The Domain checks the layout again on save.
 
 While an existing subject is loading (`IsLoading`), and after a failed or not-found load, Save is disabled:
 `SaveCommand` cannot run and `SaveAsync` returns early, so the add-state form can never create a new subject by
@@ -64,13 +69,14 @@ unchanged values is allowed, and names and short codes need not be unique. An un
 
 - Every template, archived ones included, has a name. After trimming it is not empty and is at most 50 characters
   (`BucketTemplateLayout.MaxNameLength`).
-- Every active template has a whole-percent weight from 1 to 100. An archived template keeps its weight, but the
-  weight is not checked.
-- The weights of the active templates add up to exactly 100.
-- At least one template is active.
+- Every active template has a whole-percent weight from 1 to 100, relative to its siblings. An archived template keeps
+  its weight, but the weight is not checked.
+- In every group of siblings the weights of the active templates add up to exactly 100.
+- At least one top-level template is active.
+- An active template is at most on level 5 (`BucketTree.MaxDepth`) and not in an archived one.
 
-The rules are in `BucketLayoutRules`, which a class's buckets share (`GradeBucketLayout`). It checks a tree, so it also
-knows the rules for subcategories; the templates are checked as a flat list.
+The rules are in `BucketLayoutRules`, which a class's buckets share (`GradeBucketLayout`). Unlike the buckets of a
+class, templates may have equal names among siblings, because existing subjects may hold duplicates.
 
 `BucketTemplateLayout.Validate` returns each finding as a `BucketTemplateIssue`: a kind, the row position and, for a
 weight, the value. It never carries a template name. The App words the findings in the UI language
@@ -80,7 +86,10 @@ first finding. The message names the subject id, the row index and the weight, n
 ## Archiving and restoring
 
 Templates are never deleted. Archiving a saved template sets `ArchivedOn` to `IClock`'s now, and a template that is
-already archived keeps its date when the subject is saved again. Restoring clears `ArchivedOn`. An archived template:
+already archived keeps its date when the subject is saved again. Restoring clears `ArchivedOn`. Archiving a template
+archives everything below it, and all templates archived by one save get the same `ArchivedOn`. On the form, restoring
+a template brings back the subcategories that were archived with it (`BucketTemplateDetails.ArchivedWithParent`), not
+the ones archived earlier. An archived template:
 
 - is not copied into new subject instances;
 - keeps its name and weight, so a restore brings it back as it was;
@@ -341,6 +350,7 @@ See [Rules by area](../../AGENTS.md#rules-by-area) in `AGENTS.md`.
 - `NexGrades.Domain/Subjects/BucketTemplateLayout.cs`
 - `NexGrades.Domain/Subjects/BucketLayoutRules.cs`
 - `NexGrades.Domain/Subjects/BucketTemplateDraft.cs`
+- `NexGrades.Domain/Subjects/BucketTemplateDetails.cs`
 - `NexGrades.Domain/Subjects/BucketTemplateIssue.cs`
 - `NexGrades.Domain/Subjects/BucketTemplateIssueKind.cs`
 - `NexGrades.Data/EntityMapConfigs/SubjectInstanceConfiguration.cs`
@@ -367,6 +377,7 @@ See [Rules by area](../../AGENTS.md#rules-by-area) in `AGENTS.md`.
 - `NexGrades.App/Features/Subjects/SubjectDetailViewModel.cs`
 - `NexGrades.App/Features/Subjects/SubjectDetailPage.xaml`
 - `NexGrades.App/Features/Subjects/BucketTreeEditor.cs`
+- `NexGrades.App/Features/Subjects/BucketTreeTemplates.xaml`
 - `NexGrades.App/Features/Subjects/BucketRowState.cs`
 - `NexGrades.App/Features/Subjects/BucketTemplateRow.cs`
 - `NexGrades.App/Features/Subjects/BucketTemplateIssueText.cs`

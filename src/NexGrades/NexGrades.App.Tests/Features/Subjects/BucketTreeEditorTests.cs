@@ -472,4 +472,70 @@ public class BucketTreeEditorTests
         Assert.True(editor.ArchiveCommand.CanExecute(editor.Rows[3]));
         Assert.True(editor.RestoreCommand.CanExecute(editor.ArchivedRows[0]));
     }
+
+    [Fact]
+    public void Restore_PutsASubcategoryBackInItsOwnGroup_WhenAnotherCategoryFollows()
+    {
+        var editor = Create(
+            Bucket(2, "Oral", 40m, Bucket(3, "Poem", 75m), Bucket(4, "Talk", 25m)),
+            Bucket(1, "Written", 60m));
+        editor.ArchiveCommand.Execute(Row(editor, "Oral > Talk"));
+
+        editor.RestoreCommand.Execute(editor.ArchivedRows[0]);
+
+        Assert.Equal(["Oral", "Oral > Poem", "Oral > Talk", "Written"], editor.Rows.Select(r => r.Path));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void RemoveLevel_IsDisabled_WhileTheSavedGroupHasNoName(string name)
+    {
+        var editor = Create(Bucket(1, "Oral", 100m, Bucket(2, "Poem", 100m)));
+
+        editor.Rows[0].Name = name;
+
+        Assert.False(editor.RemoveLevelCommand.CanExecute(editor.Rows[0]));
+        editor.Rows[0].Name = "Oral";
+        Assert.True(editor.RemoveLevelCommand.CanExecute(editor.Rows[0]));
+    }
+
+    // Templates of a subject
+
+    private static BucketTreeEditor CreateTemplates(params BucketTemplateDetails[] templates)
+    {
+        var editor = new BucketTreeEditor(editsTemplates: true) { IsWritable = true };
+        editor.LoadTemplates(templates);
+        return editor;
+    }
+
+    [Fact]
+    public void LoadTemplates_ShowsTheTree_AndAllowsEqualNames()
+    {
+        var editor = CreateTemplates(
+            new BucketTemplateDetails(1, "Oral", 100m, false,
+                [new BucketTemplateDetails(2, "Test", 50m, false), new BucketTemplateDetails(3, "Test", 50m, false)]));
+
+        Assert.Equal([("Oral", "100", 1), ("Test", "50", 2), ("Test", "50", 2)], Shown(editor));
+        Assert.False(editor.HasIssue);
+        var drafts = Assert.Single(editor.TryBuildTemplateDrafts()!);
+        Assert.Equal([2, 3], drafts.Children!.Select(d => d.Id!.Value));
+    }
+
+    [Fact]
+    public void LoadTemplates_RestoresASubtreeThatWasArchivedTogether()
+    {
+        var editor = CreateTemplates(
+            new BucketTemplateDetails(1, "Written", 100m, false),
+            new BucketTemplateDetails(2, "Oral", 40m, true,
+                [
+                    new BucketTemplateDetails(3, "Poem", 100m, true, ArchivedWithParent: true),
+                    new BucketTemplateDetails(4, "Talk", 100m, true),
+                ]));
+
+        editor.RestoreCommand.Execute(editor.ArchivedRows[0]);
+
+        Assert.Equal(["Written", "Oral", "Oral > Poem"], editor.Rows.Select(r => r.Path));
+        Assert.Equal(["Oral > Talk"], editor.ArchivedRows.Select(r => r.Path));
+    }
 }
