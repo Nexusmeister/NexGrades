@@ -1,5 +1,8 @@
 using System.Collections.Concurrent;
 using System.Windows.Automation;
+using Microsoft.EntityFrameworkCore;
+using NexGrades.Data;
+using NexGrades.Data.Entities;
 using NexGrades.UiTests.Harness;
 
 namespace NexGrades.UiTests;
@@ -128,6 +131,7 @@ public class NavigationTests
             app.Navigate("Nav.Students");
 
             Wait.Until("the event that Nav.Students is selected", () => selected.Contains("Nav.Students", StringComparer.Ordinal));
+            Assert.Contains("Nav.Students", selected);
         }
         finally
         {
@@ -156,6 +160,62 @@ public class NavigationTests
         _ = app.Element("Students.Grid");
         WaitForSelected(app, "Nav.Students");
     });
+
+    /// <summary>The year-end reminder on the Home page opens another sidebar page (#378).</summary>
+    [UiTheory]
+    [InlineData("Light")]
+    [InlineData("Dark")]
+    public Task Highlight_MarksOnlyTheOpenPage_AfterTheHomePageOpensTheSchoolYear(string theme) =>
+        AppSession.RunSeededAsync("navigation-highlight", new AppVariant(theme, "English"), SeedEndingYearAsync, app =>
+        {
+            _ = app.Element("Home.YearEnd.Open");
+            WaitForOnlyEntry(app, "Nav.Home");
+
+            app.Click("Home.YearEnd.Open");
+            _ = app.Element("SchoolYear.NextYear.Label");
+            WaitForOnlyEntry(app, "Nav.SchoolYear");
+            app.Screenshot("highlight-school-year");
+
+            app.Click(BackButton);
+            _ = app.Element("Home.YearEnd.Open");
+            WaitForOnlyEntry(app, "Nav.Home");
+
+            app.Click("Home.YearEnd.Open");
+            _ = app.Element("SchoolYear.NextYear.Label");
+            app.Navigate("Nav.Home");
+            _ = app.Element("Home.YearEnd.Open");
+            WaitForOnlyEntry(app, "Nav.Home");
+            app.Screenshot("highlight-home");
+
+            app.Navigate("Nav.Students");
+            _ = app.Element("Students.Grid");
+            WaitForOnlyEntry(app, "Nav.Students");
+        });
+
+    /// <summary>A grade book whose Active school year ends in a week, so the Home page shows the reminder.</summary>
+    private static async Task SeedEndingYearAsync(string databasePath)
+    {
+        var options = new DbContextOptionsBuilder<AppDbContext>().UseSqlite($"Data Source={databasePath};Pooling=False").Options;
+        await using var context = new AppDbContext(options);
+        await context.Database.MigrateAsync();
+        var end = DateTime.Today.AddDays(7);
+        _ = context.SchoolYears.Add(new SchoolYear
+        {
+            Label = "Testjahr",
+            StartDate = end.AddDays(-300),
+            EndDate = end,
+            Status = SchoolYearStatus.Active,
+        });
+        _ = await context.SaveChangesAsync();
+    }
+
+    /// <summary>Waits until this entry, and no other, is selected and drawn as highlighted.</summary>
+    private static void WaitForOnlyEntry(AppSession app, string navigation)
+    {
+        WaitForSelected(app, navigation);
+        Wait.Until($"{navigation} to be the only highlighted entry", () =>
+            Roots.All(root => app.IsHighlighted(root.Navigation) == string.Equals(root.Navigation, navigation, StringComparison.Ordinal)));
+    }
 
     private static void Run(string testName, Action<AppSession> test) =>
         AppSession.Run(testName, AppVariant.Default, onboarding: false, test);
