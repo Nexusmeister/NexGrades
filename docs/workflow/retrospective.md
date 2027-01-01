@@ -37,6 +37,14 @@ of paying for the same mistake again.
 
 ## Entries
 
+### 2027-01-01: PR #408 (issue #406) Grade levels S6: the UI
+
+- **Cost and friction:** one agent did every role (nested agents are not available). A second sync of `dev` came in
+  during the slice. App and UI tests run only in CI.
+- **Lessons:** a value that a teacher edits and that a later action reads from storage (here the grade level and an
+  assignment that cannot be redone) needs the action to wait for the save, or to say which value it uses.
+- **Repeat check:** none.
+
 ### 2026-12-31: PR #382 (issue #376) Recover from a migration killed midway
 
 - **Cost and friction:** the issue said that a killed migration leaves the data unchanged and only the lock behind. It
