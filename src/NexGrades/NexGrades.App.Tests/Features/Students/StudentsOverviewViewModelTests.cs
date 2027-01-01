@@ -1,8 +1,10 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using NexGrades.App.Core;
 using NexGrades.App.Features.Classes;
 using NexGrades.App.Features.Students;
+using NexGrades.App.Localization;
 using NexGrades.App.Tests.TestSupport;
 using NexGrades.Data;
 using NexGrades.Data.Entities;
@@ -13,12 +15,14 @@ namespace NexGrades.App.Tests.Features.Students;
 
 public class StudentsOverviewViewModelTests
 {
-    private static StudentsOverviewViewModel Create(LockTestEnvironment env, IDbContextFactory<AppDbContext>? factory = null)
+    private static StudentsOverviewViewModel Create(
+        LockTestEnvironment env, IDbContextFactory<AppDbContext>? factory = null, ILogger<StudentsOverviewViewModel>? logger = null)
     {
         var navigator = new PageNavigator(FakeNavigationService.Create(), NullLogger<PageNavigator>.Instance, _ => { });
         var (dialogs, _) = FakeContentDialogService.Create(ContentDialogResult.None);
         return new StudentsOverviewViewModel(
-            navigator, factory ?? env.Factory, env.Snackbar, new ClassService(factory ?? env.Factory), dialogs, NullLogger<StudentsOverviewViewModel>.Instance);
+            navigator, factory ?? env.Factory, env.Snackbar, new ClassService(factory ?? env.Factory), dialogs,
+            logger ?? NullLogger<StudentsOverviewViewModel>.Instance);
     }
 
     private static (StudentsOverviewViewModel Vm, RecordingNavigationService Navigation, FakeContentDialogService Dialogs) CreateForAdd(
@@ -89,13 +93,27 @@ public class StudentsOverviewViewModelTests
     });
 
     [Fact]
-    public Task HasLoaded_IsTrue_AndTheErrorIsRethrown_WhenTheLoadFails() => StaTestRunner.RunAsync(async () =>
+    public Task LoadStudentsCommand_LogsAWarningAndSaysSo_WhenTheLoadFails() => StaTestRunner.RunAsync(async () =>
     {
         using var env = new LockTestEnvironment(new DateTime(2026, 3, 1));
-        var vm = Create(env, new FlakyContextFactory(env.Factory, 0));
+        var logger = new CapturingLogger<StudentsOverviewViewModel>();
+        var database = new FlakyContextFactory(env.Factory, 0);
+        var vm = Create(env, database, logger);
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() => vm.LoadStudentsCommand.ExecuteAsync(null));
+        await vm.LoadStudentsCommand.ExecuteAsync(null);
 
+        var entry = Assert.Single(logger.Entries);
+        Assert.Equal(LogLevel.Warning, entry.Level);
+        Assert.Equal("Loading the student list failed.", entry.Message);
+        Assert.IsType<InvalidOperationException>(entry.Exception);
+        Assert.Equal([TextResources.Text("Students_Overview_LoadFailed")], env.FakeSnackbar.Messages);
+        Assert.True(vm.LoadFailed);
+        Assert.False(vm.HasLoaded);
+
+        database.Allow(int.MaxValue);
+        await vm.LoadStudentsCommand.ExecuteAsync(null);
+
+        Assert.False(vm.LoadFailed);
         Assert.True(vm.HasLoaded);
     });
 

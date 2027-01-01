@@ -421,6 +421,10 @@
                                   IsChecked="{Binding ViewModel.AreWarningsAcknowledged, Mode=TwoWay}"
                                   Visibility="{Binding ViewModel.HasWarningItems, Converter={StaticResource BooleanToVisibilityConverter}}"/>
 
+                        <ContentControl Content="{loc:Text SchoolYears_Readiness_LoadFailed}"
+                                        Style="{StaticResource Ng.EmptyState}"
+                                        Visibility="{Binding ViewModel.ReadinessLoadFailed, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+
                         <!-- Nothing found. -->
                         <DockPanel Margin="0,4,0,0">
                             <DockPanel.Style>
@@ -431,6 +435,7 @@
                                             <MultiDataTrigger.Conditions>
                                                 <Condition Binding="{Binding ViewModel.HasBlockingItems}" Value="False"/>
                                                 <Condition Binding="{Binding ViewModel.HasWarningItems}" Value="False"/>
+                                                <Condition Binding="{Binding ViewModel.ReadinessLoadFailed}" Value="False"/>
                                                 <Condition Binding="{Binding ViewModel.IsBusy}" Value="False"/>
                                             </MultiDataTrigger.Conditions>
                                             <Setter Property="Visibility" Value="Visible"/>

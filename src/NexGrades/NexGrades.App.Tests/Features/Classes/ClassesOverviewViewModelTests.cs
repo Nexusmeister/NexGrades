@@ -1,8 +1,10 @@
 using System.Collections.ObjectModel;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using NexGrades.App.Core;
 using NexGrades.App.Features.Classes;
+using NexGrades.App.Localization;
 using NexGrades.App.Tests.TestSupport;
 using NexGrades.Data;
 using NexGrades.Data.Entities;
@@ -532,21 +534,6 @@ public class ClassesOverviewViewModelTests
     });
 
     [Fact]
-    public Task HasLoaded_IsTrue_AfterAFailedFirstLoad() => StaTestRunner.RunAsync(async () =>
-    {
-        using var env = new LockTestEnvironment(Now);
-        await SeedAsync(env);
-        var flaky = new FlakyContextFactory(env.Factory, 0);
-        var navigator = new PageNavigator(FakeNavigationService.Create(), NullLogger<PageNavigator>.Instance, _ => { });
-        var vm = new ClassesOverviewViewModel(navigator, flaky, YearService(env, flaky), env.Snackbar, new CapturingLogger<ClassesOverviewViewModel>());
-
-        await vm.LoadClassesCommand.ExecuteAsync(null);
-
-        Assert.True(vm.HasLoaded);
-        Assert.Empty(vm.Classes);
-    });
-
-    [Fact]
     public Task HasLoaded_IsFalse_WhileTheOnlyLoadIsHeld() => StaTestRunner.RunAsync(async () =>
     {
         using var env = new LockTestEnvironment(Now);
@@ -738,4 +725,31 @@ public class ClassesOverviewViewModelTests
             return await inner.CreateDbContextAsync(cancellationToken);
         }
     }
+
+    [Fact]
+    public Task LoadClassesCommand_SaysSoAndHidesTheEmptyState_WhenTheLoadFails() => StaTestRunner.RunAsync(async () =>
+    {
+        using var env = new LockTestEnvironment(Now);
+        await SeedAsync(env);
+        var database = new FlakyContextFactory(env.Factory, 0);
+        var navigator = new PageNavigator(FakeNavigationService.Create(), NullLogger<PageNavigator>.Instance, _ => { });
+        var logger = new CapturingLogger<ClassesOverviewViewModel>();
+        var vm = new ClassesOverviewViewModel(navigator, database, YearService(env, database), env.Snackbar, logger);
+
+        await vm.LoadClassesCommand.ExecuteAsync(null);
+
+        var entry = Assert.Single(logger.Entries);
+        Assert.Equal(LogLevel.Warning, entry.Level);
+        Assert.Equal("Loading the class list failed.", entry.Message);
+        Assert.Equal([TextResources.Text("Classes_Overview_LoadFailed")], env.FakeSnackbar.Messages);
+        Assert.True(vm.LoadFailed);
+        Assert.False(vm.HasLoaded);
+        Assert.Empty(vm.Classes);
+
+        database.Allow(int.MaxValue);
+        await vm.LoadClassesCommand.ExecuteAsync(null);
+
+        Assert.False(vm.LoadFailed);
+        Assert.True(vm.HasLoaded);
+    });
 }

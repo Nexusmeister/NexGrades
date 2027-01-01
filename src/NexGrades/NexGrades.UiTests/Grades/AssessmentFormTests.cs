@@ -67,6 +67,9 @@ public class AssessmentFormTests
             var second = sheet.Assessment("Quiz 2", date);
             sheet.WaitForColumn(second, exists: true);
             sheet.Enter(Anna, sheet.Assessment("Quiz 1", date), "5");
+
+            // Oral (3 + 5) / 2 = 4.00, so 0.6 * 3.15 + 0.4 * 4.00 = 3.49. With the 1 as well it is what it was before.
+            sheet.ExpectResult(Anna, 3.15m, 4.00m, 3.49m, 3);
             sheet.Enter(Anna, second, "1");
             sheet.ExpectResult(Anna, 3.15m, 3.00m, 3.09m, 3);
             Assert.Equal([SheetPlan.OralCategory, SheetPlan.OralCategory], app.Read(db => db.Assessments

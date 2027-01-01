@@ -75,6 +75,7 @@
   <data name="SchoolYears_Readiness_StudentWithoutGrade_Format" xml:space="preserve"><value>{2}, {3} hat in {1} in Klasse {0} keine Note.</value><comment>{0} is the class name, {1} is the subject name, {2} is the student's last name, {3} is the student's first name.</comment></data>
   <data name="SchoolYears_LoadFailed" xml:space="preserve"><value>Das Schuljahr konnte nicht geladen werden. Schließen Sie diese Seite und öffnen Sie sie erneut.</value></data>
   <data name="SchoolYears_NextYear_CreateFailed" xml:space="preserve"><value>Das nächste Schuljahr konnte nicht angelegt werden. Prüfen Sie die Bezeichnung und die Daten und dass sie sich nicht mit einem anderen Schuljahr überschneiden.</value></data>
+  <data name="SchoolYears_NextYear_ProposeFailed" xml:space="preserve"><value>Für das nächste Schuljahr konnte kein Vorschlag erstellt werden. Geben Sie die Bezeichnung und die Daten selbst ein.</value></data>
   <data name="SchoolYears_Overview_Planned_Header" xml:space="preserve"><value>Nächstes Schuljahr (geplant)</value></data>
   <data name="SchoolYears_Overview_EditNextYear" xml:space="preserve"><value>Nächstes Schuljahr bearbeiten</value></data>
   <data name="SchoolYears_Overview_EditNextYear_Tooltip" xml:space="preserve"><value>Bezeichnung und Daten des geplanten Schuljahres ändern</value></data>
@@ -87,6 +88,7 @@
   <data name="SchoolYears_Classes_Apply_Title" xml:space="preserve"><value>Klassenauswahl übernehmen</value></data>
   <data name="SchoolYears_Classes_Apply_Message" xml:space="preserve"><value>Das Übernehmen in das nächste Schuljahr und das Archivieren lassen sich nicht rückgängig machen. Möchten Sie die Auswahl jetzt für alle Klassen übernehmen?</value></data>
   <data name="SchoolYears_Classes_LoadFailed" xml:space="preserve"><value>Die Klassen konnten nicht geladen werden. Schließen Sie diese Seite und öffnen Sie sie erneut.</value></data>
+  <data name="SchoolYears_Readiness_LoadFailed" xml:space="preserve"><value>Das Schuljahr konnte nicht geprüft werden. Gehen Sie einen Schritt zurück und versuchen Sie es erneut.</value></data>
   <data name="SchoolYears_Classes_SomeFailed" xml:space="preserve"><value>Einige Klassen konnten nicht verarbeitet werden. Sie sind in der Liste markiert.</value></data>
   <data name="SchoolYears_Classes_Processed" xml:space="preserve"><value>Die Klassen wurden verarbeitet.</value></data>
   <data name="SchoolYears_Confirm_Summary_Format" xml:space="preserve"><value>{0} wird abgeschlossen und {1} wird das aktive Schuljahr. In das nächste Schuljahr übernommene Klassen: {2}. Archivierte Klassen: {3}.</value><comment>{0} is the label of the closing school year, {1} is the label of the next school year, {2} is the number of classes rolled forward, {3} is the number of classes archived.</comment></data>

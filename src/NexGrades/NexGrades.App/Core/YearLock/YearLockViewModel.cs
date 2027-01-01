@@ -32,6 +32,12 @@ public sealed partial class YearLockViewModel : ObservableObject
     private readonly IClock _clock;
     private readonly ILogger<YearLockViewModel> _logger;
 
+    private enum LockChange
+    {
+        Unlock,
+        Relock,
+    }
+
     private int? _schoolYearId;
     private SchoolYearLockState? _state;
     private bool _isWritable;
@@ -175,6 +181,7 @@ public sealed partial class YearLockViewModel : ObservableObject
         }
         catch (Exception ex) when (ex is InvariantViolationException or DbUpdateException)
         {
+            LogRefusedChange(ex, LockChange.Unlock);
             ShowError(TextResources.Text("Core_YearLock_Unlock_Failed"));
             return;
         }
@@ -205,6 +212,7 @@ public sealed partial class YearLockViewModel : ObservableObject
         }
         catch (Exception ex) when (ex is InvariantViolationException or DbUpdateException)
         {
+            LogRefusedChange(ex, LockChange.Relock);
             ShowError(TextResources.Text("Core_YearLock_Relock_Failed"));
             return;
         }
@@ -217,6 +225,22 @@ public sealed partial class YearLockViewModel : ObservableObject
         }
 
         ShowSuccess(TextResources.Format("Core_YearLock_Relock_Success_Format", label));
+    }
+
+    /// <summary>
+    /// A rejected business rule is an expected answer, not a fault, so it is only information; a failed save is a
+    /// warning.
+    /// </summary>
+    private void LogRefusedChange(Exception exception, LockChange change)
+    {
+        if (exception is InvariantViolationException)
+        {
+            LogLockChangeRejected(exception, change);
+        }
+        else
+        {
+            LogLockChangeNotSaved(exception, change);
+        }
     }
 
     private void OnStateChanged(SchoolYearLockState state)
@@ -262,6 +286,12 @@ public sealed partial class YearLockViewModel : ObservableObject
 
     private void ShowError(string message) =>
         _snackbar.Show(TextResources.Text("Common_Error"), message, ControlAppearance.Caution, new SymbolIcon(SymbolRegular.ErrorCircle24), TimeSpan.FromSeconds(5));
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "A lock state change of a school year was rejected: {Change}.")]
+    private partial void LogLockChangeRejected(Exception exception, LockChange change);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Saving a lock state change of a school year failed: {Change}.")]
+    private partial void LogLockChangeNotSaved(Exception exception, LockChange change);
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Changing the lock state of a school year failed unexpectedly.")]
     private partial void LogLockChangeFailed(Exception exception);

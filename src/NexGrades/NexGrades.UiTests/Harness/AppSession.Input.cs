@@ -152,11 +152,8 @@ internal sealed partial class AppSession
     }
 
     /// <summary>Waits until a text box or combo box shows this text.</summary>
-    public void WaitForValue(string automationId, string text)
-    {
+    public void WaitForValue(string automationId, string text) =>
         Wait.Until($"{automationId} to show '{text}'", () => string.Equals(ValueOf(automationId), text, StringComparison.Ordinal));
-        Assert.Equal(text, ValueOf(automationId));
-    }
 
     /// <summary>Waits until the element with this automation id can, or cannot, be used.</summary>
     public void WaitForEnabled(string automationId, bool enabled) =>

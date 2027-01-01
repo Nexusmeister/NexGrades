@@ -68,7 +68,7 @@ public class ClosedYearTests
     {
         var variant = AppVariant.Default;
         var plan = Plan;
-        return GradeSheetSteps.RunAsync("closed-year-unlock", variant, plan, (app, _) =>
+        return GradeSheetSteps.RunAsync("closed-year-unlock", variant, plan, (app, sheet) =>
         {
             var flow = new YearEndSteps(app);
             var bar = new YearLockSteps(app);
@@ -95,11 +95,20 @@ public class ClosedYearTests
             Assert.InRange(until!.Value, before.AddDays(7), DateTime.Now.AddDays(7));
             Assert.Equal(Reason, reason);
 
+            // The year is open for a correction on its pages too, and after the next start as well.
             app.Restart();
+            sheet.OpenInYear();
+            bar.WaitUntilUnlocked();
+            sheet.Enter(Anna, sheet.Assessment("Test B"), "2");
+            sheet.ExpectResult(Anna, 2.00m, 3.00m, 2.40m, 2);
+
             flow.Open();
             app.ClickInEntry(YearEndSteps.ClosedYears, plan.YearLabel, variant.Text("SchoolYears_Closed_Relock_A11y"));
             app.WaitForTextInEntry(YearEndSteps.ClosedYears, plan.YearLabel, variant.Text("SchoolYears_Closed_Locked"));
             Assert.Equal((null, null), Stored(app, plan));
+            sheet.OpenInYear();
+            bar.WaitUntilLocked();
+            sheet.ExpectResult(Anna, 2.00m, 3.00m, 2.40m, 2);
         });
     }
 
