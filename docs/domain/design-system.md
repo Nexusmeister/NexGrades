@@ -103,12 +103,14 @@ text as well as the English:
 | `Ng.Margin.InlineGap` | 0,0,8,0 | Between controls side by side |
 | `Ng.Margin.Tile` | 0,0,16,16 | The gap after a tile card (`Ng.Card.Tile`) |
 | `Ng.Margin.ColumnStart` | 16,0,0,0 | The left edge of a second column |
+| `Ng.Margin.CategoryDetail` | 24,4,0,0 | A line below the name of a grade category, such as the total of its subcategories |
 | `Ng.Padding.Card` | 16 | Inside a card or an item surface |
 | `Ng.Padding.Cell` | 8,4 | Inside a grade sheet cell |
 | `Ng.Margin.CellText` | 12,0 | The text inset of a data grid cell (`Ng.DataGridText`); 12 lines it up with the WPF-UI column header. It is on the 4 grid (`DesignSystemRulesTests` enforces multiples of 4) but off the 8 grid |
 | `Ng.Radius.Control` | 4 | The corner radius of an item surface |
 | `Ng.Size.RowHeight` | 32 | The minimum height of a data grid row and a grade cell |
 | `Ng.Size.FormMaxWidth` | 480 | The widest form (`Ng.FormPanel`) |
+| `Ng.Size.CategoryFormMaxWidth`, `NestedCategoryFormMaxWidth` | 504, 624 | The widest form on a class's grade categories page, without and with subcategories |
 | `Ng.Size.TileWidth` | 320 | The width of a tile card (`Ng.Card.Tile`) |
 | `Ng.Size.MultilineMinHeight`, `MultilineMaxHeight` | 72, 120 | The height range of a multi-line text box |
 | `Ng.FontFamily` | Segoe UI Variable Text, Segoe UI | The font face, used by `Ng.PageRoot`. The file's comment says it matches the WPF-UI content font. |
@@ -322,6 +324,8 @@ One icon stands for one meaning across the app. The table lists the icons in use
 | Void (reversible) | `DismissCircle24` | Void grade and assessment; `DismissCircle16` in the grade sheet |
 | Restore | `ArrowUndo24` | Restore grade, note and assessment; `ArrowUndo16` in the grade sheet |
 | Archive | `Archive24` | Archive note |
+| Add a subcategory | `TextBulletListTree24` | The rows of a class's grade categories |
+| Remove a level | `TextIndentDecrease24` | A grade category with one subcategory |
 | Back | `ArrowLeft24` | Back buttons |
 | Teacher's final grade override | `Pin24` on the student page, `Pin16` in the grade sheet | The override marker |
 | Exempt | `Prohibited16` | The grade sheet cell of an exempt student |
@@ -367,14 +371,18 @@ check the rules below (see [Tests and checks](#tests-and-checks)).
   stays generic (it only sets the row margin). The row types with `AutomationName` are `ClassRow`,
   `ClassStudentRow`, `StudentRow`, `NoteRow`, `GradeSheetRow`, `GradeSheetColumn`, `StudentSubjectRow`,
   `StudentBucketRow`, `StudentGradeRow`, `SubjectRow`, `SubjectInstanceRow`, `SelectableItem`, `ClassChoiceRow` and
-  `ReadinessItemRow`. `BucketTemplateRow` instead has one name per control (`NameAutomationName`,
-  `WeightAutomationName`, and so on), because its row holds several buttons.
+  `ReadinessItemRow`. `BucketTemplateRow` also has one name per control (`NameAutomationName`,
+  `WeightAutomationName`, and so on), because its row holds several buttons. While a class's grade categories have
+  subcategories, the names of the row and of its controls say the path and the level, such as "Oral > Poem, level 2".
+  Only the name box leaves out the path, because it reads its own text.
   The grade sheet's cells are the exception. Each cell outside the student column is named
   `<student>, <column>, <value or empty>`: `DataGridColumnsBehavior` binds the name to the row's student name and the
   cell's displayed text through `GradeSheetCellNameConverter`, so it follows an edit. A cell whose grade is voided, or
   whose assessment is voided, ends in `voided` (`gestrichen` in German). The converter takes the cell's `IsVoided`
   (`GradeCellViewModel.IsVoided`) as its third input. The formatter is `GradeSheetColumn.CellAutomationName`. The
-  student column's cell keeps the student name from `GradeSheetCellBase`.
+  student column's cell keeps the student name from `GradeSheetCellBase`. The name of an assessment column is its title
+  and date; in a sheet with subcategories it also says the path of the category, because alike titles may be in
+  alike-named subcategories.
 - **Do not name rows with `ToString`.** A record's default `ToString` prints every property, pupil data included.
   No row type overrides it; the name is computed in `AutomationName`.
 - **Combo box items** get their name from the shared `ItemContainerStyle`s in `DesignSystem/Styles.xaml`:

@@ -22,6 +22,8 @@
     <Thickness x:Key="Ng.Margin.InlineGap">0,0,8,0</Thickness>
     <Thickness x:Key="Ng.Margin.Tile">0,0,16,16</Thickness>
     <Thickness x:Key="Ng.Margin.ColumnStart">16,0,0,0</Thickness>
+    <!-- A line below a grade category name, in line with the name box behind the row number. -->
+    <Thickness x:Key="Ng.Margin.CategoryDetail">24,4,0,0</Thickness>
 
     <!-- Horizontal inset of data grid cell text; 12 (not on the 4/8 grid) because it must line up with the WPF-UI column header text. -->
     <Thickness x:Key="Ng.Margin.CellText">12,0</Thickness>
@@ -34,6 +36,9 @@
     <CornerRadius x:Key="Ng.Radius.Control">4</CornerRadius>
     <sys:Double x:Key="Ng.Size.RowHeight">32</sys:Double>
     <sys:Double x:Key="Ng.Size.FormMaxWidth">480</sys:Double>
+    <!-- The grade categories form: one button more per row than a form of 480, and four insets and a number more when nested. -->
+    <sys:Double x:Key="Ng.Size.CategoryFormMaxWidth">504</sys:Double>
+    <sys:Double x:Key="Ng.Size.NestedCategoryFormMaxWidth">624</sys:Double>
     <sys:Double x:Key="Ng.Size.TileWidth">320</sys:Double>
     <sys:Double x:Key="Ng.Size.MultilineMinHeight">72</sys:Double>
     <sys:Double x:Key="Ng.Size.MultilineMaxHeight">120</sys:Double>

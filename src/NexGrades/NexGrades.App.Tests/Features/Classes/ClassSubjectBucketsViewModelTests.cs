@@ -356,4 +356,133 @@ public class ClassSubjectBucketsViewModelTests
         Assert.Equal(0, navigation.BackCalls);
         Assert.Equal([("Written", 60m, false), ("Oral", 40m, false)], await LoadStoredAsync(env));
     });
+
+    // Subcategories
+
+    /// <summary>The stored categories as lines: name, weight, the name of the one it is in, and whether it is archived.</summary>
+    private static async Task<List<string>> LoadStoredTreeAsync(LockTestEnvironment env)
+    {
+        await using var context = new AppDbContext(env.Options);
+        var buckets = await context.GradeBuckets.AsNoTracking().OrderBy(b => b.Id).ToListAsync();
+        return [.. buckets.Select(b =>
+        {
+            var parent = buckets.SingleOrDefault(p => p.Id == b.ParentId);
+            return $"{b.Name} {b.Weight:0}{(parent is null ? string.Empty : $" in {parent.Name}")}{(b.ArchivedOn is null ? string.Empty : " archived")}";
+        })];
+    }
+
+    /// <summary>Divides the category "Oral", which has a grade: 75 for the old one and 25 for a new "Poem".</summary>
+    private static void DivideOral(OpenableViewModel viewModel, int oralId)
+    {
+        var oral = viewModel.Buckets.Single(b => b.Id == oralId);
+        viewModel.Editor.AddSubcategoryCommand.Execute(oral);
+        viewModel.Buckets[1].Name = "Speaking";
+        oral.WeightText = "75";
+        viewModel.Buckets[3].Name = "Poem";
+        viewModel.Buckets[3].WeightText = "25";
+    }
+
+    [Fact]
+    public Task SaveCommand_DividesACategoryWithGrades_AndTheGradeStaysInIt() => StaTestRunner.RunAsync(async () =>
+    {
+        using var env = new LockTestEnvironment(Now);
+        var seeded = await SeedAsync(env);
+        await AddGradeAsync(env, seeded.OralId);
+        var viewModel = Create(env, out var navigation);
+        await viewModel.OpenAsync(seeded.SubjectInstanceId);
+
+        DivideOral(viewModel, seeded.OralId);
+        await viewModel.SaveCommand.ExecuteAsync(null);
+
+        Assert.Equal(1, navigation.BackCalls);
+        Assert.Equal(["Written 60", "Oral 75 in Speaking", "Speaking 40", "Poem 25 in Speaking"], await LoadStoredTreeAsync(env));
+        await using var context = new AppDbContext(env.Options);
+        Assert.Equal(seeded.OralId, (await context.Grades.SingleAsync()).GradeBucketId);
+    });
+
+    [Fact]
+    public Task OpenAsync_ShowsASavedDivision_AndRemoveLevelUndoesIt() => StaTestRunner.RunAsync(async () =>
+    {
+        using var env = new LockTestEnvironment(Now);
+        var seeded = await SeedAsync(env);
+        await AddGradeAsync(env, seeded.OralId);
+        var viewModel = Create(env, out _);
+        await viewModel.OpenAsync(seeded.SubjectInstanceId);
+        DivideOral(viewModel, seeded.OralId);
+        await viewModel.SaveCommand.ExecuteAsync(null);
+
+        await viewModel.OpenAsync(seeded.SubjectInstanceId);
+
+        Assert.Equal(["Written", "Speaking", "Speaking > Oral", "Speaking > Poem"], viewModel.Buckets.Select(b => b.Path));
+        Assert.True(await viewModel.CanLeaveAsync());
+        viewModel.ArchiveBucketCommand.Execute(viewModel.Buckets[3]);
+        viewModel.Editor.RemoveLevelCommand.Execute(viewModel.Buckets[1]);
+        Assert.Null(viewModel.IssueText);
+        await viewModel.SaveCommand.ExecuteAsync(null);
+
+        Assert.Equal(
+            ["Written 60", "Oral 40", "Speaking 40 archived", "Poem 25 in Speaking archived"], await LoadStoredTreeAsync(env));
+    });
+
+    [Fact]
+    public Task SaveCommand_ShowsTheIssueAndKeepsInput_WhenAGroupDoesNotAddUp() => StaTestRunner.RunAsync(async () =>
+    {
+        using var env = new LockTestEnvironment(Now);
+        var seeded = await SeedAsync(env);
+        var viewModel = Create(env, out var navigation);
+        await viewModel.OpenAsync(seeded.SubjectInstanceId);
+        viewModel.Editor.AddSubcategoryCommand.Execute(viewModel.Buckets[1]);
+        viewModel.Buckets[2].Name = "Poem";
+        viewModel.Buckets[2].WeightText = "80";
+
+        await viewModel.SaveCommand.ExecuteAsync(null);
+
+        var expected = BucketTemplateIssueText.Format(
+            new BucketTemplateIssue(BucketTemplateIssueKind.WeightTotalNotHundred, 1, 80m), TextResources.UiCulture, TextResources.FormatCulture);
+        Assert.Equal(expected, Assert.Single(env.FakeSnackbar.Messages));
+        Assert.Equal(0, navigation.BackCalls);
+        Assert.Equal(("Poem", "80", 2), (viewModel.Buckets[2].Name, viewModel.Buckets[2].WeightText, viewModel.Buckets[2].Depth));
+        Assert.Equal(["Written 60", "Oral 40"], await LoadStoredTreeAsync(env));
+    });
+
+    [Fact]
+    public Task CanLeaveAsync_Asks_WhenASubcategoryWasAdded() => StaTestRunner.RunAsync(async () =>
+    {
+        using var env = new LockTestEnvironment(Now);
+        var seeded = await SeedAsync(env);
+        var (dialogs, fake) = FakeContentDialogService.Create(ContentDialogResult.None);
+        var viewModel = Create(env, out _, dialogs: dialogs);
+        await viewModel.OpenAsync(seeded.SubjectInstanceId);
+
+        viewModel.Editor.AddSubcategoryCommand.Execute(viewModel.Buckets[0]);
+
+        Assert.False(await viewModel.CanLeaveAsync());
+        Assert.Equal(1, fake.Shown);
+        Assert.Equal(3, viewModel.Buckets.Count);
+    });
+
+    [Fact]
+    public Task WritabilityChange_KeepsTheTypedSubcategories_WhenTheYearIsLockedAgain() => StaTestRunner.RunAsync(async () =>
+    {
+        using var env = new LockTestEnvironment(Now);
+        var seeded = await SeedAsync(env, SchoolYearStatus.Closed, unlockedUntil: Now.AddHours(1));
+        var viewModel = Create(env, out _);
+        await viewModel.OpenAsync(seeded.SubjectInstanceId);
+        viewModel.Editor.AddSubcategoryCommand.Execute(viewModel.Buckets[1]);
+        viewModel.Buckets[2].Name = "Poem";
+        viewModel.Buckets[2].WeightText = "100";
+
+        await env.SetUnlockedUntilAsync(seeded.YearId, null);
+        await viewModel.YearLock.RefreshAsync();
+
+        Assert.True(viewModel.Editor.IsReadOnly);
+        Assert.False(viewModel.Editor.AddSubcategoryCommand.CanExecute(viewModel.Buckets[1]));
+        Assert.Equal(["Written", "Oral", "Oral > Poem"], viewModel.Buckets.Select(b => b.Path));
+        Assert.Equal("100", viewModel.Buckets[2].WeightText);
+
+        await env.Monitor.UnlockAsync(seeded.YearId, Now.AddHours(1), "Test unlock");
+        await viewModel.SaveCommand.ExecuteAsync(null);
+
+        Assert.Equal(["Written 60", "Oral 40", "Poem 100 in Oral"], await LoadStoredTreeAsync(env));
+    });
 }

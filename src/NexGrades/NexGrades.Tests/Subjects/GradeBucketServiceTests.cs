@@ -430,9 +430,12 @@ public class GradeBucketServiceTests
         using var _ = s.Db;
         var before = await LoadAllAsync(s.Db);
 
-        await Assert.ThrowsAsync<InvariantViolationException>(() => CreateService(s).UpdateBucketsAsync(
+        var error = await Assert.ThrowsAsync<InvariantViolationException>(() => CreateService(s).UpdateBucketsAsync(
             s.Seed.SubjectInstanceId, [Draft(s.WrittenId, "Same", 60m), Draft(s.OralId, " same ", 40m)]));
 
+        Assert.Equal(
+            $"The name of the grade bucket at index 1 of subject instance {s.Seed.SubjectInstanceId} is already used by another active bucket.",
+            error.Message);
         await AssertUnchangedAsync(s, before);
     }
 

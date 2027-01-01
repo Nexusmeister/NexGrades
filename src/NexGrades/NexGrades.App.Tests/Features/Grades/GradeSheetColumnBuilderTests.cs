@@ -383,6 +383,38 @@ public class GradeSheetColumnBuilderTests
         Assert.Equal([12, 11, 10], averages.Select(c => c.BucketId!.Value));
     }
 
+    [Fact]
+    public void Build_NamesTheCategoryInAssessmentNames_OnlyForASheetWithSubcategories()
+    {
+        var flat = CreateSheet([CreateBucket(10, "Oral", 0, CreateAssessment(1, "Test 1"))], CreateStudent(1));
+        var nested = CreateSheet(
+            [
+                CreateBucket(10, "Oral", 1) with { IsLeaf = false },
+                CreateBucket(11, "Poem", 2, CreateAssessment(1, "Test 1")) with { ParentId = 10, Depth = 2, Path = "Oral > Poem" },
+                CreateBucket(20, "Written", 3, CreateAssessment(2, "Test 1")),
+            ],
+            CreateStudent(1));
+
+        Assert.Equal(["Test 1, 9/3/2025"], AssessmentNames(flat));
+        Assert.Equal(["Test 1, 9/3/2025, in Oral > Poem", "Test 1, 9/3/2025, in Written"], AssessmentNames(nested));
+
+        static IEnumerable<string> AssessmentNames(GradeSheet sheet)
+        {
+            var original = CultureInfo.CurrentCulture;
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("en-US");
+            try
+            {
+                return [.. GradeSheetColumnBuilder.Build(sheet)
+                    .Where(c => c.Kind == GradeSheetColumnKind.Assessment)
+                    .Select(c => c.AutomationName)];
+            }
+            finally
+            {
+                CultureInfo.CurrentCulture = original;
+            }
+        }
+    }
+
     private static IReadOnlyList<GradeSheetColumn> BuildIn(string cultureName, GradeSheet sheet)
     {
         var original = CultureInfo.CurrentCulture;

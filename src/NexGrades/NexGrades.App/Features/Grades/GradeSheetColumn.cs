@@ -22,6 +22,12 @@ public sealed class GradeSheetColumn
     /// <summary>The path of the bucket the column belongs to (its name, for a top-level bucket); empty for the student and subject columns.</summary>
     public string BucketName { get; init; } = string.Empty;
 
+    /// <summary>
+    /// For an assessment column of a sheet with subcategories the same path as <see cref="BucketName"/>, so that alike
+    /// titles in alike-named subcategories sound different; empty for a flat sheet, whose names stay short.
+    /// </summary>
+    public string SpokenBucketPath { get; init; } = string.Empty;
+
     /// <summary>The id of the bucket the column belongs to, if any.</summary>
     public int? BucketId { get; init; }
 
@@ -80,12 +86,17 @@ public sealed class GradeSheetColumn
             : CellPath(propertyName);
 
     /// <summary>
-    /// Screen reader name of the column header: for an assessment its title and date, otherwise the header text.
+    /// Screen reader name of the column header: for an assessment its title and date, and its category in a sheet with
+    /// subcategories; otherwise the header text.
     /// </summary>
-    public string AutomationName =>
-        Kind == GradeSheetColumnKind.Assessment && SubHeader.Length > 0
-            ? TextResources.Format("Grades_Column_Assessment_A11y_Format", Header, SubHeader)
-            : Header;
+    public string AutomationName => Kind switch
+    {
+        GradeSheetColumnKind.Assessment when SubHeader.Length > 0 && SpokenBucketPath.Length > 0 =>
+            TextResources.Format("Grades_Column_Assessment_Nested_A11y_Format", Header, SubHeader, SpokenBucketPath),
+        GradeSheetColumnKind.Assessment when SubHeader.Length > 0 =>
+            TextResources.Format("Grades_Column_Assessment_A11y_Format", Header, SubHeader),
+        _ => Header,
+    };
 
     /// <summary>
     /// Screen reader name of one cell of this column: the student, the column's <see cref="AutomationName"/> (for an

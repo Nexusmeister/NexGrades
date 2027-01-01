@@ -1,5 +1,6 @@
 using System.Globalization;
 using NexGrades.App.Localization;
+using NexGrades.Domain.Grading;
 using NexGrades.Domain.Subjects;
 
 namespace NexGrades.App.Features.Subjects;
@@ -15,11 +16,15 @@ public static class BucketTemplateIssueText
     /// <param name="issue">The finding from <see cref="BucketTemplateLayout.Validate"/>.</param>
     /// <param name="textCulture">The culture for the wording; normally the current UI culture.</param>
     /// <param name="formatCulture">The culture for the numbers; normally the current (regional format) culture.</param>
-    public static string Format(BucketTemplateIssue issue, CultureInfo textCulture, CultureInfo formatCulture)
+    /// <param name="rowNumber">
+    /// The number the row shows, when it differs from the issue's position plus one: a nested layout lists its archived
+    /// rows apart.
+    /// </param>
+    public static string Format(BucketTemplateIssue issue, CultureInfo textCulture, CultureInfo formatCulture, int? rowNumber = null)
     {
         ArgumentNullException.ThrowIfNull(issue);
 
-        var rowNumber = issue.Position + 1;
+        rowNumber ??= issue.Position + 1;
         return issue.Kind switch
         {
             BucketTemplateIssueKind.NoActiveTemplate =>
@@ -32,8 +37,14 @@ public static class BucketTemplateIssueText
                 string.Format(formatCulture, TextResources.Get("Subjects_DetailPage_Templates_NameDuplicate_Format", textCulture), rowNumber),
             BucketTemplateIssueKind.WeightOutOfRange or BucketTemplateIssueKind.WeightNotWhole =>
                 string.Format(formatCulture, TextResources.Get("Subjects_DetailPage_Templates_WeightInvalid_Format", textCulture), rowNumber, BucketTemplateLayout.MinWeight, BucketTemplateLayout.MaxWeight),
+            BucketTemplateIssueKind.WeightTotalNotHundred when issue.Position is not null =>
+                string.Format(formatCulture, TextResources.Get("Subjects_DetailPage_Templates_GroupTotalNotHundred_Format", textCulture), rowNumber, issue.Value, BucketTemplateLayout.RequiredWeightTotal),
             BucketTemplateIssueKind.WeightTotalNotHundred =>
                 string.Format(formatCulture, TextResources.Get("Subjects_DetailPage_Templates_TotalNotHundred_Format", textCulture), issue.Value, BucketTemplateLayout.RequiredWeightTotal),
+            BucketTemplateIssueKind.TooDeep =>
+                string.Format(formatCulture, TextResources.Get("Subjects_DetailPage_Templates_TooDeep_Format", textCulture), rowNumber, BucketTree.MaxDepth),
+            BucketTemplateIssueKind.ActiveUnderArchived =>
+                string.Format(formatCulture, TextResources.Get("Subjects_DetailPage_Templates_ActiveUnderArchived_Format", textCulture), rowNumber),
             _ => throw new ArgumentOutOfRangeException(nameof(issue)),
         };
     }
