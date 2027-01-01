@@ -43,6 +43,8 @@ of paying for the same mistake again.
   the same, an invalid or a refused grade still lost them.
 - **Lessons:** for input that gets lost, check every way to end the edit (Enter, Tab, click) and every outcome of the
   save (changed, unchanged, invalid, refused), not only the one in the issue.
+- **Repeat check:** none.
+
 ### 2027-01-01: PR #396 (issue #378) One highlighted sidebar entry
 
 - **Cost and friction:** none. The UI test was pushed alone first, to see in CI that it fails without the fix.
@@ -55,6 +57,7 @@ of paying for the same mistake again.
 - **Lessons:** replacing the items of a combo box clears a two-way bound selection, so read the old selection first.
   A view-model test passes either way; the test needs the real control.
 - **Repeat check:** #391 (only a test with the real control shows it).
+
 ### 2027-01-01: PR #389 (issue #374) UI tests for grades
 
 - **Cost and friction:** the UI tests run only in CI, so every look at the app cost a run of five to eight minutes.
