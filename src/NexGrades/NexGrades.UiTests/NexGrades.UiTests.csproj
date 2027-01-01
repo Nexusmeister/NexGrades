@@ -21,8 +21,11 @@
     <Using Include="Xunit" />
   </ItemGroup>
 
-  <!-- Builds the app first. Its assembly is not referenced: the tests start the executable. -->
+  <!-- Domain and Data are referenced to fill a database before the app starts. The build also needs the app itself, but
+       its assembly is not referenced: the tests start the executable. -->
   <ItemGroup>
+    <ProjectReference Include="..\NexGrades.Data\NexGrades.Data.csproj" />
+    <ProjectReference Include="..\NexGrades.Domain\NexGrades.Domain.csproj" />
     <ProjectReference Include="..\NexGrades.App\NexGrades.App.csproj" ReferenceOutputAssembly="false" Private="false" />
   </ItemGroup>
 
