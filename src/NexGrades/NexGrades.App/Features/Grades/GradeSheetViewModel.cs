@@ -449,6 +449,12 @@ public sealed partial class GradeSheetViewModel(
 
         if (voided)
         {
+            // A voided assessment cannot be edited, so its open form could only fail.
+            if (EditingAssessment?.AssessmentId == id)
+            {
+                EditingAssessment = null;
+            }
+
             ShowSuccess(TextResources.Text("Grades_Assessment_Void_Success"));
 
             // The void dialog already warned about unsaved input, so reload without asking a second time.
@@ -752,6 +758,8 @@ public sealed partial class GradeSheetViewModel(
     /// <summary>Shows a loaded sheet: header, columns and rows.</summary>
     private void ApplySheet(GradeSheet sheet)
     {
+        // Read first: replacing the buckets makes the combo box drop its selection, and its binding then clears this.
+        var chosenBucket = NewAssessmentBucket;
         _sheetBuckets = sheet.Buckets;
         Buckets = [.. sheet.Buckets.Where(b => b.IsLeaf)];
         SubjectName = sheet.SubjectName;
@@ -767,7 +775,7 @@ public sealed partial class GradeSheetViewModel(
         Rows = [.. sheet.Students.Select(s => new GradeSheetRow(s, _sheetBuckets, sheet.IsWritable, OnCellTextCommitted, OnFinalCellTextCommitted))];
         HasSheet = true;
 
-        NewAssessmentBucket = Buckets.FirstOrDefault(b => NewAssessmentBucket is null || b.Id == NewAssessmentBucket.Id);
+        NewAssessmentBucket = Buckets.FirstOrDefault(b => chosenBucket is null || b.Id == chosenBucket.Id);
     }
 
     private void OnCellTextCommitted(GradeCellViewModel cell) => _ = SaveSerializedAsync(

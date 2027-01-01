@@ -43,6 +43,12 @@ of paying for the same mistake again.
 - **Lessons:** what UI Automation does not tell (a highlight) can be read from the screen; prove such a test red once.
 - **Repeat check:** none.
 
+### 2027-01-01: PR #393 (issues #384, #386) Grade sheet: category and edit form of assessments
+
+- **Cost and friction:** none.
+- **Lessons:** replacing the items of a combo box clears a two-way bound selection, so read the old selection first.
+  A view-model test passes either way; the test needs the real control.
+- **Repeat check:** #391 (only a test with the real control shows it).
 ### 2027-01-01: PR #389 (issue #374) UI tests for grades
 
 - **Cost and friction:** the UI tests run only in CI, so every look at the app cost a run of five to eight minutes.
