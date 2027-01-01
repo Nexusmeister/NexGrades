@@ -72,6 +72,27 @@ public sealed class DatabaseBackupComparerTests : IDisposable
         Assert.Equal(DatabaseBackupComparison.RecordsMayDiffer, await CompareAsync());
     }
 
+    [Theory]
+    [InlineData("ALTER TABLE Items ADD COLUMN Count INTEGER NOT NULL DEFAULT 1", DatabaseBackupComparison.SameRecords)]
+    [InlineData("ALTER TABLE Items ADD COLUMN Count INTEGER NOT NULL DEFAULT 1; UPDATE Items SET Count = 2", DatabaseBackupComparison.RecordsMayDiffer)]
+    [InlineData("CREATE TABLE Others (Name TEXT)", DatabaseBackupComparison.SameRecords)]
+    [InlineData("CREATE TABLE Others (Name TEXT); INSERT INTO Others VALUES (NULL)", DatabaseBackupComparison.RecordsMayDiffer)]
+    [InlineData("CREATE TABLE Others (Name TEXT); UPDATE Items SET Name = 'ABC'", DatabaseBackupComparison.RecordsMayDiffer)]
+    [InlineData("CREATE TABLE Others (Name TEXT); INSERT INTO Items VALUES ('abc')", DatabaseBackupComparison.RecordsMayDiffer)]
+    public async Task CompareAsync_DecidesByContent_ForSchemasTheAppDoesNotHaveYet(string sql, DatabaseBackupComparison expected)
+    {
+        await ExecuteAsync(
+            """
+            CREATE TABLE __EFMigrationsHistory (MigrationId TEXT, ProductVersion TEXT);
+            CREATE TABLE Items (Name TEXT COLLATE NOCASE);
+            INSERT INTO Items VALUES ('abc');
+            """);
+        File.Copy(_later, _earlier);
+        await ExecuteAsync(sql);
+
+        Assert.Equal(expected, await CompareAsync());
+    }
+
     [Fact]
     public async Task CompareAsync_ReturnsRecordsMayDifferAndLogsNoPath_WhenABackupIsUnreadable()
     {
