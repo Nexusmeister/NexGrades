@@ -1,3 +1,4 @@
+using System.Windows.Input;
 using NexGrades.App.Features.Grades;
 using NexGrades.App.Tests.TestSupport;
 using Wpf.Ui.Controls;
@@ -165,6 +166,151 @@ public class GradeSheetGridCommitTests
         Assert.Equal(3.0m, Assert.Single(await host.LoadGradesAsync()).Value);
         Assert.Equal("3", host.DisplayedText(0, GradeSheetPageHost.First));
         Assert.False(host.ViewModel.HasUnsavedInput);
+    });
+
+    [Fact]
+    public void ShowVoidedGrades_LeavesAnEmptiedCellEditable_WhenTheUserDeclinesTheReload() => SharedStaThread.RunPumped(async () =>
+    {
+        using var host = await OpenAsync(showVoided: false);
+        await host.TypeAsync(1, GradeSheetPageHost.Second, "x");
+        await host.PressEnterAsync();
+        await host.TypeAsync(0, GradeSheetPageHost.First, string.Empty);
+
+        host.ViewModel.ShowVoidedGrades = true;
+        await GradeSheetPageHost.PumpAsync();
+
+        Assert.False(host.ViewModel.ShowVoidedGrades);
+        Assert.NotNull(Assert.Single(await host.LoadGradesAsync()).VoidedOn);
+        var emptied = host.Cell(0, GradeSheetPageHost.First);
+        Assert.False(emptied.IsVoidedGrade);
+        Assert.Equal(string.Empty, emptied.Text);
+        Assert.True(emptied.IsEditable);
+        Assert.Equal("x", host.Cell(1, GradeSheetPageHost.Second).Text);
+    });
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void FinalGrade_IsSavedClearedAndChecked_WithoutReplacingTheSheet(bool showVoided) => SharedStaThread.RunPumped(async () =>
+    {
+        using var host = await OpenAsync(showVoided);
+        var rows = host.ViewModel.Rows;
+
+        await host.TypeAsync(0, GradeSheetPageHost.FinalGrade, "3");
+        await host.PressEnterAsync();
+        Assert.Equal(3.0m, Assert.Single(await host.LoadFinalGradesAsync()).OverrideValue);
+        Assert.Equal("3", host.DisplayedText(0, GradeSheetPageHost.FinalGrade));
+
+        await host.TypeAsync(0, GradeSheetPageHost.FinalGrade, string.Empty);
+        await host.PressEnterAsync();
+        Assert.Null(Assert.Single(await host.LoadFinalGradesAsync()).OverrideValue);
+        Assert.False(host.ViewModel.HasUnsavedInput);
+
+        await host.TypeAsync(0, GradeSheetPageHost.FinalGrade, "2-");
+        await host.PressEnterAsync();
+        Assert.Null(Assert.Single(await host.LoadFinalGradesAsync()).OverrideValue);
+        Assert.True(host.Row(0).FinalGrade.HasError);
+        Assert.Equal("2-", host.DisplayedText(0, GradeSheetPageHost.FinalGrade));
+        Assert.Same(rows, host.ViewModel.Rows);
+    });
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("3")]
+    public void Escape_BringsTheSavedGradeBack_AndSavesNothing(string typed) => SharedStaThread.RunPumped(async () =>
+    {
+        using var host = await OpenAsync(showVoided: true);
+        await host.TypeAsync(0, GradeSheetPageHost.First, typed);
+
+        await host.PressAsync(Key.Escape);
+        Assert.True(host.ViewModel.CommitPendingInput!());
+
+        var grade = Assert.Single(await host.LoadGradesAsync());
+        Assert.Null(grade.VoidedOn);
+        Assert.Equal(2.0m, grade.Value);
+        Assert.Equal("2", host.DisplayedText(0, GradeSheetPageHost.First));
+        Assert.False(host.ViewModel.HasUnsavedInput);
+    });
+
+    [Fact]
+    public void Tab_SavesTheGradeAtOnce_AndEditsTheNextCell() => SharedStaThread.RunPumped(async () =>
+    {
+        using var host = await OpenAsync(showVoided: true);
+        await host.TypeAsync(0, GradeSheetPageHost.First, string.Empty);
+
+        await host.PressAsync(Key.Tab);
+
+        Assert.NotNull(Assert.Single(await host.LoadGradesAsync()).VoidedOn);
+        Assert.True(host.Cell(0, GradeSheetPageHost.First).IsVoidedGrade);
+        Assert.Same(host.Row(0), host.Grid.CurrentCell.Item);
+        Assert.Same(host.GridColumn(GradeSheetPageHost.Second), host.Grid.CurrentCell.Column);
+        Assert.IsType<System.Windows.Controls.TextBox>(
+            host.GridColumn(GradeSheetPageHost.Second).GetCellContent(host.Row(0)), exactMatch: false);
+    });
+
+    [Theory]
+    [InlineData(true, "")]
+    [InlineData(true, "3")]
+    [InlineData(false, "")]
+    [InlineData(false, "3")]
+    public void VoidGrade_SavesTheOpenEditorFirst(bool showVoided, string typed) => SharedStaThread.RunPumped(async () =>
+    {
+        // A screen reader can press Void in the details without moving the focus out of the open editor.
+        using var host = await OpenAsync(showVoided);
+        await host.TypeAsync(0, GradeSheetPageHost.First, typed);
+
+        await host.ViewModel.VoidGradeCommand.ExecuteAsync(null);
+        await GradeSheetPageHost.PumpAsync();
+        Assert.True(host.ViewModel.CommitPendingInput!());
+
+        var grade = Assert.Single(await host.LoadGradesAsync());
+        Assert.NotNull(grade.VoidedOn);
+        Assert.Equal(typed.Length == 0 ? 2.0m : 3.0m, grade.Value);
+        Assert.Equal(showVoided, host.Cell(0, GradeSheetPageHost.First).IsVoidedGrade);
+        Assert.DoesNotContain("Error", host.Snackbar.Titles);
+        Assert.False(host.ViewModel.HasUnsavedInput);
+    });
+
+    [Theory]
+    [InlineData("Add")]
+    [InlineData("Edit")]
+    [InlineData("Void")]
+    [InlineData("Restore")]
+    public void AssessmentCommand_SavesTheOpenEditorFirst(string command) => SharedStaThread.RunPumped(async () =>
+    {
+        using var host = await GradeSheetPageHost.OpenAsync(FakeContentDialogService.Create(ContentDialogResult.Primary).Service);
+        var viewModel = host.ViewModel;
+        if (command == "Restore")
+        {
+            viewModel.ShowVoidedGrades = true;
+            await viewModel.VoidAssessmentCommand.ExecuteAsync(host.SheetColumn(GradeSheetPageHost.Second));
+            await GradeSheetPageHost.PumpAsync();
+        }
+
+        viewModel.NewAssessmentTitle = "Quiz";
+        viewModel.NewAssessmentDate = new DateTime(2025, 9, 20);
+        if (command == "Edit")
+        {
+            viewModel.BeginEditAssessmentCommand.Execute(host.SheetColumn(GradeSheetPageHost.Second));
+            viewModel.EditAssessmentDate = new DateTime(2025, 9, 20);
+        }
+
+        await host.TypeAsync(0, GradeSheetPageHost.First, "3");
+        var rows = viewModel.Rows;
+
+        await (command switch
+        {
+            "Add" => viewModel.AddAssessmentCommand.ExecuteAsync(null),
+            "Edit" => viewModel.SaveAssessmentEditCommand.ExecuteAsync(null),
+            "Void" => viewModel.VoidAssessmentCommand.ExecuteAsync(host.SheetColumn(GradeSheetPageHost.Second)),
+            _ => viewModel.RestoreAssessmentCommand.ExecuteAsync(host.SheetColumn(GradeSheetPageHost.Second)),
+        });
+        await GradeSheetPageHost.PumpAsync();
+
+        Assert.NotSame(rows, viewModel.Rows);
+        Assert.Equal(3.0m, Assert.Single(await host.LoadGradesAsync()).Value);
+        Assert.Equal("3", host.DisplayedText(0, GradeSheetPageHost.First));
+        Assert.DoesNotContain("Error", host.Snackbar.Titles);
     });
 
     private static async Task<GradeSheetPageHost> OpenAsync(bool showVoided)

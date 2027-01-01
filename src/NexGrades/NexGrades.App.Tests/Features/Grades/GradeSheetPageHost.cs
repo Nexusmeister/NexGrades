@@ -32,6 +32,9 @@ internal sealed class GradeSheetPageHost : IDisposable
     /// <summary>The title of the second seeded assessment.</summary>
     public const string Second = "Test 2";
 
+    /// <summary>Stands for the final grade column wherever an assessment title is asked for.</summary>
+    public const string FinalGrade = "Final grade";
+
     private readonly LockTestEnvironment _env;
     private readonly Window _window;
 
@@ -94,7 +97,9 @@ internal sealed class GradeSheetPageHost : IDisposable
         Row(rowIndex).Cells[SheetColumn(assessmentTitle).CellIndex];
 
     public GradeSheetColumn SheetColumn(string assessmentTitle) =>
-        ViewModel.Columns.Single(c => c.AssessmentId is not null && c.AssessmentTitle == assessmentTitle);
+        ViewModel.Columns.Single(c => assessmentTitle == FinalGrade
+            ? c.IsFinalGrade
+            : c.AssessmentId is not null && c.AssessmentTitle == assessmentTitle);
 
     public DataGridColumn GridColumn(string assessmentTitle) =>
         Grid.Columns.Single(c => ReferenceEquals(c.Header, SheetColumn(assessmentTitle)));
@@ -121,10 +126,12 @@ internal sealed class GradeSheetPageHost : IDisposable
         Grid.CurrentCell = new DataGridCellInfo(Row(rowIndex), column);
     }
 
-    public async Task PressEnterAsync()
+    public Task PressEnterAsync() => PressAsync(Key.Enter);
+
+    public async Task PressAsync(Key key)
     {
         var source = PresentationSource.FromVisual(Grid)!;
-        Grid.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, source, 0, Key.Enter) { RoutedEvent = Keyboard.KeyDownEvent });
+        Grid.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, source, 0, key) { RoutedEvent = Keyboard.KeyDownEvent });
         await PumpAsync();
     }
 
@@ -135,6 +142,12 @@ internal sealed class GradeSheetPageHost : IDisposable
     {
         await using var context = new AppDbContext(_env.Options);
         return await context.Grades.AsNoTracking().Include(g => g.Assessment).OrderBy(g => g.Id).ToListAsync();
+    }
+
+    public async Task<List<FinalGrade>> LoadFinalGradesAsync()
+    {
+        await using var context = new AppDbContext(_env.Options);
+        return await context.FinalGrades.AsNoTracking().ToListAsync();
     }
 
     /// <summary>Closes the school year behind the page's back, as another app instance would.</summary>
