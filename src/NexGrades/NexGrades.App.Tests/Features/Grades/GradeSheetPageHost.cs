@@ -1,7 +1,9 @@
 using System.Reflection;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media;
 using System.Windows.Threading;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -80,6 +82,11 @@ internal sealed class GradeSheetPageHost : IDisposable
         await PumpAsync();
         return host;
     }
+
+    /// <summary>Finds a control of the page by its automation id.</summary>
+    public T Find<T>(string automationId)
+        where T : FrameworkElement =>
+        Descendants(Page).OfType<T>().Single(e => AutomationProperties.GetAutomationId(e) == automationId);
 
     public GradeSheetRow Row(int index) => ViewModel.Rows[index];
 
@@ -182,6 +189,19 @@ internal sealed class GradeSheetPageHost : IDisposable
             new Grade { GradeBucket = written, Assessment = first, Student = alpha, Value = 2.0m, RecordedOn = day });
         await context.SaveChangesAsync();
         return subjectInstance.Id;
+    }
+
+    private static IEnumerable<DependencyObject> Descendants(DependencyObject root)
+    {
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+        {
+            var child = VisualTreeHelper.GetChild(root, i);
+            yield return child;
+            foreach (var nested in Descendants(child))
+            {
+                yield return nested;
+            }
+        }
     }
 
     private static void EnsureApplicationResources()
