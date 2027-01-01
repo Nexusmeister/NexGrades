@@ -18,6 +18,12 @@ internal sealed record SheetPlan(int WrittenWeight, string[] Written, string[] O
 
     private const int DaysBetweenAssessments = 7;
 
+    /// <summary>The name the class has in the next year, if the year is closed already. Otherwise it is still Active.</summary>
+    public string? ClosedAndRolledForwardAs { get; init; }
+
+    /// <summary>The label of the school year; known once the database is seeded.</summary>
+    public string YearLabel { get; private set; } = string.Empty;
+
     /// <summary>The first day of the school year; known once the database is seeded.</summary>
     public DateOnly FirstDay { get; private set; }
 
@@ -32,6 +38,7 @@ internal sealed record SheetPlan(int WrittenWeight, string[] Written, string[] O
     {
         var book = await GradeBook.CreateAsync(databasePath);
         FirstDay = book.FirstDay;
+        YearLabel = book.YearLabel;
 
         var classId = await book.AddClassAsync(ClassName);
         var subjectId = await book.AddSubjectAsync(
@@ -69,6 +76,11 @@ internal sealed record SheetPlan(int WrittenWeight, string[] Written, string[] O
             {
                 await book.ExemptAsync(subjectId, studentId);
             }
+        }
+
+        if (ClosedAndRolledForwardAs is { } nextName)
+        {
+            await book.CloseYearAsync(classId, nextName);
         }
     }
 }

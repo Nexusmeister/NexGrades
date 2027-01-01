@@ -172,6 +172,37 @@ public partial class XamlSourceRulesTests
         Assert.DoesNotContain(message.Ancestors(), IsHorizontalStackPanel);
     }
 
+    /// <summary>
+    /// The template of WPF-UI's <c>ui:InfoBar</c> has no place for its <c>Content</c>, so a button in it never shows.
+    /// </summary>
+    [Fact]
+    public void InfoBar_HasNoContent_InAnyXamlFile()
+    {
+        var offenders = FindInfoBarsWithContent(LoadXamlFiles());
+
+        Assert.True(offenders.Count == 0, string.Join(Environment.NewLine, offenders));
+    }
+
+    [Theory]
+    [InlineData("<ui:InfoBar><ui:Button/></ui:InfoBar>")]
+    [InlineData("<ui:InfoBar><ui:InfoBar.Content><ui:Button/></ui:InfoBar.Content></ui:InfoBar>")]
+    [InlineData("""<ui:InfoBar Content="{Binding Action}"/>""")]
+    public void FindInfoBarsWithContent_Flags_EveryWayToSetIt(string body) =>
+        Assert.Single(FindInfoBarsWithContent([("bad.xaml", Parse(body))]));
+
+    [Fact]
+    public void FindInfoBarsWithContent_Allows_OtherProperties() =>
+        Assert.Empty(FindInfoBarsWithContent([("clean.xaml", Parse("""<ui:InfoBar Title="{Binding T}"><ui:InfoBar.Style><Style/></ui:InfoBar.Style></ui:InfoBar>"""))]));
+
+    private static List<string> FindInfoBarsWithContent(IReadOnlyList<(string Path, XDocument Document)> files) =>
+    [
+        .. from file in files
+           from bar in file.Document.Descendants(_wpfUi + "InfoBar")
+           where bar.Attribute("Content") is not null
+               || bar.Elements().Any(child => child.Name.LocalName is "InfoBar.Content" || !child.Name.LocalName.Contains('.', StringComparison.Ordinal))
+           select $"{file.Path}: a ui:InfoBar has content, which its template does not show.",
+    ];
+
     private static bool IsHorizontalStackPanel(XElement element) =>
         string.Equals(element.Name.LocalName, "StackPanel", StringComparison.Ordinal)
         && string.Equals((string?)element.Attribute("Orientation"), "Horizontal", StringComparison.Ordinal);
