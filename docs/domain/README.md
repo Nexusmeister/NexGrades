@@ -44,8 +44,9 @@ column.
   it is never deleted. See [Subjects, buckets and participation](subjects-buckets-and-participation.md).
 - **GradeBucket**: a weighted group of grades in a subject instance (the UI says "grade category"), copied from the
   templates and then edited per class. A bucket can have subcategories (`ParentId`); only one without takes new grades
-  and assessments. `BucketTree` is the type that builds and lists the tree. Archiving (`ArchivedOn`) removes it, and only while it has no grade or
-  assessment. See [Subjects, buckets and participation](subjects-buckets-and-participation.md).
+  and assessments. `BucketTree` is the type that builds and lists the tree. Archiving (`ArchivedOn`) removes it with its
+  subcategories, and only while none of them has a grade or assessment. See
+  [Subjects, buckets and participation](subjects-buckets-and-participation.md).
 - **Assessment**: one graded occasion in a bucket and one column of the grade sheet. See [Grades, assessments and averages](grades-assessments-and-averages.md).
 - **Grade**: one numeric grade in a bucket for a student. See [Grades, assessments and averages](grades-assessments-and-averages.md).
 - **FinalGrade**: the teacher's override of a student's whole-grade final grade in a subject instance. See [Grading scale and final grade](grading-scale-and-final-grade.md).
@@ -71,8 +72,8 @@ per method.
 - `EnrollmentService`: enrolling a student and changing the joined date, with the one-enrollment-per-year rule.
 - `SubjectService`: adding subjects to the catalogue, and editing their name, short code and bucket layout
   (the templates, including archiving and restoring them).
-- `GradeBucketService`: reading and editing the grade buckets of one subject instance (rename, reweight, reorder, add,
-  archive, restore).
+- `GradeBucketService`: reading and editing the tree of grade buckets of one subject instance (rename, reweight,
+  reorder, move, add, divide, archive, restore).
 - `GradeService`: recording, changing, voiding and restoring grades; final grade overrides.
 - `AssessmentService`: creating, editing, voiding and restoring assessments.
 - `GradeSheetService`: the grade sheet of a subject instance and the grades of one student in one year.
