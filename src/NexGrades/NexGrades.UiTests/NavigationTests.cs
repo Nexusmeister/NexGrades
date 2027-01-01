@@ -146,7 +146,6 @@ public class NavigationTests
 
         app.Navigate("Nav.Students");
         app.WaitForText(app.Variant.Text("Core_DiscardChanges_Title"));
-        WaitForSelected(app, "Nav.Classes");
         app.ClickDialogButton(keepEditing);
         WaitUntilClosed(app, keepEditing);
         Assert.Equal("7x-Test", ((ValuePattern)app.Element("Class.Name").GetCurrentPattern(ValuePattern.Pattern)).Current.Value);
@@ -213,6 +212,73 @@ public class NavigationTests
         Wait.Until($"{navigation} to be the only highlighted entry", () =>
             Roots.All(root => app.IsHighlighted(root.Navigation) == string.Equals(root.Navigation, navigation, StringComparison.Ordinal)));
     }
+
+    /// <summary>The dialog only stops mouse and keyboard, so UI Automation must not reach what lies behind it.</summary>
+    [UiFact]
+    public void Dialog_HidesWhatLiesBehindIt_FromUiAutomation() => Run("navigation-dialog", app =>
+    {
+        var keepEditing = app.Variant.Text("Common_KeepEditing");
+        app.Navigate("Nav.Classes");
+        app.Click("Classes.Add");
+        app.Type("Class.Name", "7x-Test");
+
+        // Found before the dialog opens, as a screen reader may have them.
+        var settings = app.Element("Nav.Settings");
+
+        app.Navigate("Nav.Students");
+        app.WaitForText(app.Variant.Text("Core_DiscardChanges_Title"));
+        app.WaitUntilGone("Nav.Students");
+        app.WaitUntilGone("Class.Name");
+        app.WaitUntilGone("Class.Save");
+        app.WaitUntilGone(BackButton);
+        app.Screenshot("dialog-over-class");
+
+        _ = Assert.Throws<ElementNotEnabledException>(((SelectionItemPattern)settings.GetCurrentPattern(SelectionItemPattern.Pattern)).Select);
+        _ = Assert.Throws<ElementNotEnabledException>(((InvokePattern)settings.GetCurrentPattern(InvokePattern.Pattern)).Invoke);
+
+        app.ClickDialogButton(keepEditing);
+        WaitUntilClosed(app, keepEditing);
+
+        // The page is still there with the typed name, and the focus is back where it was.
+        Assert.Equal("7x-Test", ((ValuePattern)app.Element("Class.Name").GetCurrentPattern(ValuePattern.Pattern)).Current.Value);
+        WaitForSelected(app, "Nav.Classes");
+        WaitForFocus(app, "Nav.Students");
+        Assert.True(app.Element("Class.Save").Current.IsEnabled);
+    });
+
+    /// <summary>
+    /// A confirmation that holds no unsaved input, so no leave check stands in the way: only the dialog itself keeps
+    /// Back and Alt+Left from changing the page under it.
+    /// </summary>
+    [UiFact]
+    public void Dialog_KeepsThePage_WhenGoingBackIsTried() => Run("navigation-dialog-back", app =>
+    {
+        var cancel = app.Variant.Text("Common_Cancel");
+        app.Navigate("Nav.Settings");
+        var back = app.Element(BackButton);
+
+        app.Click("Settings.Reset");
+        app.WaitForText(app.Variant.Text("Settings_Reset_Dialog_Title"));
+        app.WaitUntilGone("Settings.Theme");
+
+        // The Tab after Alt+Left shows that the app has handled both.
+        var button = Wait.Until("the focus in the dialog", () => AutomationElement.FocusedElement);
+        app.PressWithAlt(VirtualKey.Left);
+        app.Press(VirtualKey.Tab);
+        Wait.Until("the focus to move on", () => !button.Current.HasKeyboardFocus);
+
+        ((InvokePattern)back.GetCurrentPattern(InvokePattern.Pattern)).Invoke();
+
+        app.ClickDialogButton(cancel);
+        WaitUntilClosed(app, cancel);
+        _ = app.Element("Settings.Theme");
+        WaitForSelected(app, "Nav.Settings");
+
+        // The same Back works once the dialog is closed.
+        app.Click(BackButton);
+        _ = app.Element("Home.Welcome");
+        WaitForSelected(app, "Nav.Home");
+    });
 
     private static void Run(string testName, Action<AppSession> test) =>
         AppSession.Run(testName, AppVariant.Default, onboarding: false, test);

@@ -56,6 +56,16 @@ of paying for the same mistake again.
   default: check that it still holds before giving advice based on it.
 - **Repeat check:** none.
 
+### 2027-01-01: PR #398 (issue #392) UI Automation and open dialogs
+
+- **Cost and friction:** the issue asks for two things that do not fit together: nothing behind a dialog can be
+  activated, and no enabled state changes. WPF refuses a call on a held element only when it is disabled.
+- **Lessons:** read the WPF-UI source for a built-in switch first (`IsDisableSiblingsEnabled`), then check it against
+  what must not change.
+- **Review:** the refresh of the peer relied on its control type, and the test reset the cache itself, so it could not
+  show that; the Back refusal was tested only where the leave prompt already swallows Back.
+- **Repeat check:** "read the WPF-UI source first" also in PR #379.
+
 ### 2027-01-01: PR #396 (issue #378) One highlighted sidebar entry
 
 - **Cost and friction:** none. The UI test was pushed alone first, to see in CI that it fails without the fix.
