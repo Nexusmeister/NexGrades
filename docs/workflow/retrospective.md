@@ -45,13 +45,14 @@ of paying for the same mistake again.
   the half-changed database. One wrong assumption about which EF Core command releases the lock cost two test rounds.
   The first mutation run was worthless, because the build had failed and the old test assembly ran. The first CI runs
   failed on Windows in a different set of tests each time: for some milliseconds after a kill, Windows still maps the
-  `-shm` file, and the next connection gets an I/O error. Two diagnostic pushes were needed to see the extended error
+  `-shm` file, and the next connection gets an I/O error. Three diagnostic pushes were needed to see the extended error
   code. It was a real gap in the new code as well, not only in the tests.
 - **Lessons:** kill or fail a multi-step operation at every step, not at one, before stating what it leaves behind.
   Stop a mutation run when the build fails, so that it never tests an old assembly.
   Log `SqliteExtendedErrorCode`, not only the message, when a SQLite error is to be explained. Turn a timing failure
   into a test that creates the state on purpose, here by mapping the file.
 - **Repeat check:** none.
+
 ### 2027-01-01: PR #391 (issue #383) Crash when a grade cell is emptied with voided grades shown
 
 - **Cost and friction:** none. The probable cause in the issue was right; a red CI run with the real grid gave the same
