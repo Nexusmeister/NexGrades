@@ -37,7 +37,7 @@ of paying for the same mistake again.
 
 ## Entries
 
-### 2027-01-01: PR #TBD (issue #415) Rolled-forward students join on the first day of the new year
+### 2027-01-01: PR #421 (issue #415) Rolled-forward students join on the first day of the new year
 
 - **Cost and friction:** a first version carried every student who had not left, which broke an existing test; the
   rule was narrowed instead. One pause at a usage limit. No nested agents: one agent did all role steps.
