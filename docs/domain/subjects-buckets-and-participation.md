@@ -101,14 +101,29 @@ the default layout and 1 to 13 for the layout of that level. The reasons are in
 - The level of a class is described in [Classes, cohorts and rollover](classes-cohorts-and-rollover.md#grade-level). It
   is looked at only when buckets are created, see [GradeBucket snapshots](#gradebucket-snapshots).
 
-No page shows the level layouts yet, so the subject form edits the default layout only.
+### Levels on the subject form
+
+The form has a selector (`Layouts`) with "Default layout" and one entry per level layout in use. Each layout has its own
+`BucketTreeEditor`, so switching keeps what was typed, and the editor, its commands and the row markup are the same for
+all of them. Below the selector, a grade level without a layout can be chosen and added (`AddLayoutCommand`), and a level
+layout can be removed (`RemoveLayoutCommand`).
+
+- **Add** on a level without stored templates starts as a copy of the active categories of the default layout, as they are
+  typed. On a level whose layout was removed and saved earlier, the removed layout comes back as it was last saved: the
+  templates with `ArchivedWithLayout` are active again, and a notice says so. After a removal that is not saved yet, Add
+  brings back the rows as they were in the form.
+- **Remove** asks first when the layout was changed since it came into the form, and says that the changes are discarded
+  when the subject is saved. A new layout that was removed is not stored.
+- Save checks every layout that stays, not a removed one. While there are level layouts, the message names the layout.
+- A removed level with stored templates is sent with all of them archived, so the Domain archives what is stored (below).
+- Every change to a layout, adding or removing one included, counts as unsaved input for the leave prompt.
 
 `SubjectService` reads and saves them:
 
 - `SubjectDetails.Templates` is the default layout. `SubjectDetails.LevelLayouts` has one `LevelLayoutDetails` per level
   with stored templates, in ascending order, also when all of them are archived.
 - `CreateSubjectAsync` and `UpdateSubjectAsync` take an optional list of `LevelLayoutDraft`. Without it the level
-  layouts stay as they are; the subject form saves like that. With it, each level is listed once, and every stored
+  layouts stay as they are. The subject form always passes it. With it, each level is listed once, and every stored
   template of every level is listed in its own level.
 - A level is removed by archiving all its templates. Such a save archives **what is stored**, not what was edited: it sets
   `ArchivedOn` on the active templates of that level and ignores every other change to the level. What was typed there is
@@ -171,6 +186,10 @@ Subjects pages use the one-subject-to-many-classes call. See
 
 Subjects change only in an Active class instance of the Active school year. Any other class or year is refused with
 `InvariantViolationException`.
+
+When a subject has a level layout in use and the class has no known grade level, the class gets the default layout. The
+two reads mark that case (`AssignableSubject.GetsDefaultForUnknownLevel` and `ClassChoice.GetsDefaultForUnknownLevel`;
+not when a restored instance keeps its buckets), and the message after the assignment names the subjects or the classes.
 
 Assigning:
 
