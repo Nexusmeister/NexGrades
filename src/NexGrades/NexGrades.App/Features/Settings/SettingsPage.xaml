@@ -36,22 +36,32 @@
                 <ui:CardControl Icon="{ui:SymbolIcon Folder24}"
                                 Style="{StaticResource Ng.SettingsCard}">
                     <ui:CardControl.Header>
-                        <HeaderedContentControl Header="{loc:Text Settings_SaveLocation_Header}"
-                                                Content="{loc:Text Settings_SaveLocation_Description}"
-                                                Style="{StaticResource Ng.SettingHeader}" />
-                    </ui:CardControl.Header>
-                    <StackPanel Orientation="Vertical">
-                        <ui:Button HorizontalAlignment="Right"
-                                   AutomationProperties.AutomationId="Settings.SaveLocation.Select"
-                                   Command="{Binding ViewModel.OpenFolderCommand}"
-                                   Content="{loc:Text Settings_SaveLocation_Select}" />
-                        <StackPanel Margin="0,8,0,0"
-                                    VerticalAlignment="Center"
-                                    Orientation="Horizontal"
-                                    Visibility="{Binding ViewModel.OpenedFolderPathVisibility, Converter={StaticResource BooleanToVisibilityConverter}}">
-                            <ui:TextBlock FontTypography="BodyStrong" Text="{Binding ViewModel.OpenedFolderPath}" />
+                        <StackPanel>
+                            <HeaderedContentControl Header="{loc:Text Settings_SaveLocation_Header}"
+                                                    Content="{loc:Text Settings_SaveLocation_Description}"
+                                                    Style="{StaticResource Ng.SettingHeader}" />
+                            <!-- A read-only box, so that a long path wraps and can be reached by keyboard and copied. -->
+                            <ui:TextBox Margin="0,8,8,0"
+                                        AutomationProperties.AutomationId="Settings.SaveLocation.Path"
+                                        AutomationProperties.Name="{loc:Text Settings_SaveLocation_Header}"
+                                        ClearButtonEnabled="False"
+                                        IsReadOnly="True"
+                                        Text="{Binding ViewModel.DataFolder, Mode=OneWay}"
+                                        TextWrapping="Wrap"
+                                        Visibility="{Binding ViewModel.HasDataFolder, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                            <ui:TextBlock Margin="0,8,8,0"
+                                          TextWrapping="Wrap"
+                                          Text="{loc:Text Settings_SaveLocation_Unavailable}"
+                                          Visibility="{Binding ViewModel.HasDataFolder, Converter={StaticResource InverseBooleanToVisibilityConverter}}" />
                         </StackPanel>
-                    </StackPanel>
+                    </ui:CardControl.Header>
+                    <ui:Button Content="{loc:Text Settings_SaveLocation_Open}"
+                               Icon="{ui:SymbolIcon FolderOpen24}"
+                               AutomationProperties.Name="{loc:Text Settings_SaveLocation_Open}"
+                               ToolTip="{loc:Text Settings_SaveLocation_Open_Tooltip}"
+                               AutomationProperties.AutomationId="Settings.SaveLocation.Open"
+                               Command="{Binding ViewModel.OpenDataFolderCommand}"
+                               Visibility="{Binding ViewModel.HasDataFolder, Converter={StaticResource BooleanToVisibilityConverter}}" />
                 </ui:CardControl>
 
                 <ui:CardControl Icon="{ui:SymbolIcon DocumentText24}"

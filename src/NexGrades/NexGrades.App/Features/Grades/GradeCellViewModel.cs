@@ -62,6 +62,14 @@ public sealed partial class GradeCellViewModel : ObservableObject, IGradeSheetEd
     [NotifyPropertyChangedFor(nameof(Description))]
     private bool _hasError;
 
+    /// <summary>
+    /// True when the cell could not be saved because of the date typed in the grade details. The grade itself is fine then,
+    /// so <see cref="Description"/> points to the date and does not suggest clearing the cell, which would void the grade.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Description))]
+    private bool _isDetailDateRefused;
+
     /// <summary>True when the cell holds a grade that counts: not voided, in an assessment that is not voided.</summary>
     public bool HasActiveGrade => Grade is { VoidedOn: null } && !IsAssessmentVoided;
 
@@ -102,6 +110,7 @@ public sealed partial class GradeCellViewModel : ObservableObject, IGradeSheetEd
     /// </summary>
     public string Description => VisualState switch
     {
+        GradeCellVisualState.Error when IsDetailDateRefused => TextResources.Text("Grades_Cell_DetailDateRefused_Description"),
         GradeCellVisualState.Error => TextResources.Text("Grades_Cell_Error_Description"),
         GradeCellVisualState.Exempt => TextResources.Text("Grades_Cell_Exempt_Description"),
         GradeCellVisualState.NotEnrolled => TextResources.Text("Grades_Cell_NotEnrolled_Description"),
@@ -115,6 +124,12 @@ public sealed partial class GradeCellViewModel : ObservableObject, IGradeSheetEd
 
     /// <summary>True when the text was committed again while a save ran; the owner saves the latest text afterwards.</summary>
     internal bool SaveQueued { get; set; }
+
+    /// <summary>
+    /// The details typed for the cell's active grade that are not saved yet, or null. They are saved with the cell, and a
+    /// cell that could not be saved keeps them until it is corrected.
+    /// </summary>
+    internal UnsavedGradeDetails? UnsavedDetails { get; set; }
 
     bool IGradeSheetEditableCell.IsSaving { get => IsSaving; set => IsSaving = value; }
 
@@ -155,12 +170,18 @@ public sealed partial class GradeCellViewModel : ObservableObject, IGradeSheetEd
     /// Shows <paramref name="grade"/> as the saved state of a save that started with <paramref name="savedText"/>.
     /// The grade and its derived flags are always updated. The text and the error mark are only replaced when the
     /// user has not committed newer text since the save started; otherwise that newer text stays for the queued save.
+    /// So do the unsaved details.
     /// </summary>
     /// <param name="grade">The saved grade, or null when the cell is now empty.</param>
     /// <param name="savedText">The trimmed text the save started with, or null to always replace the text.</param>
     internal void ApplyGrade(GradeSheetGrade? grade, string? savedText)
     {
         Grade = grade;
+        if (!SaveQueued || !HasActiveGrade)
+        {
+            UnsavedDetails = null;
+        }
+
         if (savedText is null || string.Equals(Text.Trim(), savedText, StringComparison.Ordinal))
         {
             SetTextWithoutCommit(grade?.Token ?? string.Empty);
@@ -177,12 +198,13 @@ public sealed partial class GradeCellViewModel : ObservableObject, IGradeSheetEd
     }
 
     /// <summary>
-    /// Saves the cell again when an edit ends without a changed text, but only if the last save failed or the text
-    /// was not a legal token. Without this, leaving such a cell untouched could never retry it.
+    /// Saves the cell again when an edit ends without a changed text, but only if the last save failed, the text
+    /// was not a legal token, or details typed for the grade are not saved. Without this, leaving such a cell untouched
+    /// could never retry it, and entering the same grade again would drop the details.
     /// </summary>
     internal void RetrySaveIfFailed()
     {
-        if (HasError)
+        if (HasError || UnsavedDetails is not null)
         {
             _textCommitted(this);
         }

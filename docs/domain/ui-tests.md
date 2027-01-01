@@ -64,14 +64,14 @@ outside. **Blocked** names the issue of the defect that keeps the test out; add 
 | G12 | voids an assessment | The app asks; then its grades no longer count and the column is hidden | automated: `AssessmentTests` |
 | G13 | restores an assessment | Its grades count again, except those voided themselves | automated: `AssessmentTests` |
 | G14 | dates an assessment outside the school year | It is refused | automated: `AssessmentTests` |
-| G15 | leaves the sheet with a title typed into the form for a new assessment or for changing one | The app asks | **blocked** by [#385](https://github.com/Nexusmeister/NexGrades/issues/385) |
+| G15 | leaves the sheet with a title typed into the form for a new assessment or for changing one | The app asks | open, since [#385](https://github.com/Nexusmeister/NexGrades/issues/385) is fixed |
 | G16 | types a final grade over the proposal | The override counts and says what was proposed; the proposal still follows the grades; "2-" is refused | automated: `FinalGradeTests` |
 | G17 | empties the final grade | The proposal counts again | automated: `FinalGradeTests` |
 | G18 | exempts a student from a subject, or records that a student left | The app offers a way to do it | **blocked** by [#387](https://github.com/Nexusmeister/NexGrades/issues/387) |
 | G19 | looks at an exempt student | No averages, no proposal, no final grade, no input; the grades from before are listed on the student page | automated with an exemption from the database: `ExemptStudentTests` |
 | G20 | adds, changes, voids and restores a single grade on the student page | Same averages as on the grade sheet, which lists it under "other grades" | automated: `StudentGradesTests` |
 | G21 | enters a grade for a day before the student joined, or on or after the day the student left | The cell takes no input; the day of joining counts, and a student who left can still get a final grade | automated with a leaving date from the database: `GradeEntryTests` |
-| G22 | changes date, label and comment of a grade | They are stored; "Discard" brings the saved ones back; a date changed by hand does not follow the assessment | automated: `GradeDetailsTests`; whether another cell may drop unsaved details is part of [#385](https://github.com/Nexusmeister/NexGrades/issues/385) |
+| G22 | changes date, label and comment of a grade | They are stored; "Discard" brings the saved ones back; a date changed by hand does not follow the assessment | automated: `GradeDetailsTests`; whether selecting another cell may drop unsaved details is for the owner to decide |
 | G23 | adds two assessments to the same category in a row | Both are in that category | **blocked** by [#384](https://github.com/Nexusmeister/NexGrades/issues/384) |
 | G24 | voids an assessment while its form is open | The form closes | **blocked** by [#386](https://github.com/Nexusmeister/NexGrades/issues/386) |
 

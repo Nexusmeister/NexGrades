@@ -46,6 +46,20 @@ of paying for the same mistake again.
   before it uses a service. When a stored time marks what belongs together, test it with the clock set back.
 - **Repeat check:** none.
 
+### 2027-01-01: PR #402 (issue #399) Show where the data is instead of a folder choice with no effect
+
+- **Cost and friction:** none so far; one build round for a using directive that became unused.
+- **Lessons:** when a view model loses its last observable property, drop the toolkit using with it.
+- **Repeat check:** none.
+
+### 2027-01-01: PR #394 (issues #385, #388) Grade sheet: unsaved input in the assessment forms and details
+
+- **Cost and friction:** one review round. The first version saved the typed details only together with a changed grade;
+  the same, an invalid or a refused grade still lost them.
+- **Lessons:** for input that gets lost, check every way to end the edit (Enter, Tab, click) and every outcome of the
+  save (changed, unchanged, invalid, refused), not only the one in the issue.
+- **Repeat check:** none.
+
 ### 2027-01-01: PR #401 (issue #400) Nested categories S4: the subject template
 
 - **Cost and friction:** one agent did every role (nested agents are not available). The sync of `dev` into the
