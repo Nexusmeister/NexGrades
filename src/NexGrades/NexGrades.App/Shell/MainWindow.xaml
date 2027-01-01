@@ -1,5 +1,6 @@
 <ui:FluentWindow x:Class="NexGrades.App.Shell.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:ds="clr-namespace:NexGrades.App.DesignSystem"
         xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -62,10 +63,21 @@
 
             <!-- Update notice: closing only hides it; it opens again when another update is ready. The button is beside the
                  InfoBar, because the WPF-UI template does not show its Content. -->
-            <DockPanel Grid.Row="0"
-                       Margin="16,0,16,8"
-                       Visibility="{Binding ViewModel.UpdateNotice.IsOpen, Converter={StaticResource BooleanToVisibilityConverter}}">
-                <ui:Button DockPanel.Dock="Right"
+            <Grid Grid.Row="0"
+                  Margin="16,0,16,8"
+                  Visibility="{Binding ViewModel.UpdateNotice.IsOpen, Converter={StaticResource BooleanToVisibilityConverter}}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <ds:AccessibleInfoBar Margin="{StaticResource Ng.Margin.InlineGap}"
+                                      Severity="Informational"
+                                      IsClosable="True"
+                                      IsOpen="{Binding ViewModel.UpdateNotice.IsOpen, Mode=TwoWay}"
+                                      Message="{Binding ViewModel.UpdateNotice.Message}"
+                                      AutomationProperties.AutomationId="Shell.UpdateNotice"
+                                      AutomationProperties.Name="{loc:Text Shell_UpdateNotice_A11y}"/>
+                <ui:Button Grid.Column="1"
                            VerticalAlignment="Center"
                            AutomationProperties.AutomationId="Shell.UpdateNotice.Restart"
                            Content="{loc:Text Shell_UpdateNotice_Restart}"
@@ -73,14 +85,7 @@
                            AutomationProperties.Name="{loc:Text Shell_UpdateNotice_Restart}"
                            ToolTip="{loc:Text Shell_UpdateNotice_Restart_Tooltip}"
                            Command="{Binding ViewModel.UpdateNotice.RestartNowCommand}"/>
-                <ui:InfoBar Margin="{StaticResource Ng.Margin.InlineGap}"
-                            Severity="Informational"
-                            IsClosable="True"
-                            IsOpen="{Binding ViewModel.UpdateNotice.IsOpen, Mode=TwoWay}"
-                            Message="{Binding ViewModel.UpdateNotice.Message}"
-                            AutomationProperties.AutomationId="Shell.UpdateNotice"
-                            AutomationProperties.Name="{loc:Text Shell_UpdateNotice_A11y}"/>
-            </DockPanel>
+            </Grid>
 
             <shell:GuardedNavigationView
                 x:Name="RootNavigation"

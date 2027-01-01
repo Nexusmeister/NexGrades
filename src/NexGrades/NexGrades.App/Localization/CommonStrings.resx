@@ -13,4 +13,5 @@
   <data name="Common_Error" xml:space="preserve"><value>Error</value></data>
   <data name="Common_Ok" xml:space="preserve"><value>OK</value></data>
   <data name="Common_Info" xml:space="preserve"><value>Info</value></data>
+  <data name="Common_InfoBar_Name_Format" xml:space="preserve"><value>{0}: {1}</value><comment>{0} is the title of an information bar, {1} is its message. Read by screen readers.</comment></data>
 </root>

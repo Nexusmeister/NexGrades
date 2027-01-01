@@ -21,6 +21,7 @@ public static partial class ResourceFileTests
     private static readonly HashSet<string> _sameInGerman =
     [
         "Common_Ok", // "OK" is the same word in German.
+        "Common_InfoBar_Name_Format", // Only the two placeholders and the colon, which German writes the same way.
         "Settings_Language_System",
         "Settings_Language_English",
         "Settings_Language_German",
