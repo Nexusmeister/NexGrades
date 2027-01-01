@@ -301,6 +301,7 @@ public sealed partial class GradeSheetViewModel(
         if (SelectedCell is { } cell)
         {
             cell.UnsavedDetails = null;
+            cell.IsDetailDateRefused = false;
 
             // Only the details kept this cell from being saved, so nothing is left to correct.
             if (ShowsSavedGrade(cell))
@@ -349,7 +350,6 @@ public sealed partial class GradeSheetViewModel(
 
         if (voided)
         {
-            cell.UnsavedDetails = null;
             RefreshDetail();
             ShowSuccess(TextResources.Text("Grades_Grade_Void_Success"));
 
@@ -945,6 +945,7 @@ public sealed partial class GradeSheetViewModel(
     private async Task SaveCellAsync(GradeCellViewModel cell)
     {
         var text = cell.Text.Trim();
+        cell.IsDetailDateRefused = false;
 
         if (text.Length == 0)
         {
@@ -976,24 +977,40 @@ public sealed partial class GradeSheetViewModel(
             return;
         }
 
+        var isDateTyped = details?.Date is { } date && DateOnly.FromDateTime(date) != existing!.RecordedOn;
+
         await SaveCellChangeAsync(
             cell,
             async () =>
             {
-                var saved = existing is not null
-                    ? await gradeService.UpdateGradeAsync(
-                        existing.Id,
-                        isSameGrade ? existing.Value : value,
-                        details?.Date is { } date ? DateOnly.FromDateTime(date) : existing.RecordedOn,
-                        details is null ? existing.Label : details.Label,
-                        details is null ? existing.Comment : details.Comment)
-                    : await gradeService.RecordAssessmentGradeAsync(cell.AssessmentId, cell.StudentId, value);
-                cell.ApplyGrade(ToSheetGrade(saved), text);
+                try
+                {
+                    var saved = existing is null
+                        ? await gradeService.RecordAssessmentGradeAsync(cell.AssessmentId, cell.StudentId, value)
+                        : await UpdateCellGradeAsync(existing, isSameGrade ? existing.Value : value, details);
+                    cell.ApplyGrade(ToSheetGrade(saved), text);
+                }
+                catch (InvariantViolationException ex) when (isDateTyped && ex is not ClosedYearException)
+                {
+                    cell.IsDetailDateRefused = true;
+                    throw;
+                }
             },
-            TextResources.Text(isSameGrade ? "Grades_Detail_Save_Failed" : "Grades_Cell_Save_Failed"),
+            TextResources.Text(
+                isSameGrade ? "Grades_Detail_Save_Failed"
+                : isDateTyped ? "Grades_Cell_Save_DetailDateFailed"
+                : "Grades_Cell_Save_Failed"),
             TextResources.Text(isSameGrade ? "Grades_Detail_Save_ClosedYear" : "Grades_Cell_Save_ClosedYear"),
             successMessage: null);
     }
+
+    private Task<Grade> UpdateCellGradeAsync(GradeSheetGrade existing, decimal value, UnsavedGradeDetails? details) =>
+        gradeService.UpdateGradeAsync(
+            existing.Id,
+            value,
+            details?.Date is { } date ? DateOnly.FromDateTime(date) : existing.RecordedOn,
+            details is null ? existing.Label : details.Label,
+            details is null ? existing.Comment : details.Comment);
 
     /// <summary>
     /// Saves the final grade cell after its edit ended. Empty clears a stored override (and only normalises when
