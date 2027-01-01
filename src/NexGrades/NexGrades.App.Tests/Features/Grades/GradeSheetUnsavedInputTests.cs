@@ -186,6 +186,180 @@ public class GradeSheetUnsavedInputTests
         Assert.Equal([3.0m, 4.0m], grades.Select(g => g.Value));
     });
 
+    [Theory]
+    [InlineData("2")]
+    [InlineData(null)]
+    public void EnteringTheSameGrade_SavesTheDetailsTypedForIt(string? typed) => SharedStaThread.RunPumped(async () =>
+    {
+        using var host = await GradeSheetPageHost.OpenAsync(FakeContentDialogService.Create(ContentDialogResult.None).Service);
+        host.SelectCell(0, GradeSheetPageHost.First);
+        host.ViewModel.DetailComment = "Typed comment";
+
+        await host.TypeAsync(0, GradeSheetPageHost.First, typed ?? host.Cell(0, GradeSheetPageHost.First).Text);
+        await host.PressEnterAsync();
+
+        var grade = Assert.Single(await host.LoadGradesAsync());
+        Assert.Equal(2.0m, grade.Value);
+        Assert.Equal("Typed comment", grade.Comment);
+        Assert.NotSame(host.Cell(0, GradeSheetPageHost.First), host.ViewModel.SelectedCell);
+        Assert.False(host.ViewModel.HasUnsavedInput);
+    });
+
+    [Theory]
+    [InlineData("3", 3.0)]
+    [InlineData("2", 2.0)]
+    public void EnteringAnInvalidGrade_KeepsTheTypedDetails_UntilItIsCorrected(string corrected, double value) => SharedStaThread.RunPumped(async () =>
+    {
+        using var host = await GradeSheetPageHost.OpenAsync(FakeContentDialogService.Create(ContentDialogResult.None).Service);
+        host.SelectCell(0, GradeSheetPageHost.First);
+        host.ViewModel.DetailComment = "Typed comment";
+
+        await host.TypeAsync(0, GradeSheetPageHost.First, "7");
+        await host.PressEnterAsync();
+        Assert.Null(Assert.Single(await host.LoadGradesAsync()).Comment);
+        Assert.True(host.Cell(0, GradeSheetPageHost.First).HasError);
+        Assert.Equal(string.Empty, host.ViewModel.DetailComment);
+
+        host.SelectCell(0, GradeSheetPageHost.First);
+        Assert.Equal("Typed comment", host.ViewModel.DetailComment);
+        await host.TypeAsync(0, GradeSheetPageHost.First, corrected);
+        await host.PressEnterAsync();
+
+        var grade = Assert.Single(await host.LoadGradesAsync());
+        Assert.Equal((decimal)value, grade.Value);
+        Assert.Equal("Typed comment", grade.Comment);
+        Assert.False(host.ViewModel.HasUnsavedInput);
+    });
+
+    [Theory]
+    [InlineData("3")]
+    [InlineData("2")]
+    public void RefusedGrade_KeepsTheTypedDetails_UntilTheyAreCorrected(string typed) => SharedStaThread.RunPumped(async () =>
+    {
+        using var host = await GradeSheetPageHost.OpenAsync(FakeContentDialogService.Create(ContentDialogResult.None).Service);
+        host.SelectCell(0, GradeSheetPageHost.First);
+        host.ViewModel.DetailComment = "Typed comment";
+        host.ViewModel.DetailDate = new DateTime(2026, 9, 1);
+
+        await host.TypeAsync(0, GradeSheetPageHost.First, typed);
+        await host.PressEnterAsync();
+        Assert.Equal(2.0m, Assert.Single(await host.LoadGradesAsync()).Value);
+        Assert.True(host.Cell(0, GradeSheetPageHost.First).HasError);
+
+        host.SelectCell(0, GradeSheetPageHost.First);
+        Assert.Equal("Typed comment", host.ViewModel.DetailComment);
+        Assert.Equal(new DateTime(2026, 9, 1), host.ViewModel.DetailDate);
+
+        // Only the details of an unchanged grade can be saved on their own.
+        host.ViewModel.DetailDate = new DateTime(2025, 9, 17);
+        Assert.Equal(typed == "2", host.ViewModel.SaveDetailCommand.CanExecute(null));
+        await host.TypeAsync(0, GradeSheetPageHost.First, typed);
+        await host.PressEnterAsync();
+
+        var grade = Assert.Single(await host.LoadGradesAsync());
+        Assert.Equal(typed, host.DisplayedText(0, GradeSheetPageHost.First));
+        Assert.Equal("Typed comment", grade.Comment);
+        Assert.Equal(new DateOnly(2025, 9, 17), grade.RecordedOn);
+        Assert.False(host.ViewModel.HasUnsavedInput);
+    });
+
+    [Theory]
+    [InlineData("3")]
+    [InlineData("2")]
+    [InlineData("")]
+    public void RefusedGrade_KeepsTheTypedDetails_InAClosedYear(string typed) => SharedStaThread.RunPumped(async () =>
+    {
+        using var host = await GradeSheetPageHost.OpenAsync(FakeContentDialogService.Create(ContentDialogResult.None).Service);
+        host.SelectCell(0, GradeSheetPageHost.First);
+        host.ViewModel.DetailComment = "Typed comment";
+        await host.TypeAsync(0, GradeSheetPageHost.First, typed);
+        await host.CloseYearAsync();
+
+        await host.PressEnterAsync();
+        host.SelectCell(1, GradeSheetPageHost.Second);
+        host.SelectCell(0, GradeSheetPageHost.First);
+
+        Assert.Equal("Typed comment", host.ViewModel.DetailComment);
+        Assert.True(host.ViewModel.HasUnsavedInput);
+        Assert.Null(Assert.Single(await host.LoadGradesAsync()).Comment);
+    });
+
+    [Fact]
+    public void DiscardDetail_DropsTheDetailsOfARefusedGrade_AndItsMark() => SharedStaThread.RunPumped(async () =>
+    {
+        using var host = await GradeSheetPageHost.OpenAsync(FakeContentDialogService.Create(ContentDialogResult.None).Service);
+        host.SelectCell(0, GradeSheetPageHost.First);
+        host.ViewModel.DetailDate = new DateTime(2026, 9, 1);
+        await host.TypeAsync(0, GradeSheetPageHost.First, "2");
+        await host.PressEnterAsync();
+        host.SelectCell(0, GradeSheetPageHost.First);
+
+        host.ViewModel.DiscardDetailCommand.Execute(null);
+
+        Assert.Equal(new DateTime(2025, 9, 15), host.ViewModel.DetailDate);
+        Assert.False(host.Cell(0, GradeSheetPageHost.First).HasError);
+        Assert.False(host.ViewModel.HasUnsavedInput);
+    });
+
+    [Theory]
+    [InlineData("Add", false)]
+    [InlineData("Edit", false)]
+    [InlineData("Restore", false)]
+    [InlineData("Add", true)]
+    [InlineData("Edit", true)]
+    [InlineData("Restore", true)]
+    public void AssessmentCommand_AsksAgain_OnlyAboutNewerInput(string command, bool typeMore) => SharedStaThread.RunPumped(async () =>
+    {
+        var (dialogs, fake) = FakeContentDialogService.Create(ContentDialogResult.Primary);
+        using var host = await GradeSheetPageHost.OpenAsync(dialogs);
+        var viewModel = host.ViewModel;
+        if (command == "Restore")
+        {
+            viewModel.ShowVoidedGrades = true;
+            await viewModel.VoidAssessmentCommand.ExecuteAsync(host.SheetColumn(GradeSheetPageHost.Second));
+            await GradeSheetPageHost.PumpAsync();
+        }
+
+        viewModel.NewAssessmentTitle = "Quiz";
+        viewModel.NewAssessmentDate = new DateTime(2025, 9, 20);
+        viewModel.BeginEditAssessmentCommand.Execute(host.SheetColumn(GradeSheetPageHost.First));
+        await host.TypeAsync(1, GradeSheetPageHost.First, "7");
+        await host.PressEnterAsync();
+        host.SelectCell(0, GradeSheetPageHost.First);
+        viewModel.DetailComment = "Typed comment";
+        var rows = viewModel.Rows;
+        var invalid = host.Cell(1, GradeSheetPageHost.First);
+
+        // The second question, if there is one, is declined.
+        var asked = 0;
+        fake.Responder = _ =>
+        {
+            if (++asked > 1)
+            {
+                return ContentDialogResult.None;
+            }
+
+            if (typeMore)
+            {
+                invalid.Text = "8";
+            }
+
+            return ContentDialogResult.Primary;
+        };
+
+        await (command switch
+        {
+            "Add" => viewModel.AddAssessmentCommand.ExecuteAsync(null),
+            "Edit" => viewModel.SaveAssessmentEditCommand.ExecuteAsync(null),
+            _ => viewModel.RestoreAssessmentCommand.ExecuteAsync(host.SheetColumn(GradeSheetPageHost.Second)),
+        });
+        await GradeSheetPageHost.PumpAsync();
+
+        Assert.Equal(typeMore ? 2 : 1, asked);
+        Assert.Equal(typeMore, ReferenceEquals(rows, viewModel.Rows));
+        Assert.Equal(typeMore ? "8" : string.Empty, host.Cell(1, GradeSheetPageHost.First).Text);
+    });
+
     [Fact]
     public void AssessmentList_HasOneNamedEntryPerAssessment() => SharedStaThread.RunPumped(async () =>
     {
