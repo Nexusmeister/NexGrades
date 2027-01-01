@@ -136,7 +136,7 @@ public class GradeEntryTests
             var before = sheet.Assessment("Test A");
             var boundary = sheet.Assessment("Test B");
             sheet.ExpectExplanation(ben, before, variant.Text("Grades_Cell_NotEnrolled_Description"));
-            sheet.Enter(ben, before, "1");
+            sheet.Enter(ben, before, "5");
             sheet.Expect(ben, before, string.Empty);
             sheet.Enter(ben, boundary, "1");
             sheet.ExpectResult(ben, 1.00m, 3.00m, 1.80m, 2);

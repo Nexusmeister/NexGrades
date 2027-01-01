@@ -32,7 +32,7 @@ outside. **Blocked** names the issue of the defect that keeps the test out; add 
 
 | Id | The teacher | Expected | Status |
 |---|---|---|---|
-| S1 | starts the app for the first time | An Active year from August to July that contains today, and the [first steps](onboarding.md), which can be left | automated: `StartupTests`, `OnboardingTests` |
+| S1 | starts the app for the first time | An Active year from August to July that contains today, and the [first steps](onboarding.md), which can be left | the first steps automated: `OnboardingTests`; the dates of the year open |
 | S2 | creates a class, a subject and a student through the first steps | All three exist and belong together; the first steps are not offered again | open |
 | S3 | creates a class, a subject and a student through the forms | Each is listed afterwards | automated: `CoreFlowTests` |
 | S4 | enters a class name of 21 characters, or an empty one | It cannot be saved; 20 characters can | open |
