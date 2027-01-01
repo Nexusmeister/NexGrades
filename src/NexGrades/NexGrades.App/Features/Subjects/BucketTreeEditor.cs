@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Diagnostics.CodeAnalysis;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using NexGrades.App.Localization;
@@ -148,7 +149,7 @@ public sealed partial class BucketTreeEditor : ObservableObject
     }
 
     private bool CanAddSubcategory(BucketTemplateRow? row) =>
-        IsWritable && row is not null && Rows.Contains(row) && row.Depth < BucketTree.MaxDepth;
+        IsWritable && IsActiveRow(row) && row.Depth < BucketTree.MaxDepth;
 
     /// <summary>
     /// Adds an empty subcategory to a category. Grades are recorded in categories without subcategories only, so a
@@ -191,8 +192,7 @@ public sealed partial class BucketTreeEditor : ObservableObject
 
     private bool CanRemoveLevel(BucketTemplateRow? row) =>
         IsWritable
-        && row is not null
-        && Rows.Contains(row)
+        && IsActiveRow(row)
         && ActiveChildren(row).Count() == 1
         && !row.HasGradeRecords
         && CanBecomeReadOnly(row);
@@ -275,8 +275,7 @@ public sealed partial class BucketTreeEditor : ObservableObject
     // with a blank or too long name, see CanBecomeReadOnly. The top level keeps one active category.
     private bool CanArchive(BucketTemplateRow? row) =>
         IsWritable
-        && row is not null
-        && Rows.Contains(row)
+        && IsActiveRow(row)
         && (row.Parent is not null || ActiveChildren(parent: null).Skip(1).Any())
         && !Subtree(row).Any(r => r.HasGradeRecords)
         && Subtree(row).All(CanBecomeReadOnly);
@@ -383,6 +382,8 @@ public sealed partial class BucketTreeEditor : ObservableObject
         row.Parent is { IsArchived: true } && (!row.WasLoadedArchived || row.WasLoadedArchivedWithParent);
 
     // The tree
+
+    private bool IsActiveRow([NotNullWhen(true)] BucketTemplateRow? row) => row is not null && Rows.Contains(row);
 
     private IEnumerable<BucketTemplateRow> ActiveChildren(BucketTemplateRow? parent) => Rows.Where(r => r.Parent == parent);
 
