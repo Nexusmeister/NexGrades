@@ -75,6 +75,7 @@
   <data name="SchoolYears_Readiness_StudentWithoutGrade_Format" xml:space="preserve"><value>{2}, {3} has no grade in {1} in class {0}.</value><comment>{0} is the class name, {1} is the subject name, {2} is the student's last name, {3} is the student's first name.</comment></data>
   <data name="SchoolYears_LoadFailed" xml:space="preserve"><value>The school year could not be loaded. Close this page and open it again.</value></data>
   <data name="SchoolYears_NextYear_CreateFailed" xml:space="preserve"><value>The next school year could not be created. Check the label and the dates, and that they do not overlap another school year.</value></data>
+  <data name="SchoolYears_NextYear_ProposeFailed" xml:space="preserve"><value>The next school year could not be proposed. Enter the label and the dates yourself.</value></data>
   <data name="SchoolYears_Overview_Planned_Header" xml:space="preserve"><value>Next school year (planned)</value></data>
   <data name="SchoolYears_Overview_EditNextYear" xml:space="preserve"><value>Edit next school year</value></data>
   <data name="SchoolYears_Overview_EditNextYear_Tooltip" xml:space="preserve"><value>Change the label and the dates of the planned school year</value></data>
@@ -87,6 +88,7 @@
   <data name="SchoolYears_Classes_Apply_Title" xml:space="preserve"><value>Apply class choices</value></data>
   <data name="SchoolYears_Classes_Apply_Message" xml:space="preserve"><value>Rolling forward and archiving cannot be undone. Apply the choices for all classes now?</value></data>
   <data name="SchoolYears_Classes_LoadFailed" xml:space="preserve"><value>The classes could not be loaded. Close this page and open it again.</value></data>
+  <data name="SchoolYears_Readiness_LoadFailed" xml:space="preserve"><value>The school year could not be checked. Go back one step and try again.</value></data>
   <data name="SchoolYears_Classes_SomeFailed" xml:space="preserve"><value>Some classes could not be processed. They are marked in the list.</value></data>
   <data name="SchoolYears_Classes_Processed" xml:space="preserve"><value>The classes have been processed.</value></data>
   <data name="SchoolYears_Confirm_Summary_Format" xml:space="preserve"><value>{0} will be closed and {1} will become the active school year. Classes rolled forward: {2}. Classes archived: {3}.</value><comment>{0} is the label of the closing school year, {1} is the label of the next school year, {2} is the number of classes rolled forward, {3} is the number of classes archived.</comment></data>
