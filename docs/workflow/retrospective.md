@@ -37,6 +37,25 @@ of paying for the same mistake again.
 
 ## Entries
 
+### 2026-12-31: PR #382 (issue #376) Recover from a migration killed midway
+
+- **Cost and friction:** the issue said that a killed migration leaves the data unchanged and only the lock behind. It
+  had been killed at one point only. Killing it before every command showed that a table rebuild commits in several
+  steps, so removing the lock alone would have turned the hang into a start that fails every time and names a backup of
+  the half-changed database. One wrong assumption about which EF Core command releases the lock cost two test rounds.
+  The first mutation run was worthless, because the build had failed and the old test assembly ran. The first CI runs
+  failed on Windows in a different set of tests each time: for some milliseconds after a kill, Windows still maps the
+  `-shm` file, and the next connection gets an I/O error. Three diagnostic pushes were needed to see the extended error
+  code. It was a real gap in the new code as well, not only in the tests.
+- **Lessons:** kill or fail a multi-step operation at every step, not at one, before stating what it leaves behind.
+  Stop a mutation run when the build fails, so that it never tests an old assembly.
+  Log `SqliteExtendedErrorCode`, not only the message, when a SQLite error is to be explained. Turn a timing failure
+  into a test that creates the state on purpose, here by mapping the file. Test several starts at once with real
+  processes and the connection string of the app: the tests ran with `Pooling=False`, and so missed that two starts
+  block each other through pooled connections (found in the review). A file that outlives a failed run is stale by
+  default: check that it still holds before giving advice based on it.
+- **Repeat check:** none.
+
 ### 2027-01-01: PR #402 (issue #399) Show where the data is instead of a folder choice with no effect
 
 - **Cost and friction:** none so far; one build round for a using directive that became unused.

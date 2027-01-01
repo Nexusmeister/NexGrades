@@ -18,6 +18,7 @@ namespace NexGrades.App.Tests.Infrastructure;
 public sealed class StartupDatabaseMigratorTests : IDisposable
 {
     private const string EarlierMigration = "20261027190646_AddNoteArchivedOn";
+    private const string AddStudentSql = "INSERT INTO Students (FirstName, LastName, Status) VALUES ('Test', 'Student', 'Active')";
 
     private readonly TempFolder _folder = new();
     private readonly string _databasePath;
@@ -40,8 +41,10 @@ public sealed class StartupDatabaseMigratorTests : IDisposable
         var factory = new OptionsFactory(_options);
         return new StartupDatabaseMigrator(
             new DatabaseResetService(new DatabaseBackupService(factory, new TestClock(new DateTime(2026, 11, 15, 10, 30, 0)), NullLogger<DatabaseBackupService>.Instance), NullLogger<DatabaseResetService>.Instance),
-            new DatabaseMigrationService(factory, NullLogger<DatabaseMigrationService>.Instance),
+            new DatabaseMigrationService(factory, NullLogger<DatabaseMigrationService>.Instance) { LockTimeout = TimeSpan.FromMilliseconds(500) },
             new DatabaseBackupService(factory, new TestClock(new DateTime(2026, 11, 15, 10, 30, 0)), NullLogger<DatabaseBackupService>.Instance, integrityCheck),
+            new MigrationBackupMarker(NullLogger<MigrationBackupMarker>.Instance),
+            new DatabaseBackupComparer(NullLogger<DatabaseBackupComparer>.Instance),
             new DatabaseBackupLocation(backupDirectory),
             new DatabaseLocation($"Data Source={_databasePath}", isOverride),
             _settings,
@@ -59,6 +62,18 @@ public sealed class StartupDatabaseMigratorTests : IDisposable
     {
         await using var context = new AppDbContext(_options);
         return ((await context.Database.GetAppliedMigrationsAsync()).Count(), (await context.Database.GetPendingMigrationsAsync()).Count());
+    }
+
+    private async Task ExecuteAsync(string sql)
+    {
+        await using var context = new AppDbContext(_options);
+        _ = await context.Database.ExecuteSqlRawAsync(sql);
+    }
+
+    private static async Task<int> CountStudentsAsync(string path)
+    {
+        await using var context = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseSqlite($"Data Source={path};Pooling=False").Options);
+        return await context.Students.CountAsync();
     }
 
     private async Task BreakALaterMigrationAsync()
@@ -131,6 +146,96 @@ public sealed class StartupDatabaseMigratorTests : IDisposable
         Assert.Equal(BackupDirectory, Path.GetDirectoryName(thrown.BackupFilePath));
         Assert.NotNull(thrown.InnerException);
         Assert.DoesNotContain(BackupDirectory, thrown.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task RunAsync_NamesTheBackupOfTheFirstAttempt_WhenTheMigrationFailsAgain()
+    {
+        MigrateTo(EarlierMigration);
+        await BreakALaterMigrationAsync();
+
+        var first = await Assert.ThrowsAsync<DatabaseMigrationFailedException>(() => Create(BackupDirectory).RunAsync());
+        var second = await Assert.ThrowsAsync<DatabaseMigrationFailedException>(() => Create(BackupDirectory).RunAsync());
+        var third = await Assert.ThrowsAsync<DatabaseMigrationFailedException>(() => Create(BackupDirectory).RunAsync());
+
+        var expected = new EarlierMigrationBackup(first.BackupFilePath, HoldsAllRecords: true);
+        Assert.Null(first.EarlierBackup);
+        Assert.Equal(expected, second.EarlierBackup);
+        Assert.NotEqual(first.BackupFilePath, second.BackupFilePath);
+        Assert.Equal(expected, third.EarlierBackup);
+        Assert.True(File.Exists(first.BackupFilePath));
+        Assert.DoesNotContain(_loggers.Entries, e => e.Category != StartupDiagnostics.LocalOnlyCategory && e.Message.Contains(_folder.Path, StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public async Task RunAsync_DoesNotRecommendTheFirstBackup_WhenTheAppWasUsedAfterAMigrationThatLeftTheDatabaseChanged()
+    {
+        // The update fails, an older version is used for weeks, and the update fails again.
+        MigrateTo(EarlierMigration);
+        await BreakALaterMigrationAsync();
+        var first = await Assert.ThrowsAsync<DatabaseMigrationFailedException>(() => Create(BackupDirectory).RunAsync());
+        await ExecuteAsync(AddStudentSql);
+
+        var second = await Assert.ThrowsAsync<DatabaseMigrationFailedException>(() => Create(BackupDirectory).RunAsync());
+        var third = await Assert.ThrowsAsync<DatabaseMigrationFailedException>(() => Create(BackupDirectory).RunAsync());
+
+        var expected = new EarlierMigrationBackup(first.BackupFilePath, HoldsAllRecords: false);
+        Assert.Equal(expected, second.EarlierBackup);
+        Assert.Equal(expected, third.EarlierBackup);
+        Assert.Equal(0, await CountStudentsAsync(first.BackupFilePath));
+        Assert.Equal(1, await CountStudentsAsync(second.BackupFilePath));
+        Assert.True(File.Exists(first.BackupFilePath));
+    }
+
+    [Fact]
+    public async Task RunAsync_NamesOnlyTheNewBackup_WhenTheAppWasUsedAfterAMigrationThatWasRolledBack()
+    {
+        // The first pending migration adds this column, so it fails before anything is committed.
+        MigrateTo(EarlierMigration);
+        await ExecuteAsync("ALTER TABLE SchoolYears ADD COLUMN UnlockReason TEXT");
+        var first = await Assert.ThrowsAsync<DatabaseMigrationFailedException>(() => Create(BackupDirectory).RunAsync());
+        await ExecuteAsync(AddStudentSql);
+
+        var second = await Assert.ThrowsAsync<DatabaseMigrationFailedException>(() => Create(BackupDirectory).RunAsync());
+
+        Assert.Null(second.EarlierBackup);
+        Assert.NotEqual(first.BackupFilePath, second.BackupFilePath);
+        Assert.Equal(1, await CountStudentsAsync(second.BackupFilePath));
+        Assert.Equal(second.BackupFilePath, await File.ReadAllTextAsync(MigrationBackupMarker.MarkerPathFor(_databasePath)));
+    }
+
+    [Fact]
+    public async Task RunAsync_ForgetsTheFirstAttempt_WhenTheMigrationSucceeds()
+    {
+        MigrateTo(EarlierMigration);
+        await BreakALaterMigrationAsync();
+        _ = await Assert.ThrowsAsync<DatabaseMigrationFailedException>(() => Create(BackupDirectory).RunAsync());
+        Assert.True(File.Exists(MigrationBackupMarker.MarkerPathFor(_databasePath)));
+        await using (var context = new AppDbContext(_options))
+        {
+            _ = await context.Database.ExecuteSqlRawAsync("DROP TABLE Assessments");
+        }
+
+        await Create(BackupDirectory).RunAsync();
+
+        Assert.Equal(0, (await CountMigrationsAsync()).Pending);
+        Assert.False(File.Exists(MigrationBackupMarker.MarkerPathFor(_databasePath)));
+        Assert.Equal(2, Directory.EnumerateFiles(BackupDirectory).Count());
+    }
+
+    [Fact]
+    public async Task RunAsync_ThrowsLockedUnwrappedAndTakesNoBackup_WhenAnotherProgramHoldsTheMigrationLock()
+    {
+        MigrateTo(EarlierMigration);
+        await using var other = new AppDbContext(_options);
+        await other.Database.OpenConnectionAsync();
+        await using var migrationLock = await other.GetService<IHistoryRepository>().AcquireDatabaseLockAsync();
+
+        _ = await Assert.ThrowsAsync<DatabaseMigrationLockedException>(() => Create(BackupDirectory).RunAsync());
+
+        Assert.False(Directory.Exists(BackupDirectory));
+        Assert.False(File.Exists(MigrationBackupMarker.MarkerPathFor(_databasePath)));
+        Assert.Equal(0, _settings.UpdateCalls);
     }
 
     [Fact]
