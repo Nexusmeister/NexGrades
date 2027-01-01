@@ -366,8 +366,8 @@ check the rules below (see [Tests and checks](#tests-and-checks)).
   dialog host, so a new dialog or page needs nothing. Put shell content that a dialog lies over inside the shield.
   Nothing is disabled, so the look, enabled states and typed input stay. The limit of this: a client that found an
   element before the dialog opened can still operate it, because WPF refuses such a call only for a disabled element.
-  Sidebar entries, the Back button and the back gestures refuse it themselves, so the page cannot change under a
-  dialog.
+  Sidebar entries and the Back button refuse it themselves, and WPF-UI suppresses commands from behind a dialog,
+  such as the back gestures, so the page cannot change under a dialog.
 
 - **Every list is named.** Each `DataGrid`, `ListView` and `ListBox` has an `AutomationProperties.Name` that is a
   `{loc:Text}` key or a binding. A literal name fails `AccessibilityRulesTests`.

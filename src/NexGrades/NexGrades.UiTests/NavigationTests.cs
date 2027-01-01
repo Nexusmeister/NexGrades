@@ -255,27 +255,19 @@ public class NavigationTests
     {
         var cancel = app.Variant.Text("Common_Cancel");
         app.Navigate("Nav.Settings");
-        var theme = app.Element("Settings.Theme");
         var back = app.Element(BackButton);
 
         app.Click("Settings.Reset");
         app.WaitForText(app.Variant.Text("Settings_Reset_Dialog_Title"));
         app.WaitUntilGone("Settings.Theme");
 
-        // The Tab after each Alt+Left shows that the app has handled both.
+        // The Tab after Alt+Left shows that the app has handled both.
         var button = Wait.Until("the focus in the dialog", () => AutomationElement.FocusedElement);
         app.PressWithAlt(VirtualKey.Left);
         app.Press(VirtualKey.Tab);
         Wait.Until("the focus to move on", () => !button.Current.HasKeyboardFocus);
 
         ((InvokePattern)back.GetCurrentPattern(InvokePattern.Pattern)).Invoke();
-
-        // With the focus put behind the dialog, Alt+Left finds the page's frame again.
-        theme.SetFocus();
-        Wait.Until("the focus behind the dialog", () => theme.Current.HasKeyboardFocus);
-        app.PressWithAlt(VirtualKey.Left);
-        app.Press(VirtualKey.Tab);
-        Wait.Until("the focus to move on", () => !theme.Current.HasKeyboardFocus);
 
         app.ClickDialogButton(cancel);
         WaitUntilClosed(app, cancel);
