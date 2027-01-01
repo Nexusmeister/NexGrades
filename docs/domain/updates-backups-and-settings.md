@@ -83,6 +83,25 @@ entry from the page holds it (see [Privacy](startup-logging-and-data-paths.md#pr
 - When no version is known, the pin applies to the oldest `unknown` backup.
 - A failed backup stops startup before anything is migrated. When a migration fails after a backup, the startup
   dialog names the backup file.
+- An attempt that was killed or failed can leave a half-changed schema (see
+  [After a killed migration](startup-logging-and-data-paths.md#after-a-killed-migration)), and the backup of the next
+  start is then a copy of that. `MigrationBackupMarker` therefore writes the path of the first backup to
+  `<database>.migration-pending` before the migration starts. Later attempts keep the file and leave that backup out of
+  the pruning, also when a reset backup of the same version is older and takes the pin. The marker is removed after a
+  successful start or an applied reset. If it cannot be written, a warning is logged and the migration runs.
+- The marker can be out of date: after a failed update, the teacher may go on working with an older version for weeks.
+  Recommending the first backup would then cost everything entered since. `DatabaseBackupComparer` therefore compares it
+  with the backup this start has just taken, and the result decides:
+
+  | Result | Meaning | If the migration fails again |
+  |---|---|---|
+  | `SameSchema` | The schema and the applied migrations are the same, so nothing is half done | The new backup replaces the remembered one, and only it is named |
+  | `SameRecords` | The schema changed, but every record is the same | The first backup is recommended, the new one is named as the current state |
+  | `RecordsMayDiffer` | Something was entered, or this could not be ruled out | Both are named, neither is recommended, and the user is told what each one may lack |
+
+  When two backups are named, each comes with its date. Records count as the same only when every table has the same
+  rows in the old columns, and a new table or column holds nothing but default values. So a migration that rewrites
+  records gives `RecordsMayDiffer`, which is the safe side.
 - Nothing restores a backup automatically; `README.md` lists the manual steps.
 - Backups hold pupil data, like the database (see
   [0001: Encryption at rest for the database](../decisions/0001-encryption-at-rest.md)).
@@ -226,6 +245,9 @@ See [Rules by area](../../AGENTS.md#rules-by-area) in `AGENTS.md`.
 ## Code
 
 - `NexGrades.Domain/Maintenance/DatabaseBackupService.cs`
+- `NexGrades.Domain/Maintenance/MigrationBackupMarker.cs`
+- `NexGrades.Domain/Maintenance/DatabaseBackupComparer.cs`
+- `NexGrades.Domain/Maintenance/DatabaseBackupComparison.cs`
 - `NexGrades.Domain/Maintenance/IDatabaseIntegrityCheck.cs`
 - `NexGrades.Domain/Maintenance/SqliteQuickCheck.cs`
 - `NexGrades.Domain/Maintenance/DatabaseResetService.cs`

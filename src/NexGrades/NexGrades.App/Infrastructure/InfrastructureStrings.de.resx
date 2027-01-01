@@ -29,4 +29,52 @@ Einzelheiten wurden in den Protokollordner geschrieben:
 {1}</value><comment>{0} is the path of the backup file; {1} is the path of the log folder.</comment></data>
   <data name="Infrastructure_Startup_ResetFailed" xml:space="preserve"><value>NexGrades konnte das Zurücksetzen der Datenbank nicht abschließen. Schließen Sie alle Programme, die die Datenbankdatei verwenden, und starten Sie NexGrades erneut. Die Sicherung, die vor dem Zurücksetzen erstellt wurde, bleibt erhalten.</value></data>
   <data name="Infrastructure_Startup_ResetFailed_WithLogFolder_Format" xml:space="preserve"><value>NexGrades konnte das Zurücksetzen der Datenbank nicht abschließen. Schließen Sie alle Programme, die die Datenbankdatei verwenden, und starten Sie NexGrades erneut. Die Sicherung, die vor dem Zurücksetzen erstellt wurde, bleibt erhalten. Einzelheiten stehen in den Protokolldateien in {0}.</value><comment>{0} is the path of the log folder.</comment></data>
+  <data name="Infrastructure_Startup_DatabaseLocked" xml:space="preserve"><value>NexGrades kann nicht starten, weil ein anderes Programm seine Datenbank noch verwendet. Es wurde nichts geändert. Schließen Sie alle anderen NexGrades-Fenster und alle anderen Programme, die die Datenbank geöffnet haben, zum Beispiel ein Programm zum Anzeigen von Datenbanken, und warten Sie einen Moment. Wenn das nicht hilft, starten Sie den Computer neu. Starten Sie NexGrades danach erneut.</value></data>
+  <data name="Infrastructure_Startup_DatabaseLocked_WithLogFolder_Format" xml:space="preserve"><value>NexGrades kann nicht starten, weil ein anderes Programm seine Datenbank noch verwendet. Es wurde nichts geändert. Schließen Sie alle anderen NexGrades-Fenster und alle anderen Programme, die die Datenbank geöffnet haben, zum Beispiel ein Programm zum Anzeigen von Datenbanken, und warten Sie einen Moment. Wenn das nicht hilft, starten Sie den Computer neu. Starten Sie NexGrades danach erneut.
+
+Einzelheiten wurden in den Protokollordner geschrieben:
+{0}</value><comment>{0} is the path of the log folder.</comment></data>
+  <data name="Infrastructure_Startup_FolderNotWritable" xml:space="preserve"><value>NexGrades muss seine Datenbank aktualisieren, kann aber nicht in den Ordner schreiben, in dem sie liegt. Es wurde nichts geändert. Kontrollieren Sie, ob der Datenordner beschreibbar ist und ob auf dem Datenträger genügend Speicherplatz frei ist.</value></data>
+  <data name="Infrastructure_Startup_FolderNotWritable_WithLogFolder_Format" xml:space="preserve"><value>NexGrades muss seine Datenbank aktualisieren, kann aber nicht in den Ordner schreiben, in dem sie liegt. Es wurde nichts geändert. Kontrollieren Sie, ob der Datenordner beschreibbar ist und ob auf dem Datenträger genügend Speicherplatz frei ist.
+
+Einzelheiten wurden in den Protokollordner geschrieben:
+{0}</value><comment>{0} is the path of the log folder.</comment></data>
+  <data name="Infrastructure_Startup_MigrationFailedAgain_Format" xml:space="preserve"><value>NexGrades konnte seine Datenbank nicht aktualisieren, und auch eine frühere Aktualisierung wurde nicht abgeschlossen. Ihre Daten wurden vor diesem ersten Versuch am {0:g} gesichert unter:
+{1}
+
+Danach wurde nichts mehr eingegeben, diese Sicherung enthält also alle Ihre Daten. Um fortzufahren, stellen Sie diese Sicherung wieder her und starten Sie NexGrades erneut. Die Anleitung steht in der README auf der NexGrades-Seite bei GitHub unter „Backups“.
+
+Der jetzige Stand der Datenbank, die möglicherweise nur teilweise aktualisiert ist, wurde am {2:g} gesichert unter:
+{3}</value><comment>{0} is the date and time of the backup from before the first attempt; {1} is its path; {2} is the date and time of the backup from this start; {3} is its path.</comment></data>
+  <data name="Infrastructure_Startup_MigrationFailedAgain_WithLogFolder_Format" xml:space="preserve"><value>NexGrades konnte seine Datenbank nicht aktualisieren, und auch eine frühere Aktualisierung wurde nicht abgeschlossen. Ihre Daten wurden vor diesem ersten Versuch am {0:g} gesichert unter:
+{1}
+
+Danach wurde nichts mehr eingegeben, diese Sicherung enthält also alle Ihre Daten. Um fortzufahren, stellen Sie diese Sicherung wieder her und starten Sie NexGrades erneut. Die Anleitung steht in der README auf der NexGrades-Seite bei GitHub unter „Backups“.
+
+Der jetzige Stand der Datenbank, die möglicherweise nur teilweise aktualisiert ist, wurde am {2:g} gesichert unter:
+{3}
+
+Einzelheiten wurden in den Protokollordner geschrieben:
+{4}</value><comment>{0} is the date and time of the backup from before the first attempt; {1} is its path; {2} is the date and time of the backup from this start; {3} is its path; {4} is the path of the log folder.</comment></data>
+  <data name="Infrastructure_Startup_MigrationFailedTwoBackups_Format" xml:space="preserve"><value>NexGrades konnte seine Datenbank nicht aktualisieren, und auch eine frühere Aktualisierung wurde nicht abgeschlossen. Es gibt zwei Sicherungen. Möglicherweise brauchen Sie beide, löschen Sie sie daher nicht.
+
+Sicherung vom {2:g}: Sie enthält alles, was Sie eingegeben haben, ist aber möglicherweise nur teilweise aktualisiert.
+{3}
+
+Sicherung vom {0:g}, vor dem ersten Versuch: Was Sie danach eingegeben haben, fehlt darin.
+{1}
+
+Bevor Sie eine davon wiederherstellen, lesen Sie „Backups“ in der README auf der NexGrades-Seite bei GitHub.</value><comment>{0} is the date and time of the backup from before the first attempt; {1} is its path; {2} is the date and time of the backup from this start; {3} is its path.</comment></data>
+  <data name="Infrastructure_Startup_MigrationFailedTwoBackups_WithLogFolder_Format" xml:space="preserve"><value>NexGrades konnte seine Datenbank nicht aktualisieren, und auch eine frühere Aktualisierung wurde nicht abgeschlossen. Es gibt zwei Sicherungen. Möglicherweise brauchen Sie beide, löschen Sie sie daher nicht.
+
+Sicherung vom {2:g}: Sie enthält alles, was Sie eingegeben haben, ist aber möglicherweise nur teilweise aktualisiert.
+{3}
+
+Sicherung vom {0:g}, vor dem ersten Versuch: Was Sie danach eingegeben haben, fehlt darin.
+{1}
+
+Bevor Sie eine davon wiederherstellen, lesen Sie „Backups“ in der README auf der NexGrades-Seite bei GitHub.
+
+Einzelheiten wurden in den Protokollordner geschrieben:
+{4}</value><comment>{0} is the date and time of the backup from before the first attempt; {1} is its path; {2} is the date and time of the backup from this start; {3} is its path; {4} is the path of the log folder.</comment></data>
 </root>

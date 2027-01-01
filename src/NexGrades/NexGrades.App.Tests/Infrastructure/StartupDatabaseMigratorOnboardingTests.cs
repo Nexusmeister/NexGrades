@@ -8,6 +8,7 @@ using NexGrades.App.Tests.TestSupport;
 using NexGrades.App.Theming;
 using NexGrades.Data;
 using NexGrades.Data.Services;
+using NexGrades.Domain.Maintenance;
 using NexGrades.Domain.Onboarding;
 
 namespace NexGrades.App.Tests.Infrastructure;
@@ -38,6 +39,8 @@ public sealed class StartupDatabaseMigratorOnboardingTests : IDisposable
             _environment.CreateResetService(),
             new DatabaseMigrationService(new OptionsFactory(options), NullLogger<DatabaseMigrationService>.Instance),
             _environment.CreateBackupService(),
+            new MigrationBackupMarker(NullLogger<MigrationBackupMarker>.Instance),
+            new DatabaseBackupComparer(NullLogger<DatabaseBackupComparer>.Instance),
             new DatabaseBackupLocation(_environment.BackupDirectory),
             new DatabaseLocation($"Data Source={_environment.DatabasePath}", IsOverride: true),
             _settings,
