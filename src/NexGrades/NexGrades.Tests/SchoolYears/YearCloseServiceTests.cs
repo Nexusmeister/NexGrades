@@ -110,6 +110,42 @@ public class YearCloseServiceTests
     }
 
     [Fact]
+    public async Task GetCloseReadinessAsync_WarnsAboutAMember_BeforeTheYearHasStarted()
+    {
+        // The year before was ended early: the checked year starts on 2026-08-01, after Now.
+        using var db = new SqliteTestDatabase();
+        var seeded = await SeedAsync(db, oldStatus: SchoolYearStatus.Closed, nextStatus: SchoolYearStatus.Active);
+        int classId;
+        await using (var context = db.CreateContext())
+        {
+            var group = new ClassGroup { CohortLabel = "Cohort B", FoundedInSchoolYearId = seeded.NextYearId };
+            var instance = new ClassInstance { ClassGroup = group, SchoolYearId = seeded.NextYearId, Name = "6A" };
+            context.AddRange(group, instance);
+            context.Enrollments.Add(new Enrollment
+            {
+                Student = new Student { FirstName = "Student", LastName = "Member" },
+                ClassInstance = instance,
+                JoinedOn = new DateTime(2026, 8, 1),
+            });
+            context.Enrollments.Add(new Enrollment
+            {
+                Student = new Student { FirstName = "Student", LastName = "Later" },
+                ClassInstance = instance,
+                JoinedOn = new DateTime(2026, 10, 1),
+            });
+            await context.SaveChangesAsync();
+            classId = instance.Id;
+        }
+
+        await AddSubjectAsync(db, classId, "Subject A", 100m);
+
+        var readiness = await CreateService(db).GetCloseReadinessAsync(seeded.NextYearId);
+
+        var warning = Assert.Single(readiness.Warnings, w => w.Kind == CloseReadinessIssueKind.StudentWithoutGrade);
+        Assert.Equal("Member", warning.StudentLastName);
+    }
+
+    [Fact]
     public async Task GetCloseReadinessAsync_ReportsClassName_ForActiveClass()
     {
         using var db = new SqliteTestDatabase();

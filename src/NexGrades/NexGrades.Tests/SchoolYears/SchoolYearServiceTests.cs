@@ -493,6 +493,158 @@ public class SchoolYearServiceTests
     private static Task AssertPlannedUnchangedAsync(SqliteTestDatabase db, int plannedId) =>
         AssertYearAsync(db, plannedId, "2026/27", Aug2026, Jul2027, SchoolYearStatus.Planned);
 
+    private static readonly DateTime LateStart = new(2026, 8, 17);
+
+    /// <summary>A Planned year that starts late enough to be moved to an earlier day.</summary>
+    private static async Task<ActiveAndPlanned> SeedActiveAndLatePlannedAsync(SqliteTestDatabase db)
+    {
+        var activeId = await SeedActiveYearAsync(db);
+        var plannedId = await SeedYearAsync(db, "2026/27", LateStart, Jul2027, SchoolYearStatus.Planned);
+        return new ActiveAndPlanned(activeId, plannedId);
+    }
+
+    /// <summary>Adds a class to <paramref name="yearId"/> with one student per enrollment.</summary>
+    private static async Task<int> SeedClassAsync(
+        SqliteTestDatabase db, int yearId, params (DateTime JoinedOn, DateTime? LeftOn)[] enrollments)
+    {
+        await using var context = db.CreateContext();
+        var group = new ClassGroup { CohortLabel = $"Cohort {yearId}", FoundedInSchoolYearId = yearId };
+        var instance = new ClassInstance { ClassGroup = group, SchoolYearId = yearId, Name = "6A" };
+        context.AddRange(group, instance);
+        foreach (var (joinedOn, leftOn) in enrollments)
+        {
+            context.Enrollments.Add(new Enrollment
+            {
+                Student = new Student { FirstName = "Student", LastName = "Test" },
+                ClassInstance = instance,
+                JoinedOn = joinedOn,
+                LeftOn = leftOn,
+            });
+        }
+
+        await context.SaveChangesAsync();
+        return instance.Id;
+    }
+
+    private static async Task<List<DateTime>> ReadJoinedDatesAsync(SqliteTestDatabase db, int classId)
+    {
+        await using var context = db.CreateContext();
+        return await context.Enrollments.AsNoTracking()
+            .Where(e => e.ClassInstanceId == classId)
+            .OrderBy(e => e.StudentId)
+            .Select(e => e.JoinedOn)
+            .ToListAsync();
+    }
+
+    [Theory]
+    [InlineData("2026-08-03")] // earlier
+    [InlineData("2026-09-07")] // later
+    public async Task UpdatePlannedYearAsync_MovesTheJoinedDatesOfTheOldStart_WithTheStartDate(string newStartText)
+    {
+        using var db = new SqliteTestDatabase();
+        var years = await SeedActiveAndLatePlannedAsync(db);
+        // The third date was set by hand. The Active year's enrollment is not part of the Planned year.
+        var handSet = new DateTime(2026, 10, 5);
+        var classId = await SeedClassAsync(db, years.PlannedId, (LateStart, null), (LateStart, null), (handSet, null));
+        var activeClassId = await SeedClassAsync(db, years.ActiveId, (LateStart, null));
+        var newStart = DateTime.Parse(newStartText, CultureInfo.InvariantCulture);
+
+        // A time of day on the new start does not reach the joined dates, which are stored date-only.
+        var result = await CreateService(db, Aug2025).UpdatePlannedYearAsync(
+            years.PlannedId, new SchoolYearDraft("2026/27", newStart.AddHours(13), Jul2027));
+
+        Assert.Equal(2, result.MovedJoinedDates);
+        Assert.Equal([newStart, newStart, handSet], await ReadJoinedDatesAsync(db, classId));
+        Assert.Equal([LateStart], await ReadJoinedDatesAsync(db, activeClassId));
+    }
+
+    [Fact]
+    public async Task UpdatePlannedYearAsync_MovesNoJoinedDate_WhenTheStartStays()
+    {
+        using var db = new SqliteTestDatabase();
+        var years = await SeedActiveAndPlannedAsync(db);
+        var classId = await SeedClassAsync(db, years.PlannedId, (Aug2026, null));
+
+        var result = await CreateService(db, Aug2025).UpdatePlannedYearAsync(
+            years.PlannedId, new SchoolYearDraft("Renamed", Aug2026, Jul2027));
+
+        Assert.Equal(0, result.MovedJoinedDates);
+        Assert.Equal([Aug2026], await ReadJoinedDatesAsync(db, classId));
+    }
+
+    [Fact]
+    public async Task UpdatePlannedYearAsync_LeavesAJoinedDate_WhenItWouldNotLieBeforeTheLeaveDate()
+    {
+        using var db = new SqliteTestDatabase();
+        var years = await SeedActiveAndPlannedAsync(db);
+        var newStart = new DateTime(2026, 9, 7);
+        var classId = await SeedClassAsync(
+            db, years.PlannedId,
+            (Aug2026, new DateTime(2026, 8, 20)),
+            (Aug2026, newStart),
+            (Aug2026, newStart.AddDays(1)));
+
+        var result = await CreateService(db, Aug2025).UpdatePlannedYearAsync(
+            years.PlannedId, new SchoolYearDraft("2026/27", newStart, Jul2027));
+
+        Assert.Equal(1, result.MovedJoinedDates);
+        Assert.Equal([Aug2026, Aug2026, newStart], await ReadJoinedDatesAsync(db, classId));
+    }
+
+    [Fact]
+    public async Task UpdatePlannedYearAsync_MovesJoinedDates_AndKeepsAGradeAndANoteOfTheYear()
+    {
+        using var db = new SqliteTestDatabase();
+        var years = await SeedActiveAndLatePlannedAsync(db);
+        var classId = await SeedClassAsync(db, years.PlannedId, (LateStart, null));
+        await AddGradeAndNoteAsync(db, years.PlannedId, classId, new DateOnly(2026, 9, 15));
+        var newStart = new DateTime(2026, 8, 3);
+
+        var result = await CreateService(db, Aug2025).UpdatePlannedYearAsync(
+            years.PlannedId, new SchoolYearDraft("2026/27", newStart, Jul2027));
+
+        Assert.Equal(1, result.MovedJoinedDates);
+        Assert.Equal([newStart], await ReadJoinedDatesAsync(db, classId));
+        await using var verify = db.CreateContext();
+        Assert.Equal(new DateOnly(2026, 9, 15), (await verify.Grades.SingleAsync()).RecordedOn);
+        Assert.Equal(new DateTime(2026, 5, 1), (await verify.Notes.SingleAsync()).CreatedOn);
+    }
+
+    [Fact]
+    public async Task UpdatePlannedYearAsync_ChangesNothing_WhenTheNewStartIsAfterAGrade()
+    {
+        using var db = new SqliteTestDatabase();
+        var years = await SeedActiveAndPlannedAsync(db);
+        var classId = await SeedClassAsync(db, years.PlannedId, (Aug2026, null));
+        await AddGradeAndNoteAsync(db, years.PlannedId, classId, new DateOnly(2026, 8, 10));
+
+        await Assert.ThrowsAsync<InvariantViolationException>(() => CreateService(db, Aug2025).UpdatePlannedYearAsync(
+            years.PlannedId, new SchoolYearDraft("2026/27", new DateTime(2026, 9, 7), Jul2027)));
+
+        await AssertPlannedUnchangedAsync(db, years.PlannedId);
+        Assert.Equal([Aug2026], await ReadJoinedDatesAsync(db, classId));
+    }
+
+    private static async Task AddGradeAndNoteAsync(SqliteTestDatabase db, int yearId, int classId, DateOnly recordedOn)
+    {
+        await using var context = db.CreateContext();
+        var studentId = (await context.Enrollments.SingleAsync(e => e.ClassInstanceId == classId)).StudentId;
+        var subjectInstance = new SubjectInstance { ClassInstanceId = classId, Subject = new Subject { Name = "Subject A", ShortCode = "SA" } };
+        var bucket = new GradeBucket { SubjectInstance = subjectInstance, Name = "Bucket A", Weight = 100m };
+        context.AddRange(
+            new Grade { GradeBucket = bucket, StudentId = studentId, Value = 2.0m, RecordedOn = recordedOn },
+            new Note
+            {
+                StudentId = studentId,
+                SchoolYearId = yearId,
+                ClassInstanceId = classId,
+                Category = "Category A",
+                Text = "Text",
+                CreatedOn = new DateTime(2026, 5, 1),
+            });
+        await context.SaveChangesAsync();
+    }
+
     [Fact]
     public async Task UpdatePlannedYearAsync_SavesTrimmedLabelAndDates_ForPlannedYear()
     {
@@ -500,7 +652,7 @@ public class SchoolYearServiceTests
         var years = await SeedActiveAndPlannedAsync(db);
         var draft = new SchoolYearDraft("  Year Two  ", new DateTime(2026, 9, 1), new DateTime(2027, 6, 30));
 
-        var updated = await CreateService(db, Aug2025).UpdatePlannedYearAsync(years.PlannedId, draft);
+        var updated = (await CreateService(db, Aug2025).UpdatePlannedYearAsync(years.PlannedId, draft)).Year;
 
         Assert.Equal("Year Two", updated.Label);
         Assert.Equal(new DateTime(2026, 9, 1), updated.StartDate);
@@ -566,7 +718,7 @@ public class SchoolYearServiceTests
         var years = await SeedActiveAndPlannedAsync(db);
         var service = CreateService(db, Aug2025);
 
-        var updated = await service.UpdatePlannedYearAsync(years.PlannedId, new SchoolYearDraft("Renamed", new DateTime(2026, 9, 1), Jul2027));
+        var updated = (await service.UpdatePlannedYearAsync(years.PlannedId, new SchoolYearDraft("Renamed", new DateTime(2026, 9, 1), Jul2027))).Year;
 
         Assert.Equal(years.PlannedId, updated.Id);
         Assert.Equal(SchoolYearStatus.Planned, updated.Status);

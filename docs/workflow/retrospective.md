@@ -37,6 +37,14 @@ of paying for the same mistake again.
 
 ## Entries
 
+### 2027-01-01: PR #427 (issue #420) Move joined dates with the planned year's start
+
+- **Cost and friction:** the close readiness check had the same "not started yet" gap as the rollover,
+  found by the review of #421; both now use one rule.
+- **Lessons:**
+  - When a stored date moves into the future, check every filter that compares it with the clock.
+- **Repeat check:** PR #421.
+
 ### 2027-01-01: PR #424 (issue #413) Let a screen reader read and hear every InfoBar
 
 - **Cost and friction:** one build retry: an analyzer rejects `Dispatcher.BeginInvoke`, and the deferral it was for

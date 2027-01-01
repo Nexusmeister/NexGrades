@@ -267,6 +267,40 @@ public class SchoolYearViewModelTests
         Assert.Equal(EndYearStep.Overview, viewModel.CurrentStep);
     });
 
+    [Theory]
+    [InlineData(1, "SchoolYears_NextYear_Saved_Moved_One_Format")]
+    [InlineData(2, "SchoolYears_NextYear_Saved_Moved_Many_Format")]
+    public Task SaveNextYearCommand_SaysHowManyJoinedDatesMoved_WhenTheStartChanges(int students, string key) => StaTestRunner.RunAsync(async () =>
+    {
+        using var env = new LockTestEnvironment(Now);
+        var plannedId = await SeedActiveAndPlannedAsync(env);
+        await using (var context = new AppDbContext(env.Options))
+        {
+            var group = new ClassGroup { CohortLabel = "Cohort A", FoundedInSchoolYearId = plannedId };
+            var instance = new ClassInstance { ClassGroup = group, SchoolYearId = plannedId, Name = "6A" };
+            context.AddRange(group, instance);
+            for (var i = 0; i < students; i++)
+            {
+                context.Enrollments.Add(new Enrollment
+                {
+                    Student = new Student { FirstName = "Student", LastName = "Test" },
+                    ClassInstance = instance,
+                    JoinedOn = NextStart,
+                });
+            }
+
+            await context.SaveChangesAsync();
+        }
+
+        var viewModel = Create(env).ViewModel;
+        await viewModel.OnNavigatedToAsync();
+        viewModel.NextYearStart = new DateTime(2026, 9, 1);
+
+        await viewModel.SaveNextYearCommand.ExecuteAsync(null);
+
+        Assert.Equal([TextResources.Format(key, students)], env.FakeSnackbar.Messages);
+    });
+
     [Fact]
     public Task SaveNextYearCommand_ShowsErrorAndKeepsTypedValues_WhenTheDomainRejects() => StaTestRunner.RunAsync(async () =>
     {

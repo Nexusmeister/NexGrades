@@ -16,15 +16,20 @@ namespace NexGrades.Domain.Students;
 /// </summary>
 internal static class EnrollmentActivity
 {
-    /// <summary>Whether <paramref name="enrollment"/> is active right now, per the injected clock.</summary>
-    public static bool IsActive(Enrollment enrollment, IClock clock) => IsActive(enrollment, clock.Now);
-
     /// <summary>Whether <paramref name="enrollment"/> is active as of an arbitrary point in time <paramref name="asOf"/>.</summary>
     public static bool IsActive(Enrollment enrollment, DateTime asOf) => IsActive(enrollment.JoinedOn, enrollment.LeftOn, asOf);
 
     /// <summary>Same rule for callers that hold only the enrollment's dates, such as a projected read model.</summary>
     public static bool IsActive(DateTime joinedOn, DateTime? leftOn, DateTime asOf) =>
         joinedOn <= asOf && (leftOn is null || asOf < leftOn);
+
+    /// <summary>
+    /// The instant that decides who is a member of a class of <paramref name="year"/>: now, but not before the year's
+    /// first day. A year that is ended early is Active before it starts, and the enrollments that a rollover gave it
+    /// begin on that first day. Used when the class is rolled forward and when the year's close readiness is checked.
+    /// </summary>
+    public static DateTime MembersAsOf(SchoolYear year, IClock clock) =>
+        clock.Now > year.StartDate.Date ? clock.Now : year.StartDate.Date;
 
     /// <summary>
     /// Day-based variant for grades and assessments, which carry a date without a time. Enrollment dates may

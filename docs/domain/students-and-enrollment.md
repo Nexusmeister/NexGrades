@@ -51,9 +51,19 @@ earlier assessments then say that the student was not enrolled. The way round is
 joined date of each affected student to the first day of the school year. A date before the first day, left by a year
 that was ended early, does no harm: every assessment and grade of the year is on or after the first day.
 
-The joined date is a copy of the start date at the time of the rollover. Editing the start date of the planned year
-afterwards (see [School year lifecycle](school-year-lifecycle.md#editing-the-planned-year)) does not move it. After
-moving the start to an earlier day, correct the joined dates on the class page.
+The start date of the planned year can still be edited after a rollover (see
+[School year lifecycle](school-year-lifecycle.md#editing-the-planned-year)). The joined dates that equal the old start
+then move with it, and the page says how many. This is a decision the owner can reverse (issue #420).
+
+- A date that differs from the old start was set by hand and stays. A date set by hand to the old start itself cannot
+  be told apart, so it moves too.
+- The same applies when the start is moved onto a hand-set date and then away again. With a date set by hand to
+  17 August and the start moved from 1 August to 10, then to 17, then back to 1 August, that date becomes 1 August.
+- A joined date stays where the student's `LeftOn` is on or before the new start, so that a joined date is never on or
+  after the leave date.
+- Grades and notes do not change. The edit is refused, and nothing moves, when a grade or an assessment of the year
+  would lie outside the new dates.
+- Dates that an earlier version left behind after such an edit are not corrected. Change them on the class page.
 
 ## Changing the joined date
 
