@@ -1,5 +1,4 @@
 using System.Collections.ObjectModel;
-using System.ComponentModel;
 using System.Data.Common;
 using System.Diagnostics.CodeAnalysis;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -18,7 +17,8 @@ namespace NexGrades.App.Features.Subjects;
 
 /// <summary>
 /// Add and edit form for a subject: its name, short code and grade categories (bucket templates). The categories can
-/// be added, renamed, reweighted, reordered, archived and restored; the layout rules are the Domain's
+/// be added, renamed, reweighted, reordered, divided into subcategories, archived and restored; the rows and the
+/// commands that change them are in <see cref="Editor"/>, and the layout rules are the Domain's
 /// (<see cref="BucketTemplateLayout"/>), checked live so the form shows the first problem before saving. Template
 /// edits apply only to subject instances created afterwards. The subject is not year-scoped, so the page has no
 /// year lock.
@@ -40,19 +40,11 @@ public partial class SubjectDetailViewModel : ViewModel
     private int? _editingSubjectId;
     private string _loadedName = string.Empty;
     private string _loadedShortCode = string.Empty;
-    private List<(int? Id, string Name, string Weight, bool IsArchived)> _loadedTemplates = [];
+    private IReadOnlyList<BucketRowState> _loadedTemplates = [];
 
     [ObservableProperty] private string _title = TextResources.Text("Subjects_DetailPage_Add_Title");
     [ObservableProperty] private string _name = string.Empty;
     [ObservableProperty] private string _shortCode = string.Empty;
-
-    /// <summary>The sum of the active categories' weights that can be read, worded for display.</summary>
-    [ObservableProperty] private string _weightTotalText = string.Empty;
-
-    /// <summary>The first problem with the categories, worded for display; <see langword="null"/> when they can be saved.</summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasTemplateIssue))]
-    private string? _templateIssueText;
 
     /// <summary>Creates the form in the add state, with the default category.</summary>
     /// <param name="navigation">Navigates back after a save or a cancel.</param>
@@ -69,7 +61,7 @@ public partial class SubjectDetailViewModel : ViewModel
         _subjectService = subjectService;
         _classAssigner = classAssigner;
         _leaveGuard = new LeaveGuard(contentDialogService);
-        SetFormState(null, string.Empty, string.Empty, BucketTemplateLayout.CreateDefault(DefaultTemplateName));
+        SetFormState(null, string.Empty, string.Empty, DefaultDetails());
     }
 
     /// <summary>Longest subject name the form accepts; for the text box's <c>MaxLength</c> and a counter.</summary>
@@ -84,17 +76,41 @@ public partial class SubjectDetailViewModel : ViewModel
     /// <summary>True when the form edits an existing subject rather than adding a new one.</summary>
     public bool IsEditing => _editingSubjectId is not null;
 
-    /// <summary>The active categories in display order; their weights must add up to 100.</summary>
-    public ObservableCollection<BucketTemplateRow> Templates { get; } = [];
+    /// <summary>The rows, their commands and the live check; the page binds to it. The form has no year lock, so it is always writable.</summary>
+    public BucketTreeEditor Editor { get; } = new(editsTemplates: true) { IsWritable = true };
 
-    /// <summary>The archived categories. They are read-only and can only be restored.</summary>
-    public ObservableCollection<BucketTemplateRow> ArchivedTemplates { get; } = [];
+    /// <summary>The active categories from top to bottom, see <see cref="BucketTreeEditor.Rows"/>.</summary>
+    public ObservableCollection<BucketTemplateRow> Templates => Editor.Rows;
 
-    /// <summary>True when there are archived categories to show.</summary>
-    public bool HasArchivedTemplates => ArchivedTemplates.Count > 0;
+    /// <summary>The archived categories, see <see cref="BucketTreeEditor.ArchivedRows"/>.</summary>
+    public ObservableCollection<BucketTemplateRow> ArchivedTemplates => Editor.ArchivedRows;
 
-    /// <summary>True when <see cref="TemplateIssueText"/> holds a problem to show.</summary>
-    public bool HasTemplateIssue => TemplateIssueText is not null;
+    /// <summary>True when there are archived categories.</summary>
+    public bool HasArchivedTemplates => Editor.HasArchivedRows;
+
+    /// <summary>The sum of the top-level weights, see <see cref="BucketTreeEditor.WeightTotalText"/>.</summary>
+    public string WeightTotalText => Editor.WeightTotalText;
+
+    /// <summary>The first problem with the categories, or <see langword="null"/>, see <see cref="BucketTreeEditor.IssueText"/>.</summary>
+    public string? TemplateIssueText => Editor.IssueText;
+
+    /// <summary>True when the categories cannot be saved as they are.</summary>
+    public bool HasTemplateIssue => Editor.HasIssue;
+
+    /// <summary>Appends a category, see <see cref="BucketTreeEditor"/>.</summary>
+    public IRelayCommand AddTemplateCommand => Editor.AddCommand;
+
+    /// <summary>Moves a category up among its siblings, see <see cref="BucketTreeEditor"/>.</summary>
+    public IRelayCommand<BucketTemplateRow?> MoveTemplateUpCommand => Editor.MoveUpCommand;
+
+    /// <summary>Moves a category down among its siblings, see <see cref="BucketTreeEditor"/>.</summary>
+    public IRelayCommand<BucketTemplateRow?> MoveTemplateDownCommand => Editor.MoveDownCommand;
+
+    /// <summary>Archives a category, see <see cref="BucketTreeEditor"/>.</summary>
+    public IRelayCommand<BucketTemplateRow?> ArchiveTemplateCommand => Editor.ArchiveCommand;
+
+    /// <summary>Restores an archived category, see <see cref="BucketTreeEditor"/>.</summary>
+    public IRelayCommand<BucketTemplateRow?> RestoreTemplateCommand => Editor.RestoreCommand;
 
     private static string DefaultTemplateName => TextResources.Text("Subjects_DetailPage_Templates_DefaultName");
 
@@ -105,7 +121,7 @@ public partial class SubjectDetailViewModel : ViewModel
     private bool HasUnsavedChanges =>
         !string.Equals(Name.Trim(), _loadedName, StringComparison.Ordinal)
         || !string.Equals(ShortCode.Trim(), _loadedShortCode, StringComparison.Ordinal)
-        || !SnapshotTemplates().SequenceEqual(_loadedTemplates);
+        || !Editor.Snapshot().SequenceEqual(_loadedTemplates);
 
     /// <summary>
     /// Loads the subject when the page opens for editing, with the subject id as <paramref name="parameter"/>.
@@ -118,7 +134,7 @@ public partial class SubjectDetailViewModel : ViewModel
         _loadFailed = false;
         IsLoading = false;
         SaveCommand.NotifyCanExecuteChanged();
-        SetFormState(null, string.Empty, string.Empty, BucketTemplateLayout.CreateDefault(DefaultTemplateName));
+        SetFormState(null, string.Empty, string.Empty, DefaultDetails());
 
         if (parameter is not int id)
         {
@@ -183,244 +199,23 @@ public partial class SubjectDetailViewModel : ViewModel
     private bool CanSave => !IsLoading && !_loadFailed;
 
     /// <summary>Sets the mode, the values and the loaded baseline together, so the leave guard compares against what was loaded.</summary>
-    private void SetFormState(int? subjectId, string name, string shortCode, IReadOnlyList<BucketTemplateDraft> templates)
+    private void SetFormState(int? subjectId, string name, string shortCode, IReadOnlyList<BucketTemplateDetails> templates)
     {
         _editingSubjectId = subjectId;
         _loadedName = name.Trim();
         _loadedShortCode = shortCode.Trim();
         Name = name;
         ShortCode = shortCode;
-        ReplaceTemplates(templates);
-        _loadedTemplates = SnapshotTemplates();
+        Editor.LoadTemplates(templates);
+        _loadedTemplates = Editor.Snapshot();
         Title = TextResources.Text(subjectId is null ? "Subjects_DetailPage_Add_Title" : "Subjects_DetailPage_Edit_Title");
         OnPropertyChanged(nameof(IsEditing));
     }
 
-    /// <summary>Replaces both category lists with rows for <paramref name="templates"/>, active and archived apart.</summary>
-    private void ReplaceTemplates(IReadOnlyList<BucketTemplateDraft> templates)
-    {
-        foreach (var row in Templates.Concat(ArchivedTemplates))
-        {
-            row.PropertyChanged -= OnTemplateRowPropertyChanged;
-        }
-
-        Templates.Clear();
-        ArchivedTemplates.Clear();
-
-        var culture = TextResources.FormatCulture;
-        foreach (var draft in templates)
-        {
-            var row = BucketTemplateRow.FromDraft(draft, culture);
-            row.PropertyChanged += OnTemplateRowPropertyChanged;
-            (row.IsArchived ? ArchivedTemplates : Templates).Add(row);
-        }
-
-        OnTemplatesChanged();
-    }
-
-    /// <summary>The categories as compared by the leave guard: active ones in order, then archived ones.</summary>
-    private List<(int? Id, string Name, string Weight, bool IsArchived)> SnapshotTemplates() =>
-        [.. Templates.Concat(ArchivedTemplates)
-            .Select(row => (row.Id, (row.Name ?? string.Empty).Trim(), (row.WeightText ?? string.Empty).Trim(), row.IsArchived))];
-
-    /// <summary>Appends a new, empty category at the end of the active list.</summary>
-    [RelayCommand]
-    private void AddTemplate()
-    {
-        var row = new BucketTemplateRow();
-        row.PropertyChanged += OnTemplateRowPropertyChanged;
-        Templates.Add(row);
-        OnTemplatesChanged();
-    }
-
-    private bool CanMoveTemplateUp(BucketTemplateRow? row) => row is not null && Templates.IndexOf(row) > 0;
-
-    /// <summary>Moves a category one place up.</summary>
-    [RelayCommand(CanExecute = nameof(CanMoveTemplateUp))]
-    private void MoveTemplateUp(BucketTemplateRow? row)
-    {
-        if (!CanMoveTemplateUp(row))
-        {
-            return;
-        }
-
-        var index = Templates.IndexOf(row!);
-        Templates.Move(index, index - 1);
-        OnTemplatesChanged();
-    }
-
-    private bool CanMoveTemplateDown(BucketTemplateRow? row) =>
-        row is not null && Templates.IndexOf(row) is var index && index >= 0 && index < Templates.Count - 1;
-
-    /// <summary>Moves a category one place down.</summary>
-    [RelayCommand(CanExecute = nameof(CanMoveTemplateDown))]
-    private void MoveTemplateDown(BucketTemplateRow? row)
-    {
-        if (!CanMoveTemplateDown(row))
-        {
-            return;
-        }
-
-        var index = Templates.IndexOf(row!);
-        Templates.Move(index, index + 1);
-        OnTemplatesChanged();
-    }
-
-    // A saved category with a blank or too long name cannot be archived: the archived row is read-only, so the user
-    // could no longer fix the name that the save then rejects.
-    private bool CanArchiveTemplate(BucketTemplateRow? row) =>
-        row is not null
-        && Templates.Contains(row)
-        && Templates.Count > 1
-        && (row.Id is null || IsValidTemplateName(row.Name));
-
-    private static bool IsValidTemplateName(string? name)
-    {
-        var length = (name ?? string.Empty).Trim().Length;
-        return length > 0 && length <= BucketTemplateLayout.MaxNameLength;
-    }
-
-    /// <summary>
-    /// Archives a saved category (it moves to the archived list and is stored as archived on save), or simply removes
-    /// a category added in this edit. At least one active category always remains.
-    /// </summary>
-    [RelayCommand(CanExecute = nameof(CanArchiveTemplate))]
-    private void ArchiveTemplate(BucketTemplateRow? row)
-    {
-        if (!CanArchiveTemplate(row))
-        {
-            return;
-        }
-
-        Templates.Remove(row!);
-        if (row!.Id is null)
-        {
-            row.PropertyChanged -= OnTemplateRowPropertyChanged;
-        }
-        else
-        {
-            // The archived row is read-only and save stores LoadedWeight when the typed text is not a number, so show
-            // that weight rather than the unreadable text.
-            if (row.LoadedWeight is not null && !row.TryGetWeight(TextResources.FormatCulture, out _))
-            {
-                row.ResetWeightText(TextResources.FormatCulture);
-            }
-
-            row.IsArchived = true;
-            ArchivedTemplates.Add(row);
-        }
-
-        OnTemplatesChanged();
-    }
-
-    private bool CanRestoreTemplate(BucketTemplateRow? row) => row is not null && ArchivedTemplates.Contains(row);
-
-    /// <summary>Restores an archived category to the end of the active list.</summary>
-    [RelayCommand(CanExecute = nameof(CanRestoreTemplate))]
-    private void RestoreTemplate(BucketTemplateRow? row)
-    {
-        if (!CanRestoreTemplate(row))
-        {
-            return;
-        }
-
-        ArchivedTemplates.Remove(row!);
-        row!.IsArchived = false;
-        Templates.Add(row);
-        OnTemplatesChanged();
-    }
-
-    private void OnTemplateRowPropertyChanged(object? sender, PropertyChangedEventArgs e)
-    {
-        if (e.PropertyName == nameof(BucketTemplateRow.Name))
-        {
-            ArchiveTemplateCommand.NotifyCanExecuteChanged();
-        }
-
-        UpdateTemplateSummary();
-    }
-
-    /// <summary>Refreshes everything that depends on the lists themselves: the command states, the archived flag and the summary.</summary>
-    private void OnTemplatesChanged()
-    {
-        for (var index = 0; index < Templates.Count; index++)
-        {
-            Templates[index].Number = index + 1;
-        }
-
-        OnPropertyChanged(nameof(HasArchivedTemplates));
-        MoveTemplateUpCommand.NotifyCanExecuteChanged();
-        MoveTemplateDownCommand.NotifyCanExecuteChanged();
-        ArchiveTemplateCommand.NotifyCanExecuteChanged();
-        RestoreTemplateCommand.NotifyCanExecuteChanged();
-        UpdateTemplateSummary();
-    }
-
-    /// <summary>Recomputes the weight total and the first problem with the categories.</summary>
-    private void UpdateTemplateSummary()
-    {
-        var formatCulture = TextResources.FormatCulture;
-        var total = 0m;
-        foreach (var row in Templates)
-        {
-            if (row.TryGetWeight(formatCulture, out var weight))
-            {
-                total += weight;
-            }
-        }
-
-        WeightTotalText = TextResources.Format("Subjects_DetailPage_Templates_Total_Format", total);
-        TemplateIssueText = FindTemplateIssue();
-    }
-
-    /// <summary>
-    /// Words the first problem with the categories: an active weight that is not a number, otherwise the first
-    /// finding of <see cref="BucketTemplateLayout.Validate"/>. <see langword="null"/> when the categories can be saved.
-    /// </summary>
-    private string? FindTemplateIssue()
-    {
-        var textCulture = TextResources.UiCulture;
-        var formatCulture = TextResources.FormatCulture;
-        var drafts = TryBuildDrafts(out var invalidWeightPosition);
-        if (drafts is null)
-        {
-            return BucketTemplateIssueText.InvalidWeight(invalidWeightPosition, textCulture, formatCulture);
-        }
-
-        var issues = BucketTemplateLayout.Validate(drafts);
-        return issues.Count == 0 ? null : BucketTemplateIssueText.Format(issues[0], textCulture, formatCulture);
-    }
-
-    /// <summary>
-    /// Builds the layout for the Domain: the active categories first, then the archived ones, so a finding's position
-    /// plus one is the row number the form shows. <see langword="null"/> when an active weight is not a number, with
-    /// that row's index in <paramref name="invalidWeightPosition"/>.
-    /// </summary>
-    private List<BucketTemplateDraft>? TryBuildDrafts(out int invalidWeightPosition)
-    {
-        var culture = TextResources.FormatCulture;
-        var drafts = new List<BucketTemplateDraft>(Templates.Count + ArchivedTemplates.Count);
-        for (var index = 0; index < Templates.Count; index++)
-        {
-            var row = Templates[index];
-            if (!row.TryGetWeight(culture, out var weight))
-            {
-                invalidWeightPosition = index;
-                return null;
-            }
-
-            drafts.Add(row.ToDraft(weight));
-        }
-
-        // An archived row is read-only; if its weight text cannot be read, the weight it was loaded with is kept.
-        foreach (var row in ArchivedTemplates)
-        {
-            drafts.Add(row.ToDraft(row.TryGetWeight(culture, out var weight) ? weight : row.LoadedWeight ?? 0m));
-        }
-
-        invalidWeightPosition = -1;
-        return drafts;
-    }
+    /// <summary>The layout of a new subject, as the editor loads it.</summary>
+    private static List<BucketTemplateDetails> DefaultDetails() =>
+        [.. BucketTemplateLayout.CreateDefault(DefaultTemplateName)
+            .Select(d => new BucketTemplateDetails(d.Id, d.Name, d.Weight, d.IsArchived))];
 
     /// <summary>Goes back without saving, asking first when something has been changed.</summary>
     [RelayCommand]
@@ -458,7 +253,7 @@ public partial class SubjectDetailViewModel : ViewModel
         }
 
         // Not null here: an active weight that is not a number sets TemplateIssueText.
-        if (TryBuildDrafts(out _) is not { } templates)
+        if (Editor.TryBuildTemplateDrafts() is not { } templates)
         {
             return;
         }

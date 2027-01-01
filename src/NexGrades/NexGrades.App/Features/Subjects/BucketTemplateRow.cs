@@ -10,7 +10,7 @@ namespace NexGrades.App.Features.Subjects;
 /// <summary>
 /// One grade category in the subject form (a bucket template) or in a class's category page (a grade bucket). The
 /// weight is kept as the typed text, so the form can show what the user entered and word a parse failure itself;
-/// <see cref="TryGetWeight"/> reads it. In a class's category page a row can be a subcategory of another one
+/// <see cref="TryGetWeight"/> reads it. A row can be a subcategory of another one
 /// (<see cref="Parent"/>); <see cref="BucketTreeEditor"/> keeps the rows in order and sets what depends on the others.
 /// </summary>
 public sealed partial class BucketTemplateRow : ObservableObject
@@ -222,6 +222,28 @@ public sealed partial class BucketTemplateRow : ObservableObject
             WasLoadedArchived = bucket.IsArchived,
             WasLoadedAsGroup = bucket.Children?.Any(child => !child.IsArchived) == true,
             WasLoadedArchivedWithParent = bucket.ArchivedWithParent,
+        };
+    }
+
+    /// <summary>Creates a row for a loaded template of a subject, with its place in the tree.</summary>
+    /// <param name="template">The template as the Domain returned it.</param>
+    /// <param name="culture">The format culture of the weight text.</param>
+    /// <param name="parent">The row of the template it is in, or <see langword="null"/> for a top-level one.</param>
+    public static BucketTemplateRow FromTemplate(BucketTemplateDetails template, CultureInfo culture, BucketTemplateRow? parent = null)
+    {
+        ArgumentNullException.ThrowIfNull(template);
+
+        return new BucketTemplateRow
+        {
+            Id = template.Id,
+            Name = template.Name,
+            WeightText = FormatWeight(template.Weight, culture),
+            IsArchived = template.IsArchived,
+            LoadedWeight = template.Weight,
+            Parent = parent,
+            WasLoadedArchived = template.IsArchived,
+            WasLoadedAsGroup = template.Children?.Any(child => !child.IsArchived) == true,
+            WasLoadedArchivedWithParent = template.ArchivedWithParent,
         };
     }
 

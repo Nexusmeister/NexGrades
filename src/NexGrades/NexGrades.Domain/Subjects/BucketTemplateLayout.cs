@@ -3,9 +3,11 @@ using System.Globalization;
 namespace NexGrades.Domain.Subjects;
 
 /// <summary>
-/// The rules for a subject's bucket template layout: every template has a name, and the active templates have whole
-/// percent weights from 1 to 100 that add up to exactly 100. Archived templates keep their name and weight but count
-/// for nothing. <see cref="SubjectService"/> enforces these rules when it saves; the edit form uses
+/// The rules for a subject's bucket template layout, which can be nested: every template has a name, and the active
+/// templates have whole percent weights from 1 to 100 that add up to exactly 100 in every group of siblings. The layout
+/// has at most <see cref="Grading.BucketTree.MaxDepth"/> levels, and nothing active is in an archived template.
+/// Archived templates keep their name and weight but count for nothing. Unlike a class's buckets
+/// (<see cref="GradeBucketLayout"/>), template names need not be unique. <see cref="SubjectService"/> enforces these rules when it saves; the edit form uses
 /// <see cref="Validate"/> to show the same findings before saving.
 /// </summary>
 public static class BucketTemplateLayout
@@ -33,7 +35,7 @@ public static class BucketTemplateLayout
         return [new BucketTemplateDraft(null, name.Trim(), RequiredWeightTotal, IsArchived: false)];
     }
 
-    /// <summary>Adds up the weights of the active templates; archived templates are left out.</summary>
+    /// <summary>Adds up the weights of the active top-level templates; archived templates are left out.</summary>
     public static decimal ActiveWeightTotal(IEnumerable<BucketTemplateDraft> templates)
     {
         ArgumentNullException.ThrowIfNull(templates);
@@ -41,17 +43,26 @@ public static class BucketTemplateLayout
     }
 
     /// <summary>
-    /// Checks a layout and returns every finding: first the findings for each row in list order (its name, then the
-    /// weight of an active row), then the finding for the layout as a whole. An empty list means the layout can be
-    /// saved.
+    /// Checks a layout and returns every finding: first the findings for each row from top to bottom (its name, then
+    /// the weight, depth and parent of an active row), then the total of the top level, then the totals of the groups.
+    /// A finding's position counts the rows from top to bottom, a template before its children. An empty list means the
+    /// layout can be saved.
     /// </summary>
-    /// <param name="templates">The whole layout in display order, archived templates included.</param>
+    /// <param name="templates">The top-level templates of the whole layout in display order, archived templates included.</param>
     public static IReadOnlyList<BucketTemplateIssue> Validate(IReadOnlyList<BucketTemplateDraft> templates)
     {
         ArgumentNullException.ThrowIfNull(templates);
 
-        return BucketLayoutRules.Validate([.. templates.Select(t => new BucketLayoutNode(t.Name, t.Weight, t.IsArchived, []))]);
+        return BucketLayoutRules.Validate([.. templates.Select(ToNode)]);
     }
+
+    /// <summary>Lists the drafts from top to bottom, a template before its children; the index is a finding's position.</summary>
+    /// <param name="templates">The top-level drafts.</param>
+    internal static List<BucketLayoutRow<BucketTemplateDraft>> Flatten(IReadOnlyList<BucketTemplateDraft> templates) =>
+        BucketLayoutRules.Flatten(templates, draft => draft.Children);
+
+    private static BucketLayoutNode ToNode(BucketTemplateDraft draft) =>
+        new(draft.Name, draft.Weight, draft.IsArchived, [.. (draft.Children ?? []).Select(ToNode)]);
 
     /// <summary>
     /// Words <paramref name="issue"/> as English diagnostic text for an exception message. It names positions,
@@ -77,6 +88,12 @@ public static class BucketTemplateLayout
                 $"The weight {issue.Value} of the bucket template at index {issue.Position} of {subject} must be from {MinWeight} to {MaxWeight}."),
             BucketTemplateIssueKind.WeightNotWhole => string.Create(CultureInfo.InvariantCulture,
                 $"The weight {issue.Value} of the bucket template at index {issue.Position} of {subject} must be a whole number."),
+            BucketTemplateIssueKind.WeightTotalNotHundred when issue.Position is { } group => string.Create(CultureInfo.InvariantCulture,
+                $"The active subcategories of the bucket template at index {group} of {subject} have a weight total of {issue.Value}; it must be {RequiredWeightTotal}."),
+            BucketTemplateIssueKind.TooDeep => string.Create(CultureInfo.InvariantCulture,
+                $"The active bucket template at index {issue.Position} of {subject} is deeper than level {Grading.BucketTree.MaxDepth}."),
+            BucketTemplateIssueKind.ActiveUnderArchived => string.Create(CultureInfo.InvariantCulture,
+                $"The bucket template at index {issue.Position} of {subject} is active, but the one it is in is archived."),
             BucketTemplateIssueKind.WeightTotalNotHundred => string.Create(CultureInfo.InvariantCulture,
                 $"The active bucket templates of {subject} have a weight total of {issue.Value}; it must be {RequiredWeightTotal}."),
             _ => string.Create(CultureInfo.InvariantCulture, $"The bucket templates of {subject} are invalid ({issue.Kind})."),

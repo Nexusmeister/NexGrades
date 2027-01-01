@@ -151,4 +151,47 @@ public class BucketTemplateLayoutTests
         Assert.False(draft.IsArchived);
         Assert.Empty(BucketTemplateLayout.Validate(layout));
     }
+
+    private static BucketTemplateDraft Group(decimal weight, string name, params BucketTemplateDraft[] children) =>
+        new(null, name, weight, IsArchived: false, children);
+
+    [Fact]
+    public void Validate_AcceptsANestedLayout_WithOneTotalPerGroup_AndEqualNames()
+    {
+        var issues = BucketTemplateLayout.Validate(
+        [
+            Group(40m, "Oral", Active(50m, "Part"), Active(50m, "Part")),
+            Group(60m, "Written", Active(100m, "Part")),
+        ]);
+
+        Assert.Empty(issues);
+    }
+
+    [Fact]
+    public void Validate_ReportsTheTotalOfAGroup_AtItsPosition()
+    {
+        var issue = Assert.Single(BucketTemplateLayout.Validate([Group(100m, "Oral", Active(60m, "Poem"), Active(30m, "Talk"))]));
+
+        Assert.Equal(BucketTemplateIssueKind.WeightTotalNotHundred, issue.Kind);
+        Assert.Equal(0, issue.Position);
+        Assert.Equal(90m, issue.Value);
+    }
+
+    [Fact]
+    public void Validate_RefusesASixthLevel_AndAnActiveTemplateInAnArchivedOne()
+    {
+        var deep = Group(100m, "1", Group(100m, "2", Group(100m, "3", Group(100m, "4", Group(100m, "5", Active(100m, "6"))))));
+        var archivedParent = Group(0m, "Old", Active(100m, "Part")) with { IsArchived = true };
+
+        Assert.Equal(BucketTemplateIssueKind.TooDeep, Assert.Single(BucketTemplateLayout.Validate([deep])).Kind);
+        Assert.Equal(
+            BucketTemplateIssueKind.ActiveUnderArchived,
+            Assert.Single(BucketTemplateLayout.Validate([Active(100m, "Written"), archivedParent])).Kind);
+    }
+
+    [Fact]
+    public void ActiveWeightTotal_CountsTheTopLevelOnly()
+    {
+        Assert.Equal(100m, BucketTemplateLayout.ActiveWeightTotal([Group(100m, "Oral", Active(100m, "Poem"))]));
+    }
 }
