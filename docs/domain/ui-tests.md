@@ -12,6 +12,7 @@ scenarios. It does not replace the Domain and Data tests: business rules are tes
 | `NavigationTests` | Every sidebar entry opens its page, in light and dark, English and German. |
 | `OnboardingTests` | The first-start onboarding opens on an empty grade book and can be closed. |
 | `CoreFlowTests` | A class, a subject and a student can be created through the forms and are listed afterwards. |
+| `NestedCategoriesTests` | A category with grades is divided into subcategories on three levels. The grades stay in it, and the averages on the student page and the grade sheet are the hand-calculated ones. |
 
 Every test also fails when the app ends during the test, when its log has no `starting on` line, or when it has an
 `[ERR]` or `[FTL]` line or a `[WRN]` line of a `NexGrades.` category.
@@ -78,8 +79,9 @@ gh api repos/<owner>/<repo>/actions/jobs/<job-id>/logs \
   the steps in `AppSession.Run`. `onboarding: false` starts with the onboarding dismissed.
 - Find elements by their literal [automation id](design-system.md#accessibility). If one is missing, add it in the
   view under those rules. Don't find elements by visible text, which is localized. The exceptions are a button of a
-  `ContentDialog`, which the library gives no id (`ClickDialogButton`), and a text a control template draws, such as
-  an empty state (`WaitForText`).
+  `ContentDialog`, which the library gives no id (`ClickDialogButton`), a text a control template draws, such as
+  an empty state (`WaitForText`), and a control that repeats for every entry of a list, which is found by its accessible
+  name within the named entry (`ClickInEntry`, `TypeInEntry`, `CheckEntry`).
 - Use the methods of `AppSession` (`Element`, `Click`, `Type`, `Choose`, `WaitForRow`, `Screenshot`). They wait for
   their condition with a timeout. Add a method there for a new kind of control.
 - Operate controls through their UI Automation patterns. `ClickWithMouse` is only for an element that offers none. The

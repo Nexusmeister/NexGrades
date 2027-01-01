@@ -31,21 +31,7 @@ public class NestedCategoriesTests
             ExpectAverage(app, 2.50m);
 
             OpenCategories(app);
-            app.ClickInEntry(Categories, original, variant.Format("Subjects_DetailPage_Templates_Row_AddSubcategory_A11y_Format", 1));
-            app.WaitForText(variant.Text("Subjects_DetailPage_Templates_SplitHint"));
-            app.Screenshot("categories-divided");
-
-            // Oral 40 (Lessons 80, which is the old category, and Poem 20 with Recital 100) and Written 60.
-            Fill(app, 1, original, 1, parent: null, "Oral", "40");
-            Fill(app, 2, original, 2, "Oral", "Lessons", "80");
-            Fill(app, 3, Unnamed(variant, 3), 2, "Oral", "Poem", "20");
-            app.ClickInEntry(Categories, Entry(variant, "Oral > Poem", 2), variant.Format("Subjects_DetailPage_Templates_Nested_AddSubcategory_A11y_Format", 3, "Oral > Poem", 2));
-            Fill(app, 4, Unnamed(variant, 4), 3, "Oral > Poem", "Recital", "100");
-            app.Click("Class.Buckets.Add");
-            Fill(app, 5, Unnamed(variant, 5), 1, parent: null, "Written", "60");
-            app.Screenshot("categories-nested");
-            app.Click("Class.Buckets.Save");
-            app.WaitUntilGone(Categories);
+            DivideCategory(app, original);
 
             // The saved layout comes back with its levels.
             OpenCategories(app);
@@ -73,6 +59,31 @@ public class NestedCategoriesTests
                 Number(variant, 2.92m)));
             app.Screenshot("sheet-nested-categories");
         });
+    }
+
+    /// <summary>
+    /// Turns the only category into Oral 40 (Lessons 80, which is the old category with its grades, and Poem 20 with
+    /// Recital 100) and Written 60, and saves.
+    /// </summary>
+    private static void DivideCategory(AppSession app, string original)
+    {
+        var variant = app.Variant;
+        app.WaitForEntry(Categories, original);
+        app.Screenshot("categories-flat");
+        app.ClickInEntry(Categories, original, variant.Format("Subjects_DetailPage_Templates_Row_AddSubcategory_A11y_Format", 1));
+        app.WaitForText(variant.Text("Subjects_DetailPage_Templates_SplitHint"));
+        app.Screenshot("categories-divided");
+
+        Fill(app, 1, original, 1, parent: null, "Oral", "40");
+        Fill(app, 2, original, 2, "Oral", "Lessons", "80");
+        Fill(app, 3, Unnamed(variant, 3), 2, "Oral", "Poem", "20");
+        app.ClickInEntry(Categories, Entry(variant, "Oral > Poem", 2), variant.Format("Subjects_DetailPage_Templates_Nested_AddSubcategory_A11y_Format", 3, "Oral > Poem", 2));
+        Fill(app, 4, Unnamed(variant, 4), 3, "Oral > Poem", "Recital", "100");
+        app.Click("Class.Buckets.Add");
+        Fill(app, 5, Unnamed(variant, 5), 1, parent: null, "Written", "60");
+        app.Screenshot("categories-nested");
+        app.Click("Class.Buckets.Save");
+        app.WaitUntilGone(Categories);
     }
 
     private static void CreateClassSubjectAndStudent(AppSession app)

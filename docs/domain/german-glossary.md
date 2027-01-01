@@ -141,6 +141,10 @@ proposal, and notes. The English column is quoted from the code where it exists.
 | weight (%) (column header) | Gewichtung (%) | Column header of the grade categories on the subject page. English: "Weight (%)". |
 | total of the weights | Summe: {0} % | One format string with the sum of the active weights. English: "Total: {0}%". |
 | subcategory | Unterkategorie | A grade category inside another one. |
+| level (of a grade category) | Ebene | For example "Mündlich > Gedicht, Ebene 2". Not the grade level of a class. |
+| add subcategory | Unterkategorie hinzufügen | Tooltip of the button on an active row of a class's grade categories. |
+| remove level | Ebene entfernen | Button on a grade category with one subcategory, which takes its place. |
+| total of the subcategories | Unterkategorien: {0} % | English: "Subcategories: {0}%". |
 | add grade category | Bewertungsbereich hinzufügen | Button on the subject page. Adds a row to the end of the active list. |
 | archive grade category | Bewertungsbereich archivieren | Button on an active row. The category is kept, not deleted, and can be restored. |
 | restore grade category | Bewertungsbereich wiederherstellen | Button on an archived row. The category goes to the end of the active list. |

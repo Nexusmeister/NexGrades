@@ -37,6 +37,14 @@ of paying for the same mistake again.
 
 ## Entries
 
+### 2027-01-01: PR #395 (issue #380, part 2 of 2) Nested categories S3: the editor
+
+- **Cost and friction:** the App tests run only on Windows, so the editor logic was compiled into a throwaway Linux test
+  project for quick runs and mutations. The screenshots showed that a header was placed by a guessed button width.
+- **Lessons:** keep editor logic free of WPF types where possible, so it can be tested anywhere. Align a header with its
+  column through a shared size, not through a number.
+- **Repeat check:** none.
+
 ### 2027-01-01: PR #390 (issue #380, part 1 of 2) Nested categories S3: editing nested buckets in the Domain
 
 - **Cost and friction:** one agent did every role (nested agents are not available). The run stopped once at a usage

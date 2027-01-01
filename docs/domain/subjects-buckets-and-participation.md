@@ -17,10 +17,10 @@ instances created afterwards.
 A template can be a subcategory of another template of the same subject (`ParentId`, `null` for a top-level one);
 its weight is then relative to its siblings; see
 [decision record 0005](../decisions/0005-nested-grade-categories-and-grade-levels.md). The database has no foreign
-key for `ParentId`, so the Domain alone guarantees that a parent belongs to the same owner. No screen creates
-subcategories yet. The subject form edits flat layouts only, so `SubjectService.UpdateSubjectAsync` refuses a subject
-that has a template with a parent, archived ones included. `GradeBucketService` edits the nested buckets of a class
-(see [Editing a class's grade categories](#editing-a-classs-grade-categories)).
+key for `ParentId`, so the Domain alone guarantees that a parent belongs to the same owner. The subject form edits flat
+layouts only, so `SubjectService.UpdateSubjectAsync` refuses a subject that has a template with a parent, archived ones
+included. Subcategories are created per class, on its
+[grade categories page](#editing-a-classs-grade-categories).
 
 ## Subject form
 
@@ -233,6 +233,29 @@ The UI calls a bucket a "grade category". Each assigned subject row on the class
 that opens `ClassSubjectBucketsPage` (`ClassSubjectBucketsViewModel`) for that subject instance. The page uses the
 shared year lock, so it is editable in any writable year and read-only in a locked closed year.
 
+### The page
+
+`BucketTreeEditor` holds the rows, their order, the commands and the live check. The view model loads, saves, follows
+the year lock and asks before unsaved input is dropped. A change of writability, a refused save and a finding never
+change what was typed.
+
+The active categories are one list, a category before its subcategories, each level set in by 24. While the layout has
+subcategories, every row shows its number, which the messages name, and the form is wider. A flat layout has none of
+that. A category with subcategories shows their total. The archived categories are listed below with their path.
+
+| Command | What it does | Disabled |
+|---|---|---|
+| Add subcategory | Adds an empty subcategory at the end of the category. If the category has grades and no active subcategory, it is divided, see below. A line next to it says that the grades stay in it. | On level 5 |
+| Remove level | Undoes a division: the only active subcategory takes the category's place and weight. The category is archived, or dropped when it was never saved. Only shown with one active subcategory. | The category has grades or assessments of its own, or its name could not be saved |
+| Move up, move down | Changes places with the neighbour in the same group. The subcategories move along. | First or last of its group |
+| Archive | Archives the category with everything below it. Rows that were never saved are dropped. | It or a subcategory has grades or assessments; it is the last top-level category; a saved name in it could not be saved again |
+| Restore | Brings an archived category back to the end of its group, with the subcategories that were archived by the same save. | The category it is in is archived, or has grades and no active subcategory; a restored row would be below level 5 |
+
+The tooltip of a disabled button says so when the reason is the level, a grade or assessment, or the archived category
+it is in.
+
+### Reading and saving
+
 `GradeBucketService` serves the page:
 
 - `GetBucketsForEditAsync` reads a `SubjectInstanceBuckets`: the class and year labels and the top-level buckets as
@@ -341,6 +364,8 @@ See [Rules by area](../../AGENTS.md#rules-by-area) in `AGENTS.md`.
 - `NexGrades.App/Features/Subjects/SubjectsOverviewViewModel.cs`
 - `NexGrades.App/Features/Subjects/SubjectDetailViewModel.cs`
 - `NexGrades.App/Features/Subjects/SubjectDetailPage.xaml`
+- `NexGrades.App/Features/Subjects/BucketTreeEditor.cs`
+- `NexGrades.App/Features/Subjects/BucketRowState.cs`
 - `NexGrades.App/Features/Subjects/BucketTemplateRow.cs`
 - `NexGrades.App/Features/Subjects/BucketTemplateIssueText.cs`
 - `NexGrades.App/Features/Subjects/SubjectClassAssigner.cs`

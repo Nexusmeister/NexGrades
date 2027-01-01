@@ -376,12 +376,10 @@ public sealed partial class BucketTreeEditor : ObservableObject
 
     /// <summary>
     /// Whether the save gives an archived row and its parent the same archive date. A row that was loaded as archived
-    /// keeps its date, and all others get the date of the save.
+    /// keeps its date, and was loaded with the answer. All others get the date of the save, as their parent does.
     /// </summary>
     private static bool WasArchivedWithParent(BucketTemplateRow row) =>
-        row.Parent is { IsArchived: true } parent
-        && row.WasLoadedArchived == parent.WasLoadedArchived
-        && (!row.WasLoadedArchived || row.WasLoadedArchivedWithParent);
+        row.Parent is { IsArchived: true } && (!row.WasLoadedArchived || row.WasLoadedArchivedWithParent);
 
     // The tree
 

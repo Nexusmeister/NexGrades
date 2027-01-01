@@ -37,8 +37,8 @@
     <sys:Double x:Key="Ng.Size.RowHeight">32</sys:Double>
     <sys:Double x:Key="Ng.Size.FormMaxWidth">480</sys:Double>
     <!-- The grade categories form: one button more per row than a form of 480, and four insets and a number more when nested. -->
-    <sys:Double x:Key="Ng.Size.CategoryFormMaxWidth">528</sys:Double>
-    <sys:Double x:Key="Ng.Size.NestedCategoryFormMaxWidth">648</sys:Double>
+    <sys:Double x:Key="Ng.Size.CategoryFormMaxWidth">504</sys:Double>
+    <sys:Double x:Key="Ng.Size.NestedCategoryFormMaxWidth">624</sys:Double>
     <sys:Double x:Key="Ng.Size.TileWidth">320</sys:Double>
     <sys:Double x:Key="Ng.Size.MultilineMinHeight">72</sys:Double>
     <sys:Double x:Key="Ng.Size.MultilineMaxHeight">120</sys:Double>
