@@ -41,7 +41,9 @@ of paying for the same mistake again.
 
 - **Cost and friction:** the reported label had siblings: grade rows and the School year messages had the same
   horizontal `StackPanel`, which no review had caught.
+  The review found a category name left unwrapped, untested School year messages and a UI test too weak to fail.
 - **Lessons:** text that can be long never sits in a horizontal `StackPanel`; check new layouts at 900 x 600 in German.
+  A layout test asserts that a text is not cut off, not only that it lies in its list, and is seen red once.
 - **Repeat check:** none.
 
 ### 2027-01-01: PR #402 (issue #399) Show where the data is instead of a folder choice with no effect
