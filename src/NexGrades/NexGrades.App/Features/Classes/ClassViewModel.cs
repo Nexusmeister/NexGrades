@@ -42,7 +42,7 @@ namespace NexGrades.App.Features.Classes;
 /// <param name="subjectAssignment">Lists, assigns and unassigns the subjects of the class.</param>
 /// <param name="selectItemsDialog">Asks which subjects to assign.</param>
 /// <param name="enrollmentService">Changes the joined date of a student in the class.</param>
-/// <param name="logger">Records a failed read of the class subjects or roster.</param>
+/// <param name="logger">Records a failed read of the class subjects or roster, and a failed export.</param>
 public partial class ClassViewModel(
     INavigationService navigation,
     ISnackbarService snackbar,
@@ -741,12 +741,24 @@ public partial class ClassViewModel(
             await exporter.ExportAsync(table, path, cancellationToken);
             snackbar.Show(TextResources.Text("Common_Success"), TextResources.Format("Classes_ClassPage_Export_Success_Format", Path.GetFileName(path)), ControlAppearance.Success, new SymbolIcon(SymbolRegular.CheckmarkCircle24), TimeSpan.FromSeconds(5));
         }
+        catch (OperationCanceledException)
+        {
+            // The page was left or the command cancelled; nothing to report.
+        }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
+            // The exception text names the file, which carries the class name, so only its type is logged.
+            LogExportNotSaved(ex.GetType().Name);
             snackbar.Show(TextResources.Text("Common_Error"), TextResources.Text("Classes_ClassPage_Export_SaveFailed"), ControlAppearance.Caution, new SymbolIcon(SymbolRegular.ErrorCircle24), TimeSpan.FromSeconds(5));
         }
-        catch (Exception ex) when (ex is InvariantViolationException or DbException)
+        catch (InvariantViolationException ex)
         {
+            LogExportRejected(ex);
+            snackbar.Show(TextResources.Text("Common_Error"), TextResources.Text("Classes_ClassPage_Export_CreateFailed"), ControlAppearance.Caution, new SymbolIcon(SymbolRegular.ErrorCircle24), TimeSpan.FromSeconds(5));
+        }
+        catch (Exception ex) when (ex is DbException or InvalidOperationException)
+        {
+            LogExportFailed(ex);
             snackbar.Show(TextResources.Text("Common_Error"), TextResources.Text("Classes_ClassPage_Export_CreateFailed"), ControlAppearance.Caution, new SymbolIcon(SymbolRegular.ErrorCircle24), TimeSpan.FromSeconds(5));
         }
         finally
@@ -825,6 +837,15 @@ public partial class ClassViewModel(
     /// <summary>Asks before sidebar navigation or the back button leaves the page with a changed name.</summary>
     public override Task<bool> CanLeaveAsync(CancellationToken cancellationToken = default) =>
         _leaveGuard.CanLeaveAsync(HasUnsavedChanges, cancellationToken);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "The export of a class overview was rejected.")]
+    private partial void LogExportRejected(Exception exception);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Exporting the class overview of a subject failed.")]
+    private partial void LogExportFailed(Exception exception);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Saving the class overview export failed with {ExceptionType}.")]
+    private partial void LogExportNotSaved(string exceptionType);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Reloading the class roster failed.")]
     private partial void LogRosterReloadFailed(Exception exception);

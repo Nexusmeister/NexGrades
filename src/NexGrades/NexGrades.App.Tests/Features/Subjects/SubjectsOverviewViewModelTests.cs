@@ -1,23 +1,27 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using NexGrades.App.Core;
 using NexGrades.App.Features.Subjects;
+using NexGrades.App.Localization;
 using NexGrades.App.Tests.TestSupport;
 using NexGrades.Data;
 using NexGrades.Data.Entities;
 using NexGrades.Domain.Subjects;
+using Wpf.Ui;
 
 namespace NexGrades.App.Tests.Features.Subjects;
 
 public class SubjectsOverviewViewModelTests
 {
-    private static SubjectsOverviewViewModel Create(IDbContextFactory<AppDbContext> factory)
+    private static SubjectsOverviewViewModel Create(
+        IDbContextFactory<AppDbContext> factory, ISnackbarService? snackbarService = null, ILogger<SubjectsOverviewViewModel>? logger = null)
     {
         var navigator = new PageNavigator(FakeNavigationService.Create(), NullLogger<PageNavigator>.Instance, _ => { });
         var clock = new TestClock(new DateTime(2026, 3, 1));
-        var snackbar = FakeSnackbar.Create().Service;
+        var snackbar = snackbarService ?? FakeSnackbar.Create().Service;
         var assigner = new SubjectClassAssigner(new SubjectAssignmentService(factory, clock), new FakeSelectItemsDialog(null), snackbar, NullLogger<SubjectClassAssigner>.Instance);
-        return new SubjectsOverviewViewModel(navigator, factory, assigner, snackbar);
+        return new SubjectsOverviewViewModel(navigator, factory, assigner, snackbar, logger ?? NullLogger<SubjectsOverviewViewModel>.Instance);
     }
 
     [Fact]
@@ -61,13 +65,27 @@ public class SubjectsOverviewViewModelTests
     });
 
     [Fact]
-    public Task HasLoaded_IsTrue_AndTheErrorIsRethrown_WhenTheLoadFails() => StaTestRunner.RunAsync(async () =>
+    public Task LoadSubjectsCommand_LogsAWarningAndSaysSo_WhenTheLoadFails() => StaTestRunner.RunAsync(async () =>
     {
         using var env = new LockTestEnvironment(new DateTime(2026, 3, 1));
-        var vm = Create(new FlakyContextFactory(env.Factory, 0));
+        var logger = new CapturingLogger<SubjectsOverviewViewModel>();
+        var database = new FlakyContextFactory(env.Factory, 0);
+        var vm = Create(database, env.Snackbar, logger);
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() => vm.LoadSubjectsCommand.ExecuteAsync(null));
+        await vm.LoadSubjectsCommand.ExecuteAsync(null);
 
+        var entry = Assert.Single(logger.Entries);
+        Assert.Equal(LogLevel.Warning, entry.Level);
+        Assert.Equal("Loading the subject list failed.", entry.Message);
+        Assert.IsType<InvalidOperationException>(entry.Exception);
+        Assert.Equal([TextResources.Text("Subjects_Overview_LoadFailed")], env.FakeSnackbar.Messages);
+        Assert.True(vm.LoadFailed);
+        Assert.False(vm.HasLoaded);
+
+        database.Allow(int.MaxValue);
+        await vm.LoadSubjectsCommand.ExecuteAsync(null);
+
+        Assert.False(vm.LoadFailed);
         Assert.True(vm.HasLoaded);
     });
 
@@ -78,7 +96,7 @@ public class SubjectsOverviewViewModelTests
         var navigator = new PageNavigator(FakeNavigationService.Create(), NullLogger<PageNavigator>.Instance, _ => { });
         var assigner = new SubjectClassAssigner(new SubjectAssignmentService(env.Factory, env.Clock), dialog, env.Snackbar, NullLogger<SubjectClassAssigner>.Instance);
 
-        return (new SubjectsOverviewViewModel(navigator, env.Factory, assigner, env.Snackbar), dialog);
+        return (new SubjectsOverviewViewModel(navigator, env.Factory, assigner, env.Snackbar, NullLogger<SubjectsOverviewViewModel>.Instance), dialog);
     }
 
     [Fact]
