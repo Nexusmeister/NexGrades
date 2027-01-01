@@ -7,6 +7,7 @@ using NexGrades.App.Tests.Features.Subjects;
 using NexGrades.App.Tests.TestSupport;
 using NexGrades.Data;
 using NexGrades.Data.Entities;
+using NexGrades.Domain.Auditing;
 using NexGrades.Domain.Classes;
 using NexGrades.Domain.Students;
 using NexGrades.Domain.Subjects;
@@ -20,14 +21,37 @@ public class ClassViewModelGradeLevelTests
 {
     private static readonly DateTime Now = new(2025, 10, 1);
 
-    private sealed class OpenableClassViewModel(LockTestEnvironment env, FakeSelectItemsDialog dialog)
+    private sealed class OpenableClassViewModel(
+        LockTestEnvironment env, FakeSelectItemsDialog dialog, ClassService? classes = null)
         : ClassViewModel(
-            FormLeaveGuardTests.CountingNavigation.Create(out _), env.Snackbar, env.Factory, new ClassService(env.Factory), null!, null!, null!,
+            FormLeaveGuardTests.CountingNavigation.Create(out _), env.Snackbar, env.Factory, classes ?? new ClassService(env.Factory), null!, null!, null!,
             FakeContentDialogService.Create(ContentDialogResult.None).Service,
             new YearLockViewModelFactory(env.Monitor, new FakeUnlockDialog(), env.Snackbar, env.Clock, NullLogger<YearLockViewModel>.Instance),
             new SubjectAssignmentService(env.Factory, env.Clock), dialog, new EnrollmentService(env.Factory), NullLogger<ClassViewModel>.Instance)
     {
         public Task OpenAsync(int classInstanceId) => OnNavigatedToAsync((object?)classInstanceId);
+    }
+
+    /// <summary>
+    /// Runs <paramref name="beforeSecond"/> before the second context is created. A save creates one for the name and
+    /// then one for the grade level, so this changes the database between the two writes.
+    /// </summary>
+    private sealed class BetweenWritesFactory(DbContextOptions<AppDbContext> options, Func<Task> beforeSecond)
+        : IDbContextFactory<AppDbContext>
+    {
+        private int _created;
+
+        public AppDbContext CreateDbContext() => new(options);
+
+        public async Task<AppDbContext> CreateDbContextAsync(CancellationToken cancellationToken = default)
+        {
+            if (Interlocked.Increment(ref _created) == 2)
+            {
+                await beforeSecond();
+            }
+
+            return CreateDbContext();
+        }
     }
 
     private static async Task<int> SeedClassAsync(
@@ -105,6 +129,58 @@ public class ClassViewModelGradeLevelTests
 
         Assert.Equal(after, await ReadGradeLevelAsync(env, classId));
         Assert.Equal(["Success"], env.FakeSnackbar.Titles);
+    });
+
+    [Theory]
+    [InlineData(true, "This school year is closed, so the grade level could not be saved.")]
+    [InlineData(false, "The grade level could not be saved.")]
+    public Task SaveClassCommand_KeepsTheStoredName_WhenTheGradeLevelIsRefused(bool yearLocked, string expected) => StaTestRunner.RunAsync(async () =>
+    {
+        using var env = new LockTestEnvironment(Now);
+        var classId = await SeedClassAsync(env, "Test class", year: yearLocked ? SchoolYearStatus.Closed : SchoolYearStatus.Active);
+        int yearId;
+        await using (var context = new AppDbContext(env.Options))
+        {
+            yearId = (await context.ClassInstances.AsNoTracking().SingleAsync(c => c.Id == classId)).SchoolYearId;
+        }
+
+        if (yearLocked)
+        {
+            await env.SetUnlockedUntilAsync(yearId, Now.AddHours(1));
+        }
+
+        // Between the two writes the year is locked again, or another instance of the app archives the class.
+        var enforcing = new DbContextOptionsBuilder<AppDbContext>(env.Options)
+            .AddInterceptors(new ClosedYearAuditInterceptor(env.Clock)).Options;
+        var factory = new BetweenWritesFactory(enforcing, async () =>
+        {
+            if (yearLocked)
+            {
+                await env.SetUnlockedUntilAsync(yearId, null);
+                return;
+            }
+
+            await using var context = new AppDbContext(env.Options);
+            (await context.ClassInstances.SingleAsync(c => c.Id == classId)).Status = ClassInstanceStatus.Archived;
+            await context.SaveChangesAsync();
+        });
+        var viewModel = new OpenableClassViewModel(env, new FakeSelectItemsDialog(null), new ClassService(factory));
+        await viewModel.OpenAsync(classId);
+        viewModel.Name = "Renamed";
+        Choose(viewModel, 4);
+
+        await viewModel.SaveClassCommand.ExecuteAsync(null);
+
+        Assert.Equal([expected], env.FakeSnackbar.Messages);
+        Assert.Null(await ReadGradeLevelAsync(env, classId));
+        await using (var context = new AppDbContext(env.Options))
+        {
+            Assert.Equal("Renamed", (await context.ClassInstances.AsNoTracking().SingleAsync(c => c.Id == classId)).Name);
+        }
+
+        // The page stays, and only the level is still unsaved.
+        Assert.Equal(4, viewModel.SelectedGradeLevel!.Level);
+        Assert.False(await viewModel.CanLeaveAsync());
     });
 
     [Fact]

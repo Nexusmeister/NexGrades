@@ -1,0 +1,752 @@
+sheet|1|1|exempt=False|1=4.8,2=4.3|avg=4.6|proposal=5|override=-|final=5
+sheet|1|2|exempt=False|1=3.15,2=2.3333333333333333333333333333|avg=2.8233333333333333333333333333|proposal=3|override=-|final=3
+sheet|1|3|exempt=False|1=3.175,2=4.6|avg=3.745|proposal=4|override=-|final=4
+sheet|1|4|exempt=False|1=1.85,2=3.1|avg=2.35|proposal=2|override=-|final=2
+sheet|1|5|exempt=False|1=4.5666666666666666666666666666,2=3|avg=3.94|proposal=4|override=-|final=4
+sheet|1|6|exempt=False|1=2.3333333333333333333333333333,2=4.7666666666666666666666666666|avg=3.3066666666666666666666666666|proposal=3|override=-|final=3
+sheet|1|7|exempt=False|1=2.9,2=2.7666666666666666666666666666|avg=2.8466666666666666666666666666|proposal=3|override=-|final=3
+sheet|1|8|exempt=False|1=2.2333333333333333333333333333,2=4.075|avg=2.97|proposal=3|override=-|final=3
+sheet|1|9|exempt=False|1=2.35,2=4.8666666666666666666666666666|avg=3.3566666666666666666666666666|proposal=3|override=-|final=3
+sheet|1|10|exempt=False|1=1.9,2=5.15|avg=3.2|proposal=3|override=-|final=3
+sheet|1|11|exempt=False|1=1.5,2=4.5|avg=2.7|proposal=3|override=-|final=3
+sheet|1|12|exempt=False|1=2.775,2=2.3|avg=2.585|proposal=3|override=-|final=3
+export|1|Testperson01, Vorname01;4-; 5-;4.8;4-;4.3;4.6;5;-
+export|1|Testperson02, Vorname02;3; 3-;3.15;3; 2-; 2+;2.3333333333333333333333333333;2.8233333333333333333333333333;3;-
+export|1|Testperson03, Vorname03;3; 2; 5+; 3;3.175;5+; 5+; 4-; 5+;4.6;3.745;4;-
+export|1|Testperson04, Vorname04;1; 3+;1.85;6; 1; 2-;3.1;2.35;2;-
+export|1|Testperson05, Vorname05;6; 2+; 6;4.5666666666666666666666666666;5+; 2; 3-; 2;3;3.94;4;-
+export|1|Testperson06, Vorname06;3+; 1-; 3;2.3333333333333333333333333333;3; 5-; 6;4.7666666666666666666666666666;3.3066666666666666666666666666;3;-
+export|1|Testperson07, Vorname07;2+; 2+; 5-;2.9;2-; 5; 1;2.7666666666666666666666666666;2.8466666666666666666666666666;3;-
+export|1|Testperson08, Vorname08;1; 4; 2+;2.2333333333333333333333333333;5-; 4; 5-; 2+;4.075;2.97;3;-
+export|1|Testperson09, Vorname09;2; 3+;2.35;3-; 6; 5-;4.8666666666666666666666666666;3.3566666666666666666666666666;3;-
+export|1|Testperson10, Vorname10;1+; 4; 1;1.9;5; 5-;5.15;3.2;3;-
+export|1|Testperson11, Vorname11;1; 1-; 3+; 1;1.5;5; 4;4.5;2.7;3;-
+export|1|Testperson12, Vorname12;1+; 5+; 1; 5+;2.775;4-; 1-; 1-;2.3;2.585;3;-
+sheet|2|1|exempt=False|3=4.3,4=2.675|avg=3.8125|proposal=4|override=-|final=4
+sheet|2|2|exempt=False|3=3.3333333333333333333333333333,4=4.75|avg=3.7583333333333333333333333333|proposal=4|override=-|final=4
+sheet|2|3|exempt=False|3=3.8666666666666666666666666666,4=4.1|avg=3.9366666666666666666666666666|proposal=4|override=-|final=4
+sheet|2|4|exempt=False|3=2.5,4=2|avg=2.35|proposal=2|override=-|final=2
+sheet|2|5|exempt=False|3=2.5,4=3.4333333333333333333333333333|avg=2.78|proposal=3|override=-|final=3
+sheet|2|6|exempt=False|3=2.35,4=4.8|avg=3.085|proposal=3|override=-|final=3
+sheet|2|7|exempt=False|3=3,4=2.4|avg=2.82|proposal=3|override=-|final=3
+sheet|2|8|exempt=False|3=1.85,4=1.6666666666666666666666666666|avg=1.795|proposal=2|override=-|final=2
+sheet|2|9|exempt=False|3=3,4=3.3333333333333333333333333333|avg=3.1|proposal=3|override=-|final=3
+sheet|2|10|exempt=False|3=2,4=4|avg=2.6|proposal=3|override=-|final=3
+sheet|2|11|exempt=False|3=6,4=2.2333333333333333333333333333|avg=4.87|proposal=5|override=-|final=5
+sheet|2|12|exempt=False|3=3.1,4=3.7666666666666666666666666666|avg=3.3|proposal=3|override=-|final=3
+export|2|Testperson01, Vorname01;4-;4.3;1-; 3+; 5+; 2;2.675;3.8125;4;-
+export|2|Testperson02, Vorname02;2+; 3; 5-;3.3333333333333333333333333333;4-; 5+; 5-; 5+;4.75;3.7583333333333333333333333333;4;-
+export|2|Testperson03, Vorname03;3-; 3; 5-;3.8666666666666666666666666666;4-; 3; 5;4.1;3.9366666666666666666666666666;4;-
+export|2|Testperson04, Vorname04;4; 1;2.5;1+; 3-; 2;2;2.35;2;-
+export|2|Testperson05, Vorname05;4-; 1+;2.5;4-; 1-; 5+;3.4333333333333333333333333333;2.78;3;-
+export|2|Testperson06, Vorname06;1; 4+;2.35;5; 5+; 5+;4.8;3.085;3;-
+export|2|Testperson07, Vorname07;4; 2;3;2-; 4-; 1; 2;2.4;2.82;3;-
+export|2|Testperson08, Vorname08;2; 2+;1.85;3; 1; 1;1.6666666666666666666666666666;1.795;2;-
+export|2|Testperson09, Vorname09;6; 1+; 2-;3;5-; 2+; 3;3.3333333333333333333333333333;3.1;3;-
+export|2|Testperson10, Vorname10;1; 3;2;5+; 3-;4;2.6;3;-
+export|2|Testperson11, Vorname11;6;6;1; 2+; 4;2.2333333333333333333333333333;4.87;5;-
+export|2|Testperson12, Vorname12;2-; 4; 3;3.1;2-; 4; 5;3.7666666666666666666666666666;3.3;3;-
+sheet|3|1|exempt=True|5=-|avg=-|proposal=-|override=-|final=-
+sheet|3|2|exempt=False|5=1.7|avg=1.7|proposal=2|override=-|final=2
+sheet|3|3|exempt=False|5=1|avg=1|proposal=1|override=-|final=1
+sheet|3|4|exempt=False|5=1.6666666666666666666666666666|avg=1.6666666666666666666666666666|proposal=2|override=-|final=2
+sheet|3|5|exempt=False|5=2|avg=2|proposal=2|override=-|final=2
+sheet|3|6|exempt=False|5=3.7666666666666666666666666666|avg=3.7666666666666666666666666666|proposal=4|override=-|final=4
+sheet|3|7|exempt=False|5=1.6666666666666666666666666666|avg=1.6666666666666666666666666666|proposal=2|override=-|final=2
+sheet|3|8|exempt=False|5=5.3|avg=5.3|proposal=5|override=-|final=5
+sheet|3|9|exempt=False|5=4.7|avg=4.7|proposal=5|override=-|final=5
+sheet|3|10|exempt=False|5=1.65|avg=1.65|proposal=2|override=-|final=2
+sheet|3|11|exempt=False|5=1|avg=1|proposal=1|override=-|final=1
+sheet|3|12|exempt=False|5=1.7|avg=1.7|proposal=2|override=-|final=2
+export|3|Testperson02, Vorname02;3+; 1+;1.7;1.7;2;-
+export|3|Testperson03, Vorname03;1;1;1;1;-
+export|3|Testperson04, Vorname04;2-; 1+; 2;1.6666666666666666666666666666;1.6666666666666666666666666666;2;-
+export|3|Testperson05, Vorname05;1-; 3+;2;2;2;-
+export|3|Testperson06, Vorname06;2; 3-; 6;3.7666666666666666666666666666;3.7666666666666666666666666666;4;-
+export|3|Testperson07, Vorname07;1; 1-; 3+;1.6666666666666666666666666666;1.6666666666666666666666666666;2;-
+export|3|Testperson08, Vorname08;5-;5.3;5.3;5;-
+export|3|Testperson09, Vorname09;5+;4.7;4.7;5;-
+export|3|Testperson10, Vorname10;2; 1-;1.65;1.65;2;-
+export|3|Testperson11, Vorname11;1+; 1-;1;1;1;-
+export|3|Testperson12, Vorname12;2+;1.7;1.7;2;-
+sheet|4|1|exempt=False|6=3,7=1.325,8=2.7|avg=2.34525|proposal=2|override=-|final=2
+sheet|4|2|exempt=True|6=-,7=-,8=-|avg=-|proposal=-|override=-|final=-
+sheet|4|3|exempt=False|6=3.825,7=3.9,8=2.7|avg=3.46725|proposal=3|override=-|final=3
+sheet|4|4|exempt=False|6=4.25,7=1.5666666666666666666666666666,8=1.6666666666666666666666666666|avg=2.4861666666666666666666666666|proposal=2|override=-|final=2
+sheet|4|5|exempt=False|6=4.7666666666666666666666666666,7=1.4333333333333333333333333333,8=1.65|avg=2.607|proposal=3|override=-|final=3
+sheet|4|6|exempt=False|6=3,7=1.75,8=2.8|avg=2.5195|proposal=3|override=-|final=3
+sheet|4|7|exempt=False|6=2.5333333333333333333333333333,7=3.2333333333333333333333333333,8=3.65|avg=3.144|proposal=3|override=-|final=3
+sheet|4|8|exempt=False|6=1.85,7=2.4333333333333333333333333333,8=3.35|avg=2.5525|proposal=3|override=-|final=3
+sheet|4|9|exempt=False|6=5.15,7=3.7666666666666666666666666666,8=2.35|avg=3.7415|proposal=4|override=-|final=4
+sheet|4|10|exempt=False|6=2.6666666666666666666666666666,7=2.6666666666666666666666666666,8=2.8|avg=2.712|proposal=3|override=-|final=3
+sheet|4|11|exempt=False|6=4.075,7=3.4333333333333333333333333333,8=1.2|avg=2.88575|proposal=3|override=-|final=3
+sheet|4|12|exempt=False|6=2,7=2,8=3.5333333333333333333333333333|avg=2.5213333333333333333333333333|proposal=3|override=-|final=3
+export|4|Testperson01, Vorname01;3;3;1; 1-; 2+; 1-;1.325;3+;2.7;2.34525;2;-
+export|4|Testperson03, Vorname03;4-; 5; 2-; 4+;3.825;6; 5+; 1;3.9;4+; 2+;2.7;3.46725;3;-
+export|4|Testperson04, Vorname04;4; 4+; 6; 3-;4.25;3; 1; 1+;1.5666666666666666666666666666;1+; 2; 2-;1.6666666666666666666666666666;2.4861666666666666666666666666;2;-
+export|4|Testperson05, Vorname05;4-; 5+; 5-;4.7666666666666666666666666666;1; 2-; 1;1.4333333333333333333333333333;1; 2-;1.65;2.607;3;-
+export|4|Testperson06, Vorname06;6; 2; 2+; 2-;3;1-; 2+; 1; 3;1.75;1-; 4-;2.8;2.5195;3;-
+export|4|Testperson07, Vorname07;2; 4-; 1-;2.5333333333333333333333333333;4-; 4+; 2+;3.2333333333333333333333333333;6; 1-;3.65;3.144;3;-
+export|4|Testperson08, Vorname08;1+; 3+; 1; 3;1.85;1+; 3-; 3-;2.4333333333333333333333333333;2+; 5;3.35;2.5525;3;-
+export|4|Testperson09, Vorname09;5-; 5;5.15;3-; 4-; 4+;3.7666666666666666666666666666;1; 4+;2.35;3.7415;4;-
+export|4|Testperson10, Vorname10;6; 1; 1;2.6666666666666666666666666666;1-; 2+; 5;2.6666666666666666666666666666;1-; 4-;2.8;2.712;3;-
+export|4|Testperson11, Vorname11;6; 4+; 1-; 5-;4.075;2-; 2; 6;3.4333333333333333333333333333;1+; 2+;1.2;2.88575;3;-
+export|4|Testperson12, Vorname12;2;2;3; 2-; 1+;2;2-; 6; 2-;3.5333333333333333333333333333;2.5213333333333333333333333333;3;-
+sheet|5|13|exempt=False|9=1.5666666666666666666666666666,10=2|avg=1.74|proposal=2|override=-|final=2
+sheet|5|14|exempt=False|9=3.3333333333333333333333333333,10=3.25|avg=3.3|proposal=3|override=-|final=3
+sheet|5|15|exempt=False|9=1.7,10=2.2333333333333333333333333333|avg=1.9133333333333333333333333333|proposal=2|override=-|final=2
+sheet|5|16|exempt=False|9=2.35,10=3.5333333333333333333333333333|avg=2.8233333333333333333333333333|proposal=3|override=-|final=3
+sheet|5|17|exempt=False|9=1.65,10=4.1333333333333333333333333333|avg=2.6433333333333333333333333333|proposal=3|override=-|final=3
+sheet|5|18|exempt=False|9=3.7,10=1.8|avg=2.94|proposal=3|override=-|final=3
+sheet|5|19|exempt=False|9=1,10=2.325|avg=1.53|proposal=2|override=-|final=2
+sheet|5|20|exempt=False|9=1,10=2.3333333333333333333333333333|avg=1.5333333333333333333333333333|proposal=2|override=-|final=2
+sheet|5|21|exempt=False|9=1.3,10=3.4333333333333333333333333333|avg=2.1533333333333333333333333333|proposal=2|override=-|final=2
+sheet|5|22|exempt=False|9=3,10=2.5333333333333333333333333333|avg=2.8133333333333333333333333333|proposal=3|override=-|final=3
+export|5|Testperson-Neu, Vorname-Neu;2-; 1+; 2+;1.5666666666666666666666666666;2;2;1.74;2;-
+export|5|Testperson14, Vorname14;2+; 3-; 5;3.3333333333333333333333333333;2-; 2+; 3; 6;3.25;3.3;3;-
+export|5|Testperson15, Vorname15;2+;1.7;1; 5+; 1;2.2333333333333333333333333333;1.9133333333333333333333333333;2;-
+export|5|Testperson16, Vorname16;2+; 3;2.35;4-; 3-; 3;3.5333333333333333333333333333;2.8233333333333333333333333333;3;-
+export|5|Testperson17, Vorname17;2; 1-;1.65;5+; 4+; 4;4.1333333333333333333333333333;2.6433333333333333333333333333;3;-
+export|5|Testperson18, Vorname18;4+;3.7;1-; 2-;1.8;2.94;3;-
+export|5|Testperson19, Vorname19;1+; 1-;1;4-; 2; 2; 1;2.325;1.53;2;-
+export|5|Testperson20, Vorname20;1; 1;1;1-; 3; 3+;2.3333333333333333333333333333;1.5333333333333333333333333333;2;-
+export|5|Testperson21, Vorname21;1-;1.3;5; 1; 4-;3.4333333333333333333333333333;2.1533333333333333333333333333;2;-
+export|5|Testperson22, Vorname22;3+; 3-;3;2-; 2-; 3;2.5333333333333333333333333333;2.8133333333333333333333333333;3;-
+sheet|6|13|exempt=False|11=4,12=1.85|avg=3.355|proposal=3|override=-|final=3
+sheet|6|14|exempt=False|11=4.2,12=3.4666666666666666666666666666|avg=3.98|proposal=4|override=-|final=4
+sheet|6|15|exempt=False|11=3.3,12=3|avg=3.21|proposal=3|override=-|final=3
+sheet|6|16|exempt=False|11=3.3333333333333333333333333333,12=2.7666666666666666666666666666|avg=3.1633333333333333333333333333|proposal=3|override=-|final=3
+sheet|6|17|exempt=False|11=4,12=2.85|avg=3.655|proposal=4|override=-|final=4
+sheet|6|18|exempt=False|11=3.35,12=1.2|avg=2.705|proposal=3|override=-|final=3
+sheet|6|19|exempt=False|11=2.9,12=2|avg=2.63|proposal=3|override=-|final=3
+sheet|6|20|exempt=False|11=4.65,12=5.7666666666666666666666666666|avg=4.985|proposal=5|override=3|final=3
+sheet|6|21|exempt=False|11=2.3333333333333333333333333333,12=2|avg=2.2333333333333333333333333333|proposal=2|override=-|final=2
+sheet|6|22|exempt=False|11=4,12=2.75|avg=3.625|proposal=4|override=-|final=4
+export|6|Testperson-Neu, Vorname-Neu;4;4;2; 2+;1.85;3.355;3;-
+export|6|Testperson14, Vorname14;2-; 5; 5-;4.2;1+; 4+; 6;3.4666666666666666666666666666;3.98;4;-
+export|6|Testperson15, Vorname15;5-; 1-;3.3;1-; 5+;3;3.21;3;-
+export|6|Testperson16, Vorname16;2; 5-; 3+;3.3333333333333333333333333333;2-; 3; 3;2.7666666666666666666666666666;3.1633333333333333333333333333;3;-
+export|6|Testperson17, Vorname17;5; 2+; 5-;4;3; 2+; 3+; 4;2.85;3.655;4;-
+export|6|Testperson18, Vorname18;4+; 3;3.35;1+; 2+;1.2;2.705;3;-
+export|6|Testperson19, Vorname19;5-; 3+; 1+;2.9;3+; 1+; 1-; 3-;2;2.63;3;-
+export|6|Testperson20, Vorname20;4; 5-;4.65;6; 6; 5-;5.7666666666666666666666666666;4.985;3;-
+export|6|Testperson21, Vorname21;1; 1; 5;2.3333333333333333333333333333;3; 1;2;2.2333333333333333333333333333;2;-
+export|6|Testperson22, Vorname22;4;4;6; 2+; 1; 2-;2.75;3.625;4;-
+sheet|7|23|exempt=False|13=3.2,14=3.5|avg=3.32|proposal=3|override=-|final=3
+sheet|7|24|exempt=False|13=4,14=4.7|avg=4.28|proposal=4|override=-|final=4
+sheet|7|25|exempt=False|13=3.2,14=3.9|avg=3.48|proposal=3|override=-|final=3
+sheet|7|26|exempt=False|13=3.15,14=3.3666666666666666666666666666|avg=3.2366666666666666666666666666|proposal=3|override=-|final=3
+sheet|7|27|exempt=False|13=3.15,14=5.65|avg=4.15|proposal=4|override=4|final=4
+sheet|7|28|exempt=False|13=3.7,14=4.2333333333333333333333333333|avg=3.9133333333333333333333333333|proposal=4|override=-|final=4
+sheet|7|29|exempt=False|13=2,14=0.7|avg=1.48|proposal=1|override=6|final=6
+sheet|7|30|exempt=False|13=3.5,14=3|avg=3.3|proposal=3|override=-|final=3
+export|7|Testperson23, Vorname23;4+; 3+;3.2;3+; 4-;3.5;3.32;3;-
+export|7|Testperson24, Vorname24;3+; 5-;4;5+; 5+;4.7;4.28;4;-
+export|7|Testperson25, Vorname25;3+; 4+;3.2;4-; 5+; 3+;3.9;3.48;3;-
+export|7|Testperson26, Vorname26;2-; 4;3.15;4+; 2+; 5+;3.3666666666666666666666666666;3.2366666666666666666666666666;3;-
+export|7|Testperson27, Vorname27;2-; 4;3.15;6; 5-;5.65;4.15;4;-
+export|7|Testperson28, Vorname28;4+; 4+; 4+;3.7;5+; 2; 6;4.2333333333333333333333333333;3.9133333333333333333333333333;4;-
+export|7|Testperson29, Vorname29;2-; 2+;2;1+;0.7;1.48;6;-
+export|7|Testperson30, Vorname30;3; 4;3.5;3;3;3.3;3;-
+sheet|8|23|exempt=False|15=1,16=3.8666666666666666666666666666,17=4.15|avg=3.017|proposal=3|override=-|final=3
+sheet|8|24|exempt=False|15=4.2333333333333333333333333333,16=2.25,17=3|avg=3.1595|proposal=3|override=-|final=3
+sheet|8|25|exempt=False|15=2.675,16=1,17=2.9|avg=2.19875|proposal=2|override=-|final=2
+sheet|8|26|exempt=False|15=4.7666666666666666666666666666,16=2.7,17=3.6666666666666666666666666666|avg=3.7106666666666666666666666666|proposal=4|override=-|final=4
+sheet|8|27|exempt=False|15=4,16=2.9,17=3|avg=3.297|proposal=3|override=-|final=3
+sheet|8|28|exempt=False|15=1.8,16=2.4333333333333333333333333333,17=3.5333333333333333333333333333|avg=2.5983333333333333333333333333|proposal=3|override=-|final=3
+sheet|8|29|exempt=False|15=2.325,16=2,17=3.25|avg=2.53225|proposal=3|override=-|final=3
+sheet|8|30|exempt=False|15=3,16=2.9,17=1.5666666666666666666666666666|avg=2.4796666666666666666666666666|proposal=2|override=5|final=5
+export|8|Testperson23, Vorname23;1;1;1-; 6; 4-;3.8666666666666666666666666666;2-; 6;4.15;3.017;3;-
+export|8|Testperson24, Vorname24;4+; 4+; 5-;4.2333333333333333333333333333;1-; 4; 2+; 2;2.25;3+; 2-; 4;3;3.1595;3;-
+export|8|Testperson25, Vorname25;4; 3; 2; 2+;2.675;1+; 1-;1;4; 3; 2+;2.9;2.19875;2;-
+export|8|Testperson26, Vorname26;4-; 4; 6;4.7666666666666666666666666666;2+; 3+; 4+;2.7;4+; 4; 3-;3.6666666666666666666666666666;3.7106666666666666666666666666;4;-
+export|8|Testperson27, Vorname27;2; 6; 4;4;3; 4; 2+;2.9;5-; 2+; 2;3;3.297;3;-
+export|8|Testperson28, Vorname28;1+; 3; 2+;1.8;1-; 2+; 4-;2.4333333333333333333333333333;4; 4-; 2-;3.5333333333333333333333333333;2.5983333333333333333333333333;3;-
+export|8|Testperson29, Vorname29;4-; 1+; 1-; 3;2.325;2;2;6; 2-; 3; 2+;3.25;2.53225;3;-
+export|8|Testperson30, Vorname30;1+; 5; 3; 3-;3;1-; 5+; 3+;2.9;3+; 1+; 1-;1.5666666666666666666666666666;2.4796666666666666666666666666;5;-
+sheet|9|31|exempt=False|18=2.35,19=2.35|avg=2.35|proposal=2|override=-|final=2
+sheet|9|32|exempt=False|18=2.8,19=3|avg=2.86|proposal=3|override=-|final=3
+sheet|9|33|exempt=False|18=2.9,19=2.8|avg=2.87|proposal=3|override=2|final=2
+sheet|9|34|exempt=False|18=4.5333333333333333333333333333,19=3.3333333333333333333333333333|avg=4.1733333333333333333333333333|proposal=4|override=-|final=4
+sheet|9|35|exempt=False|18=1.7,19=3.3333333333333333333333333333|avg=2.19|proposal=2|override=-|final=2
+sheet|9|36|exempt=False|18=5.575,19=2.7666666666666666666666666666|avg=4.7325|proposal=5|override=-|final=5
+export|9|Testperson31, Vorname31;4+; 1;2.35;1+; 4;2.35;2.35;2;-
+export|9|Testperson32, Vorname32;4-; 1-;2.8;4-; 3; 2+;3;2.86;3;-
+export|9|Testperson33, Vorname33;4; 1+; 4;2.9;2; 2+; 5+;2.8;2.87;2;-
+export|9|Testperson34, Vorname34;5-; 5; 3-;4.5333333333333333333333333333;3+; 6; 1-;3.3333333333333333333333333333;4.1733333333333333333333333333;4;-
+export|9|Testperson35, Vorname35;1+; 3+;1.7;1-; 4; 5+;3.3333333333333333333333333333;2.19;2;-
+export|9|Testperson36, Vorname36;6; 5-; 6; 5;5.575;2-; 3; 3;2.7666666666666666666666666666;4.7325;5;-
+sheet|11|1|exempt=False|21=-,22=-|avg=-|proposal=-|override=-|final=-
+sheet|11|2|exempt=False|21=-,22=-|avg=-|proposal=-|override=-|final=-
+sheet|11|3|exempt=False|21=1.7666666666666666666666666666,22=2.5333333333333333333333333333|avg=2.495|proposal=3|override=-|final=3
+sheet|11|4|exempt=False|21=-,22=-|avg=-|proposal=-|override=-|final=-
+sheet|11|5|exempt=False|21=-,22=-|avg=-|proposal=-|override=-|final=-
+sheet|11|6|exempt=False|21=-,22=-|avg=-|proposal=-|override=-|final=-
+sheet|11|7|exempt=False|21=-,22=-|avg=-|proposal=-|override=-|final=-
+sheet|11|8|exempt=False|21=-,22=-|avg=-|proposal=-|override=-|final=-
+sheet|11|9|exempt=False|21=-,22=-|avg=-|proposal=-|override=-|final=-
+sheet|11|10|exempt=False|21=-,22=-|avg=-|proposal=-|override=-|final=-
+sheet|11|11|exempt=False|21=-,22=-|avg=-|proposal=-|override=-|final=-
+sheet|11|12|exempt=False|21=-,22=-|avg=-|proposal=-|override=-|final=-
+export|11|Testperson01, Vorname01;-;-;-;-;-;-;-
+export|11|Testperson02, Vorname02;-;-;-;-;-;-;-
+export|11|Testperson03, Vorname03;1+; 1-; 3-;1.7666666666666666666666666666;1; 1-; 5-;2.5333333333333333333333333333;2.495;3;-
+export|11|Testperson04, Vorname04;-;-;-;-;-;-;-
+export|11|Testperson05, Vorname05;-;-;-;-;-;-;-
+export|11|Testperson06, Vorname06;-;-;-;-;-;-;-
+export|11|Testperson07, Vorname07;-;-;-;-;-;-;-
+export|11|Testperson08, Vorname08;-;-;-;-;-;-;-
+export|11|Testperson09, Vorname09;-;-;-;-;-;-;-
+export|11|Testperson10, Vorname10;-;-;-;-;-;-;-
+export|11|Testperson11, Vorname11;-;-;-;-;-;-;-
+export|11|Testperson12, Vorname12;-;-;-;-;-;-;-
+sheet|12|1|exempt=False|24=2.85,25=3.6666666666666666666666666666|avg=3.1766666666666666666666666666|proposal=3|override=-|final=3
+sheet|12|2|exempt=False|24=4,25=3.3333333333333333333333333333|avg=3.7333333333333333333333333333|proposal=4|override=-|final=4
+sheet|12|3|exempt=False|24=3.15,25=1.8|avg=2.61|proposal=3|override=-|final=3
+sheet|12|4|exempt=False|24=2.85,25=1|avg=2.11|proposal=2|override=-|final=2
+sheet|12|5|exempt=False|24=1,25=3.15|avg=1.86|proposal=2|override=6|final=6
+sheet|12|6|exempt=False|24=3.85,25=4.35|avg=4.05|proposal=4|override=-|final=4
+sheet|12|7|exempt=False|24=2.85,25=1.35|avg=2.25|proposal=2|override=-|final=2
+sheet|12|8|exempt=False|24=4.8,25=1.85|avg=3.62|proposal=4|override=-|final=4
+sheet|12|9|exempt=False|24=3,25=3|avg=3|proposal=3|override=-|final=3
+sheet|12|10|exempt=False|24=3.3,25=5.65|avg=4.24|proposal=4|override=-|final=4
+sheet|12|11|exempt=False|24=5.15,25=3.7|avg=4.57|proposal=5|override=-|final=5
+sheet|12|12|exempt=False|24=2.85,25=2.2333333333333333333333333333|avg=2.6033333333333333333333333333|proposal=3|override=-|final=3
+export|12|Testperson01, Vorname01;4+; 2;2.85;5-; 2; 4+;3.6666666666666666666666666666;3.1766666666666666666666666666;3;-
+export|12|Testperson02, Vorname02;4-; 4+;4;6; 3+; 1-;3.3333333333333333333333333333;3.7333333333333333333333333333;4;-
+export|12|Testperson03, Vorname03;2; 4-;3.15;2+; 1; 3+;1.8;2.61;3;-
+export|12|Testperson04, Vorname04;3; 3+;2.85;1;1;2.11;2;-
+export|12|Testperson05, Vorname05;1; 1;1;2-; 4;3.15;1.86;6;-
+export|12|Testperson06, Vorname06;2+; 6;3.85;6; 3+;4.35;4.05;4;-
+export|12|Testperson07, Vorname07;2+; 4;2.85;2; 1+;1.35;2.25;2;-
+export|12|Testperson08, Vorname08;5-; 4-;4.8;2; 2+;1.85;3.62;4;-
+export|12|Testperson09, Vorname09;1+; 5-;3;3;3;3;3;-
+export|12|Testperson10, Vorname10;2-; 4-;3.3;5-; 6;5.65;4.24;4;-
+export|12|Testperson11, Vorname11;4-; 6;5.15;4+;3.7;4.57;5;-
+export|12|Testperson12, Vorname12;1; 5+;2.85;2-; 2+; 3+;2.2333333333333333333333333333;2.6033333333333333333333333333;3;-
+sheet|13|1|exempt=False|26=3.3,27=-|avg=3.3|proposal=3|override=-|final=3
+sheet|13|2|exempt=False|26=2,27=1.65|avg=1.895|proposal=2|override=-|final=2
+sheet|13|3|exempt=False|26=1,27=2.7|avg=1.51|proposal=2|override=-|final=2
+sheet|13|4|exempt=False|26=3.7,27=4|avg=3.79|proposal=4|override=-|final=4
+sheet|13|5|exempt=False|26=2.8,27=2.5|avg=2.71|proposal=3|override=-|final=3
+sheet|13|6|exempt=False|26=3.35,27=4.7|avg=3.755|proposal=4|override=-|final=4
+sheet|13|7|exempt=False|26=2.35,27=3.35|avg=2.65|proposal=3|override=-|final=3
+sheet|13|8|exempt=False|26=2.3,27=5|avg=3.11|proposal=3|override=-|final=3
+sheet|13|9|exempt=False|26=3.5,27=2.65|avg=3.245|proposal=3|override=-|final=3
+sheet|13|10|exempt=False|26=6,27=1.5|avg=4.65|proposal=5|override=-|final=5
+sheet|13|11|exempt=False|26=4.5,27=2.65|avg=3.945|proposal=4|override=-|final=4
+sheet|13|12|exempt=False|26=2.7,27=3.3|avg=2.88|proposal=3|override=-|final=3
+export|13|Testperson01, Vorname01;4-; 2-;3.3;-;-;3.3;3;-
+export|13|Testperson02, Vorname02;2;2;1-; 2;1.65;1.895;2;-
+export|13|Testperson03, Vorname03;1; 1;1;5+; 1+;2.7;1.51;2;-
+export|13|Testperson04, Vorname04;4+; 4+;3.7;3; 5;4;3.79;4;-
+export|13|Testperson05, Vorname05;3-; 2-;2.8;2; 3;2.5;2.71;3;-
+export|13|Testperson06, Vorname06;2+; 5;3.35;5+;4.7;3.755;4;-
+export|13|Testperson07, Vorname07;3+; 2;2.35;5+; 2;3.35;2.65;3;-
+export|13|Testperson08, Vorname08;2-; 2-;2.3;5; 5;5;3.11;3;-
+export|13|Testperson09, Vorname09;2; 5;3.5;2-; 3;2.65;3.245;3;-
+export|13|Testperson10, Vorname10;6;6;1-; 2+;1.5;4.65;5;-
+export|13|Testperson11, Vorname11;4+; 5-;4.5;1; 4-;2.65;3.945;4;-
+export|13|Testperson12, Vorname12;3+; 2+; 4+;2.7;4-; 2-;3.3;2.88;3;-
+sheet|14|1|exempt=True|28=-|avg=-|proposal=-|override=-|final=-
+sheet|14|2|exempt=False|28=3|avg=3|proposal=3|override=-|final=3
+sheet|14|3|exempt=False|28=3.5|avg=3.5|proposal=4|override=-|final=4
+sheet|14|4|exempt=False|28=1.85|avg=1.85|proposal=2|override=1|final=1
+sheet|14|5|exempt=False|28=1.5|avg=1.5|proposal=2|override=-|final=2
+sheet|14|6|exempt=False|28=4|avg=4|proposal=4|override=-|final=4
+sheet|14|7|exempt=False|28=1.8666666666666666666666666666|avg=1.8666666666666666666666666666|proposal=2|override=-|final=2
+sheet|14|8|exempt=False|28=2.35|avg=2.35|proposal=2|override=-|final=2
+sheet|14|9|exempt=False|28=4.65|avg=4.65|proposal=5|override=-|final=5
+sheet|14|10|exempt=False|28=4.7|avg=4.7|proposal=5|override=-|final=5
+sheet|14|11|exempt=False|28=2.5|avg=2.5|proposal=3|override=-|final=3
+sheet|14|12|exempt=False|28=4.5|avg=4.5|proposal=5|override=4|final=4
+export|14|Testperson02, Vorname02;3;3;3;3;-
+export|14|Testperson03, Vorname03;5; 2;3.5;3.5;4;-
+export|14|Testperson04, Vorname04;2; 2+;1.85;1.85;1;-
+export|14|Testperson05, Vorname05;1-; 2+;1.5;1.5;2;-
+export|14|Testperson06, Vorname06;4;4;4;4;-
+export|14|Testperson07, Vorname07;3; 1-; 1-;1.8666666666666666666666666666;1.8666666666666666666666666666;2;-
+export|14|Testperson08, Vorname08;4; 1+;2.35;2.35;2;-
+export|14|Testperson09, Vorname09;4-; 5;4.65;4.65;5;-
+export|14|Testperson10, Vorname10;5+;4.7;4.7;5;-
+export|14|Testperson11, Vorname11;4+; 1-;2.5;2.5;3;-
+export|14|Testperson12, Vorname12;4; 5;4.5;4.5;4;-
+sheet|15|1|exempt=False|29=3.1333333333333333333333333333,30=2.15,31=3.15|avg=2.8145|proposal=3|override=-|final=3
+sheet|15|2|exempt=True|29=-,30=-,31=-|avg=-|proposal=-|override=-|final=-
+sheet|15|3|exempt=False|29=3.65,30=2.15,31=3|avg=2.934|proposal=3|override=-|final=3
+sheet|15|4|exempt=False|29=3,30=2,31=3.15|avg=2.721|proposal=3|override=-|final=3
+sheet|15|5|exempt=False|29=1.5,30=1,31=4.4333333333333333333333333333|avg=2.3323333333333333333333333333|proposal=2|override=2|final=2
+sheet|15|6|exempt=False|29=5.3,30=1.85,31=3.65|avg=3.6005|proposal=4|override=-|final=4
+sheet|15|7|exempt=False|29=3.5,30=2.4333333333333333333333333333,31=3.2|avg=3.046|proposal=3|override=-|final=3
+sheet|15|8|exempt=False|29=3.5,30=2.5,31=3.7|avg=3.238|proposal=3|override=-|final=3
+sheet|15|9|exempt=False|29=3.3,30=2.7,31=2.85|avg=2.949|proposal=3|override=-|final=3
+sheet|15|10|exempt=False|29=3.5,30=2.6333333333333333333333333333,31=5.35|avg=3.843|proposal=4|override=5|final=5
+sheet|15|11|exempt=False|29=2.9,30=2.85,31=4.5|avg=3.4275|proposal=3|override=6|final=6
+sheet|15|12|exempt=False|29=3.5,30=1.7666666666666666666666666666,31=2.5|avg=2.588|proposal=3|override=-|final=3
+export|15|Testperson01, Vorname01;4+; 4; 2+;3.1333333333333333333333333333;2-; 2;2.15;1-; 5;3.15;2.8145;3;-
+export|15|Testperson03, Vorname03;2; 5-;3.65;1-; 3;2.15;2-; 4+; 3;3;2.934;3;-
+export|15|Testperson04, Vorname04;3-; 3+;3;2; 2;2;4-; 2;3.15;2.721;3;-
+export|15|Testperson05, Vorname05;1-; 2+;1.5;1; 1;1;4-; 5+; 4-;4.4333333333333333333333333333;2.3323333333333333333333333333;2;-
+export|15|Testperson06, Vorname06;5-;5.3;2; 2+;1.85;2-; 5;3.65;3.6005;4;-
+export|15|Testperson07, Vorname07;5; 2;3.5;2; 4-; 1;2.4333333333333333333333333333;5+; 2+;3.2;3.046;3;-
+export|15|Testperson08, Vorname08;3; 4;3.5;4; 1;2.5;4+; 4+;3.7;3.238;3;-
+export|15|Testperson09, Vorname09;3-;3.3;3+; 3+;2.7;2; 4+;2.85;2.949;3;-
+export|15|Testperson10, Vorname10;6; 1;3.5;1-; 5-; 1-;2.6333333333333333333333333333;6; 5+;5.35;3.843;5;-
+export|15|Testperson11, Vorname11;2+; 3-; 4+;2.9;2; 4+;2.85;5; 4;4.5;3.4275;6;-
+export|15|Testperson12, Vorname12;4-; 3+;3.5;2; 2; 1-;1.7666666666666666666666666666;1-; 4+;2.5;2.588;3;-
+sheet|16|1|exempt=False|32=4,33=4|avg=4|proposal=4|override=-|final=4
+sheet|16|2|exempt=False|32=2.65,33=2.35|avg=2.365|proposal=2|override=-|final=2
+sheet|16|3|exempt=False|32=2,33=2.8|avg=2.76|proposal=3|override=-|final=3
+sheet|16|4|exempt=False|32=3.15,33=4.2333333333333333333333333333|avg=4.1791666666666666666666666666|proposal=4|override=-|final=4
+sheet|16|5|exempt=False|32=3.8,33=2.3333333333333333333333333333|avg=2.4066666666666666666666666666|proposal=2|override=-|final=2
+sheet|16|6|exempt=False|32=3,33=4.1|avg=4.045|proposal=4|override=-|final=4
+sheet|16|7|exempt=False|32=2,33=4.35|avg=4.2325|proposal=4|override=-|final=4
+sheet|16|8|exempt=False|32=1.3,33=3.85|avg=3.7225|proposal=4|override=-|final=4
+sheet|16|9|exempt=False|32=4.3333333333333333333333333333,33=2.2333333333333333333333333333|avg=2.3383333333333333333333333333|proposal=2|override=-|final=2
+sheet|16|10|exempt=False|32=2.85,33=4.4333333333333333333333333333|avg=4.3541666666666666666666666666|proposal=4|override=-|final=4
+sheet|16|11|exempt=False|32=5,33=4.35|avg=4.3825|proposal=4|override=-|final=4
+sheet|16|12|exempt=False|32=4,33=4.1|avg=4.095|proposal=4|override=-|final=4
+export|16|Testperson01, Vorname01;4;4;4;4;4;4;-
+export|16|Testperson02, Vorname02;1; 4-;2.65;3+; 2;2.35;2.365;2;-
+export|16|Testperson03, Vorname03;2-; 2+;2;1-; 4-;2.8;2.76;3;-
+export|16|Testperson04, Vorname04;1; 5-;3.15;4+; 4+; 5-;4.2333333333333333333333333333;4.1791666666666666666666666666;4;-
+export|16|Testperson05, Vorname05;4-; 3-;3.8;1; 2+; 4-;2.3333333333333333333333333333;2.4066666666666666666666666666;2;-
+export|16|Testperson06, Vorname06;1+; 5-;3;6; 3; 3-;4.1;4.045;4;-
+export|16|Testperson07, Vorname07;3; 1;2;4; 5+;4.35;4.2325;4;-
+export|16|Testperson08, Vorname08;1-;1.3;5+; 3;3.85;3.7225;4;-
+export|16|Testperson09, Vorname09;5-; 3; 5+;4.3333333333333333333333333333;2+; 1; 4;2.2333333333333333333333333333;2.3383333333333333333333333333;2;-
+export|16|Testperson10, Vorname10;4+; 2;2.85;5-; 5-; 3+;4.4333333333333333333333333333;4.3541666666666666666666666666;4;-
+export|16|Testperson11, Vorname11;5;5;5+; 4;4.35;4.3825;4;-
+export|16|Testperson12, Vorname12;6; 2;4;2-; 5; 5;4.1;4.095;4;-
+sheet|17|13|exempt=False|34=4.3,35=4.35|avg=4.32|proposal=4|override=-|final=4
+sheet|17|14|exempt=False|34=4.5,35=3.7666666666666666666666666666|avg=4.2066666666666666666666666666|proposal=4|override=-|final=4
+sheet|17|15|exempt=False|34=2.5,35=4.2|avg=3.18|proposal=3|override=-|final=3
+sheet|17|16|exempt=False|34=4.65,35=3.15|avg=4.05|proposal=4|override=-|final=4
+sheet|17|17|exempt=False|34=1.35,35=2|avg=1.61|proposal=2|override=-|final=2
+sheet|17|18|exempt=False|34=6,35=2.7|avg=4.68|proposal=5|override=-|final=5
+sheet|17|19|exempt=False|34=1.65,35=3|avg=2.19|proposal=2|override=-|final=2
+sheet|17|20|exempt=False|34=3.65,35=4.85|avg=4.13|proposal=4|override=-|final=4
+sheet|17|21|exempt=False|34=2,35=4.15|avg=2.86|proposal=3|override=-|final=3
+export|17|Testperson-Neu, Vorname-Neu;4-;4.3;4; 5+;4.35;4.32;4;-
+export|17|Testperson14, Vorname14;5+; 4-;4.5;3-; 3; 5;3.7666666666666666666666666666;4.2066666666666666666666666666;4;-
+export|17|Testperson15, Vorname15;4-; 1+;2.5;2-; 6; 4-;4.2;3.18;3;-
+export|17|Testperson16, Vorname16;4-; 5;4.65;2-; 4;3.15;4.05;4;-
+export|17|Testperson17, Vorname17;2; 1+;1.35;2;2;1.61;2;-
+export|17|Testperson18, Vorname18;6;6;3+;2.7;4.68;5;-
+export|17|Testperson19, Vorname19;1-; 2;1.65;3;3;2.19;2;-
+export|17|Testperson20, Vorname20;4; 3-;3.65;5+; 5;4.85;4.13;4;-
+export|17|Testperson21, Vorname21;1+; 3-;2;2-; 6;4.15;2.86;3;-
+sheet|18|13|exempt=False|36=1.7,37=-|avg=1.7|proposal=2|override=-|final=2
+sheet|18|14|exempt=False|36=0.85,37=3.5|avg=1.645|proposal=2|override=-|final=2
+sheet|18|15|exempt=False|36=3.65,37=2.3333333333333333333333333333|avg=3.255|proposal=3|override=-|final=3
+sheet|18|16|exempt=False|36=3,37=2.6666666666666666666666666666|avg=2.9|proposal=3|override=-|final=3
+sheet|18|17|exempt=False|36=1,37=5.15|avg=2.245|proposal=2|override=-|final=2
+sheet|18|18|exempt=False|36=2.7,37=5.15|avg=3.435|proposal=3|override=-|final=3
+sheet|18|19|exempt=False|36=2.35,37=4.35|avg=2.95|proposal=3|override=-|final=3
+sheet|18|20|exempt=False|36=2.3,37=2.35|avg=2.315|proposal=2|override=-|final=2
+sheet|18|21|exempt=False|36=2.1,37=4|avg=2.67|proposal=3|override=-|final=3
+export|18|Testperson-Neu, Vorname-Neu;2+;1.7;-;-;1.7;2;-
+export|18|Testperson14, Vorname14;1+; 1;0.85;4-; 3+;3.5;1.645;2;-
+export|18|Testperson15, Vorname15;3; 4-;3.65;1; 5-; 1+;2.3333333333333333333333333333;3.255;3;-
+export|18|Testperson16, Vorname16;1+; 5-;3;1-; 4+; 3;2.6666666666666666666666666666;2.9;3;-
+export|18|Testperson17, Vorname17;1;1;6; 4-;5.15;2.245;2;-
+export|18|Testperson18, Vorname18;3+;2.7;5; 5-;5.15;3.435;3;-
+export|18|Testperson19, Vorname19;1; 4+;2.35;3+; 6;4.35;2.95;3;-
+export|18|Testperson20, Vorname20;2-;2.3;1+; 4;2.35;2.315;2;-
+export|18|Testperson21, Vorname21;2-; 3-; 1+;2.1;6; 2;4;2.67;3;-
+sheet|19|31|exempt=False|38=4.5,39=2.8|avg=3.99|proposal=4|override=-|final=4
+sheet|19|32|exempt=False|38=4.8,39=2.7|avg=4.17|proposal=4|override=-|final=4
+sheet|19|33|exempt=False|38=2.7,39=0.7|avg=2.1|proposal=2|override=-|final=2
+sheet|19|34|exempt=False|38=1.5,39=4.5|avg=2.4|proposal=2|override=-|final=2
+sheet|19|35|exempt=False|38=3,39=3.2|avg=3.06|proposal=3|override=-|final=3
+sheet|19|36|exempt=False|38=3.5,39=4|avg=3.65|proposal=4|override=-|final=4
+export|19|Testperson31, Vorname31;4-; 5+;4.5;4-; 1-;2.8;3.99;4;-
+export|19|Testperson32, Vorname32;5-; 4-;4.8;2+; 4+;2.7;4.17;4;-
+export|19|Testperson33, Vorname33;5+; 1+;2.7;1+;0.7;2.1;2;-
+export|19|Testperson34, Vorname34;2-; 1+;1.5;5+; 4-;4.5;2.4;2;-
+export|19|Testperson35, Vorname35;4; 3; 2;3;4+; 3+;3.2;3.06;3;-
+export|19|Testperson36, Vorname36;3-; 4+;3.5;4+; 4-;4;3.65;4;-
+sheet|20|37|exempt=False|40=2.3,41=5.15|avg=3.44|proposal=3|override=-|final=3
+sheet|20|38|exempt=False|40=3.35,41=3.35|avg=3.35|proposal=3|override=-|final=3
+sheet|20|39|exempt=False|40=3.5,41=2.6666666666666666666666666666|avg=3.1666666666666666666666666666|proposal=3|override=-|final=3
+sheet|20|40|exempt=False|40=4.7666666666666666666666666666,41=4|avg=4.46|proposal=4|override=-|final=4
+sheet|20|41|exempt=False|40=5.15,41=2.5|avg=4.09|proposal=4|override=-|final=4
+sheet|20|42|exempt=False|40=1,41=1.5|avg=1.2|proposal=1|override=-|final=1
+sheet|20|43|exempt=False|40=2.3,41=4.85|avg=3.32|proposal=3|override=2|final=2
+sheet|20|44|exempt=False|40=1.7666666666666666666666666666,41=4|avg=2.66|proposal=3|override=-|final=3
+sheet|20|45|exempt=False|40=5.65,41=4.65|avg=5.25|proposal=5|override=-|final=5
+sheet|20|46|exempt=False|40=2.6333333333333333333333333333,41=4.35|avg=3.32|proposal=3|override=-|final=3
+sheet|20|47|exempt=False|40=1.9,41=2.7|avg=2.22|proposal=2|override=-|final=2
+export|20|Testperson37, Vorname37;1-; 3-;2.3;5; 5-;5.15;3.44;3;-
+export|20|Testperson38, Vorname38;2+; 5;3.35;2; 5+;3.35;3.35;3;-
+export|20|Testperson39, Vorname39;2+; 5-;3.5;5; 1-; 2+;2.6666666666666666666666666666;3.1666666666666666666666666666;3;-
+export|20|Testperson40, Vorname40;5-; 4-; 5+;4.7666666666666666666666666666;4-; 4+;4;4.46;4;-
+export|20|Testperson41, Vorname41;4-; 6;5.15;2; 3;2.5;4.09;4;-
+export|20|Testperson42, Vorname42;1;1;2-; 1+;1.5;1.2;1;-
+export|20|Testperson43, Vorname43;2-; 2-;2.3;6; 4+;4.85;3.32;2;-
+export|20|Testperson44, Vorname44;2-; 1; 2;1.7666666666666666666666666666;5; 5-; 2+;4;2.66;3;-
+export|20|Testperson45, Vorname45;5-; 6;5.65;3-; 6;4.65;5.25;5;-
+export|20|Testperson46, Vorname46;2-; 1-; 4-;2.6333333333333333333333333333;4+; 5;4.35;3.32;3;-
+export|20|Testperson47, Vorname47;1-; 2+; 3+;1.9;5+; 1+;2.7;2.22;2;-
+sheet|21|37|exempt=False|42=2.85,43=2.85|avg=2.85|proposal=3|override=-|final=3
+sheet|21|38|exempt=False|42=4,43=4|avg=4|proposal=4|override=-|final=4
+sheet|21|39|exempt=False|42=2.35,43=4.5666666666666666666666666666|avg=3.015|proposal=3|override=-|final=3
+sheet|21|40|exempt=False|42=4.0333333333333333333333333333,43=2|avg=3.4233333333333333333333333333|proposal=3|override=-|final=3
+sheet|21|41|exempt=False|42=2.65,43=4.3333333333333333333333333333|avg=3.155|proposal=3|override=-|final=3
+sheet|21|42|exempt=False|42=2.35,43=3.85|avg=2.8|proposal=3|override=-|final=3
+sheet|21|43|exempt=False|42=4.3,43=3.5|avg=4.06|proposal=4|override=-|final=4
+sheet|21|44|exempt=False|42=2,43=2.3333333333333333333333333333|avg=2.1|proposal=2|override=-|final=2
+sheet|21|45|exempt=False|42=1.3,43=4|avg=2.11|proposal=2|override=-|final=2
+sheet|21|46|exempt=False|42=3.5,43=2|avg=3.05|proposal=3|override=3|final=3
+sheet|21|47|exempt=False|42=1.85,43=2.3|avg=1.985|proposal=2|override=-|final=2
+export|21|Testperson37, Vorname37;2; 4+;2.85;2; 4+;2.85;2.85;3;-
+export|21|Testperson38, Vorname38;5-; 3+;4;4;4;4;4;-
+export|21|Testperson39, Vorname39;4+; 1;2.35;5+; 4-; 5+;4.5666666666666666666666666666;3.015;3;-
+export|21|Testperson40, Vorname40;5+; 5+; 3+;4.0333333333333333333333333333;1-; 3+;2;3.4233333333333333333333333333;3;-
+export|21|Testperson41, Vorname41;3; 2-;2.65;3+; 5-; 5;4.3333333333333333333333333333;3.155;3;-
+export|21|Testperson42, Vorname42;2+; 3;2.35;4+; 4;3.85;2.8;3;-
+export|21|Testperson43, Vorname43;4-;4.3;5-; 2+;3.5;4.06;4;-
+export|21|Testperson44, Vorname44;2;2;1; 5+; 1-;2.3333333333333333333333333333;2.1;2;-
+export|21|Testperson45, Vorname45;1-;1.3;3; 5;4;2.11;2;-
+export|21|Testperson46, Vorname46;3-; 4+;3.5;2;2;3.05;3;-
+export|21|Testperson47, Vorname47;1; 3+;1.85;2-;2.3;1.985;2;-
+sheet|22|37|exempt=False|44=4.3|avg=4.3|proposal=4|override=-|final=4
+sheet|22|38|exempt=False|44=2.15|avg=2.15|proposal=2|override=-|final=2
+sheet|22|39|exempt=False|44=3.35|avg=3.35|proposal=3|override=-|final=3
+sheet|22|40|exempt=False|44=4.3|avg=4.3|proposal=4|override=4|final=4
+sheet|22|41|exempt=False|44=2.7666666666666666666666666666|avg=2.7666666666666666666666666666|proposal=3|override=-|final=3
+sheet|22|42|exempt=False|44=0.7|avg=0.7|proposal=1|override=-|final=1
+sheet|22|43|exempt=False|44=2.7666666666666666666666666666|avg=2.7666666666666666666666666666|proposal=3|override=-|final=3
+sheet|22|44|exempt=False|44=3.35|avg=3.35|proposal=3|override=-|final=3
+sheet|22|45|exempt=False|44=4.6666666666666666666666666666|avg=4.6666666666666666666666666666|proposal=5|override=-|final=5
+sheet|22|46|exempt=False|44=3.65|avg=3.65|proposal=4|override=4|final=4
+sheet|22|47|exempt=False|44=4.85|avg=4.85|proposal=5|override=-|final=5
+export|22|Testperson37, Vorname37;4-;4.3;4.3;4;-
+export|22|Testperson38, Vorname38;3-; 1;2.15;2.15;2;-
+export|22|Testperson39, Vorname39;2; 5+;3.35;3.35;3;-
+export|22|Testperson40, Vorname40;4-;4.3;4.3;4;-
+export|22|Testperson41, Vorname41;5-; 2+; 1-;2.7666666666666666666666666666;2.7666666666666666666666666666;3;-
+export|22|Testperson42, Vorname42;1+;0.7;0.7;1;-
+export|22|Testperson43, Vorname43;3-; 2-; 3+;2.7666666666666666666666666666;2.7666666666666666666666666666;3;-
+export|22|Testperson44, Vorname44;3+; 4;3.35;3.35;3;-
+export|22|Testperson45, Vorname45;3; 6; 5;4.6666666666666666666666666666;4.6666666666666666666666666666;5;-
+export|22|Testperson46, Vorname46;2; 5-;3.65;3.65;4;-
+export|22|Testperson47, Vorname47;4+; 6;4.85;4.85;5;-
+sheet|23|37|exempt=False|45=-,46=-|avg=-|proposal=-|override=-|final=-
+sheet|23|38|exempt=False|45=-,46=-|avg=-|proposal=-|override=-|final=-
+sheet|23|39|exempt=False|45=-,46=-|avg=-|proposal=-|override=-|final=-
+sheet|23|40|exempt=False|45=-,46=-|avg=-|proposal=-|override=-|final=-
+sheet|23|41|exempt=False|45=-,46=-|avg=-|proposal=-|override=-|final=-
+sheet|23|42|exempt=False|45=-,46=-|avg=-|proposal=-|override=-|final=-
+sheet|23|43|exempt=False|45=-,46=-|avg=-|proposal=-|override=-|final=-
+sheet|23|44|exempt=False|45=-,46=-|avg=-|proposal=-|override=-|final=-
+sheet|23|45|exempt=False|45=-,46=-|avg=-|proposal=-|override=-|final=-
+sheet|23|46|exempt=False|45=-,46=-|avg=-|proposal=-|override=-|final=-
+sheet|23|47|exempt=False|45=-,46=-|avg=-|proposal=-|override=-|final=-
+export|23|Testperson37, Vorname37;-;-;-;-;-;-;-
+export|23|Testperson38, Vorname38;-;-;-;-;-;-;-
+export|23|Testperson39, Vorname39;-;-;-;-;-;-;-
+export|23|Testperson40, Vorname40;-;-;-;-;-;-;-
+export|23|Testperson41, Vorname41;-;-;-;-;-;-;-
+export|23|Testperson42, Vorname42;-;-;-;-;-;-;-
+export|23|Testperson43, Vorname43;-;-;-;-;-;-;-
+export|23|Testperson44, Vorname44;-;-;-;-;-;-;-
+export|23|Testperson45, Vorname45;-;-;-;-;-;-;-
+export|23|Testperson46, Vorname46;-;-;-;-;-;-;-
+export|23|Testperson47, Vorname47;-;-;-;-;-;-;-
+sheet|24|37|exempt=False|47=-,48=-|avg=-|proposal=-|override=-|final=-
+sheet|24|38|exempt=False|47=-,48=-|avg=-|proposal=-|override=-|final=-
+sheet|24|39|exempt=False|47=-,48=-|avg=-|proposal=-|override=-|final=-
+sheet|24|40|exempt=False|47=-,48=-|avg=-|proposal=-|override=-|final=-
+sheet|24|41|exempt=False|47=-,48=-|avg=-|proposal=-|override=-|final=-
+sheet|24|42|exempt=False|47=-,48=-|avg=-|proposal=-|override=-|final=-
+sheet|24|43|exempt=False|47=-,48=-|avg=-|proposal=-|override=-|final=-
+sheet|24|44|exempt=False|47=-,48=-|avg=-|proposal=-|override=-|final=-
+sheet|24|45|exempt=False|47=-,48=-|avg=-|proposal=-|override=-|final=-
+sheet|24|46|exempt=False|47=-,48=-|avg=-|proposal=-|override=-|final=-
+sheet|24|47|exempt=False|47=-,48=-|avg=-|proposal=-|override=-|final=-
+export|24|Testperson37, Vorname37;-;-;-;-;-;-;-
+export|24|Testperson38, Vorname38;-;-;-;-;-;-;-
+export|24|Testperson39, Vorname39;-;-;-;-;-;-;-
+export|24|Testperson40, Vorname40;-;-;-;-;-;-;-
+export|24|Testperson41, Vorname41;-;-;-;-;-;-;-
+export|24|Testperson42, Vorname42;-;-;-;-;-;-;-
+export|24|Testperson43, Vorname43;-;-;-;-;-;-;-
+export|24|Testperson44, Vorname44;-;-;-;-;-;-;-
+export|24|Testperson45, Vorname45;-;-;-;-;-;-;-
+export|24|Testperson46, Vorname46;-;-;-;-;-;-;-
+export|24|Testperson47, Vorname47;-;-;-;-;-;-;-
+sheet|25|37|exempt=False|49=-|avg=-|proposal=-|override=-|final=-
+sheet|25|38|exempt=False|49=-|avg=-|proposal=-|override=-|final=-
+sheet|25|39|exempt=False|49=-|avg=-|proposal=-|override=-|final=-
+sheet|25|40|exempt=False|49=-|avg=-|proposal=-|override=-|final=-
+sheet|25|41|exempt=False|49=-|avg=-|proposal=-|override=-|final=-
+sheet|25|42|exempt=False|49=-|avg=-|proposal=-|override=-|final=-
+sheet|25|43|exempt=False|49=-|avg=-|proposal=-|override=-|final=-
+sheet|25|44|exempt=False|49=-|avg=-|proposal=-|override=-|final=-
+sheet|25|45|exempt=False|49=-|avg=-|proposal=-|override=-|final=-
+sheet|25|46|exempt=False|49=-|avg=-|proposal=-|override=-|final=-
+sheet|25|47|exempt=False|49=-|avg=-|proposal=-|override=-|final=-
+export|25|Testperson37, Vorname37;-;-;-;-;-
+export|25|Testperson38, Vorname38;-;-;-;-;-
+export|25|Testperson39, Vorname39;-;-;-;-;-
+export|25|Testperson40, Vorname40;-;-;-;-;-
+export|25|Testperson41, Vorname41;-;-;-;-;-
+export|25|Testperson42, Vorname42;-;-;-;-;-
+export|25|Testperson43, Vorname43;-;-;-;-;-
+export|25|Testperson44, Vorname44;-;-;-;-;-
+export|25|Testperson45, Vorname45;-;-;-;-;-
+export|25|Testperson46, Vorname46;-;-;-;-;-
+export|25|Testperson47, Vorname47;-;-;-;-;-
+student|1|1|1|exempt=False|1=4.8,2=4.3|avg=4.6|proposal=5|final=5
+student|1|1|2|exempt=False|3=4.3,4=2.675|avg=3.8125|proposal=4|final=4
+student|1|1|3|exempt=True|5=-|avg=-|proposal=-|final=-
+student|1|1|4|exempt=False|6=3,7=1.325,8=2.7|avg=2.34525|proposal=2|final=2
+student|1|1|11|exempt=False|21=-,22=-|avg=-|proposal=-|final=-
+student|2|1|1|exempt=False|1=3.15,2=2.3333333333333333333333333333|avg=2.8233333333333333333333333333|proposal=3|final=3
+student|2|1|2|exempt=False|3=3.3333333333333333333333333333,4=4.75|avg=3.7583333333333333333333333333|proposal=4|final=4
+student|2|1|3|exempt=False|5=1.7|avg=1.7|proposal=2|final=2
+student|2|1|4|exempt=True|6=-,7=-,8=-|avg=-|proposal=-|final=-
+student|2|1|11|exempt=False|21=-,22=-|avg=-|proposal=-|final=-
+student|3|1|1|exempt=False|1=3.175,2=4.6|avg=3.745|proposal=4|final=4
+student|3|1|2|exempt=False|3=3.8666666666666666666666666666,4=4.1|avg=3.9366666666666666666666666666|proposal=4|final=4
+student|3|1|3|exempt=False|5=1|avg=1|proposal=1|final=1
+student|3|1|4|exempt=False|6=3.825,7=3.9,8=2.7|avg=3.46725|proposal=3|final=3
+student|3|1|11|exempt=False|21=1.7666666666666666666666666666,22=2.5333333333333333333333333333|avg=2.495|proposal=3|final=3
+student|4|1|1|exempt=False|1=1.85,2=3.1|avg=2.35|proposal=2|final=2
+student|4|1|2|exempt=False|3=2.5,4=2|avg=2.35|proposal=2|final=2
+student|4|1|3|exempt=False|5=1.6666666666666666666666666666|avg=1.6666666666666666666666666666|proposal=2|final=2
+student|4|1|4|exempt=False|6=4.25,7=1.5666666666666666666666666666,8=1.6666666666666666666666666666|avg=2.4861666666666666666666666666|proposal=2|final=2
+student|4|1|11|exempt=False|21=-,22=-|avg=-|proposal=-|final=-
+student|5|1|1|exempt=False|1=4.5666666666666666666666666666,2=3|avg=3.94|proposal=4|final=4
+student|5|1|2|exempt=False|3=2.5,4=3.4333333333333333333333333333|avg=2.78|proposal=3|final=3
+student|5|1|3|exempt=False|5=2|avg=2|proposal=2|final=2
+student|5|1|4|exempt=False|6=4.7666666666666666666666666666,7=1.4333333333333333333333333333,8=1.65|avg=2.607|proposal=3|final=3
+student|5|1|11|exempt=False|21=-,22=-|avg=-|proposal=-|final=-
+student|6|1|1|exempt=False|1=2.3333333333333333333333333333,2=4.7666666666666666666666666666|avg=3.3066666666666666666666666666|proposal=3|final=3
+student|6|1|2|exempt=False|3=2.35,4=4.8|avg=3.085|proposal=3|final=3
+student|6|1|3|exempt=False|5=3.7666666666666666666666666666|avg=3.7666666666666666666666666666|proposal=4|final=4
+student|6|1|4|exempt=False|6=3,7=1.75,8=2.8|avg=2.5195|proposal=3|final=3
+student|6|1|11|exempt=False|21=-,22=-|avg=-|proposal=-|final=-
+student|7|1|1|exempt=False|1=2.9,2=2.7666666666666666666666666666|avg=2.8466666666666666666666666666|proposal=3|final=3
+student|7|1|2|exempt=False|3=3,4=2.4|avg=2.82|proposal=3|final=3
+student|7|1|3|exempt=False|5=1.6666666666666666666666666666|avg=1.6666666666666666666666666666|proposal=2|final=2
+student|7|1|4|exempt=False|6=2.5333333333333333333333333333,7=3.2333333333333333333333333333,8=3.65|avg=3.144|proposal=3|final=3
+student|7|1|11|exempt=False|21=-,22=-|avg=-|proposal=-|final=-
+student|8|1|1|exempt=False|1=2.2333333333333333333333333333,2=4.075|avg=2.97|proposal=3|final=3
+student|8|1|2|exempt=False|3=1.85,4=1.6666666666666666666666666666|avg=1.795|proposal=2|final=2
+student|8|1|3|exempt=False|5=5.3|avg=5.3|proposal=5|final=5
+student|8|1|4|exempt=False|6=1.85,7=2.4333333333333333333333333333,8=3.35|avg=2.5525|proposal=3|final=3
+student|8|1|11|exempt=False|21=-,22=-|avg=-|proposal=-|final=-
+student|9|1|1|exempt=False|1=2.35,2=4.8666666666666666666666666666|avg=3.3566666666666666666666666666|proposal=3|final=3
+student|9|1|2|exempt=False|3=3,4=3.3333333333333333333333333333|avg=3.1|proposal=3|final=3
+student|9|1|3|exempt=False|5=4.7|avg=4.7|proposal=5|final=5
+student|9|1|4|exempt=False|6=5.15,7=3.7666666666666666666666666666,8=2.35|avg=3.7415|proposal=4|final=4
+student|9|1|11|exempt=False|21=-,22=-|avg=-|proposal=-|final=-
+student|10|1|1|exempt=False|1=1.9,2=5.15|avg=3.2|proposal=3|final=3
+student|10|1|2|exempt=False|3=2,4=4|avg=2.6|proposal=3|final=3
+student|10|1|3|exempt=False|5=1.65|avg=1.65|proposal=2|final=2
+student|10|1|4|exempt=False|6=2.6666666666666666666666666666,7=2.6666666666666666666666666666,8=2.8|avg=2.712|proposal=3|final=3
+student|10|1|11|exempt=False|21=-,22=-|avg=-|proposal=-|final=-
+student|11|1|1|exempt=False|1=1.5,2=4.5|avg=2.7|proposal=3|final=3
+student|11|1|2|exempt=False|3=6,4=2.2333333333333333333333333333|avg=4.87|proposal=5|final=5
+student|11|1|3|exempt=False|5=1|avg=1|proposal=1|final=1
+student|11|1|4|exempt=False|6=4.075,7=3.4333333333333333333333333333,8=1.2|avg=2.88575|proposal=3|final=3
+student|11|1|11|exempt=False|21=-,22=-|avg=-|proposal=-|final=-
+student|12|1|1|exempt=False|1=2.775,2=2.3|avg=2.585|proposal=3|final=3
+student|12|1|2|exempt=False|3=3.1,4=3.7666666666666666666666666666|avg=3.3|proposal=3|final=3
+student|12|1|3|exempt=False|5=1.7|avg=1.7|proposal=2|final=2
+student|12|1|4|exempt=False|6=2,7=2,8=3.5333333333333333333333333333|avg=2.5213333333333333333333333333|proposal=3|final=3
+student|12|1|11|exempt=False|21=-,22=-|avg=-|proposal=-|final=-
+student|13|1|5|exempt=False|9=1.5666666666666666666666666666,10=2|avg=1.74|proposal=2|final=2
+student|13|1|6|exempt=False|11=4,12=1.85|avg=3.355|proposal=3|final=3
+student|14|1|5|exempt=False|9=3.3333333333333333333333333333,10=3.25|avg=3.3|proposal=3|final=3
+student|14|1|6|exempt=False|11=4.2,12=3.4666666666666666666666666666|avg=3.98|proposal=4|final=4
+student|15|1|5|exempt=False|9=1.7,10=2.2333333333333333333333333333|avg=1.9133333333333333333333333333|proposal=2|final=2
+student|15|1|6|exempt=False|11=3.3,12=3|avg=3.21|proposal=3|final=3
+student|16|1|5|exempt=False|9=2.35,10=3.5333333333333333333333333333|avg=2.8233333333333333333333333333|proposal=3|final=3
+student|16|1|6|exempt=False|11=3.3333333333333333333333333333,12=2.7666666666666666666666666666|avg=3.1633333333333333333333333333|proposal=3|final=3
+student|17|1|5|exempt=False|9=1.65,10=4.1333333333333333333333333333|avg=2.6433333333333333333333333333|proposal=3|final=3
+student|17|1|6|exempt=False|11=4,12=2.85|avg=3.655|proposal=4|final=4
+student|18|1|5|exempt=False|9=3.7,10=1.8|avg=2.94|proposal=3|final=3
+student|18|1|6|exempt=False|11=3.35,12=1.2|avg=2.705|proposal=3|final=3
+student|19|1|5|exempt=False|9=1,10=2.325|avg=1.53|proposal=2|final=2
+student|19|1|6|exempt=False|11=2.9,12=2|avg=2.63|proposal=3|final=3
+student|20|1|5|exempt=False|9=1,10=2.3333333333333333333333333333|avg=1.5333333333333333333333333333|proposal=2|final=2
+student|20|1|6|exempt=False|11=4.65,12=5.7666666666666666666666666666|avg=4.985|proposal=5|final=3
+student|21|1|5|exempt=False|9=1.3,10=3.4333333333333333333333333333|avg=2.1533333333333333333333333333|proposal=2|final=2
+student|21|1|6|exempt=False|11=2.3333333333333333333333333333,12=2|avg=2.2333333333333333333333333333|proposal=2|final=2
+student|22|1|5|exempt=False|9=3,10=2.5333333333333333333333333333|avg=2.8133333333333333333333333333|proposal=3|final=3
+student|22|1|6|exempt=False|11=4,12=2.75|avg=3.625|proposal=4|final=4
+student|23|1|7|exempt=False|13=3.2,14=3.5|avg=3.32|proposal=3|final=3
+student|23|1|8|exempt=False|15=1,16=3.8666666666666666666666666666,17=4.15|avg=3.017|proposal=3|final=3
+student|24|1|7|exempt=False|13=4,14=4.7|avg=4.28|proposal=4|final=4
+student|24|1|8|exempt=False|15=4.2333333333333333333333333333,16=2.25,17=3|avg=3.1595|proposal=3|final=3
+student|25|1|7|exempt=False|13=3.2,14=3.9|avg=3.48|proposal=3|final=3
+student|25|1|8|exempt=False|15=2.675,16=1,17=2.9|avg=2.19875|proposal=2|final=2
+student|26|1|7|exempt=False|13=3.15,14=3.3666666666666666666666666666|avg=3.2366666666666666666666666666|proposal=3|final=3
+student|26|1|8|exempt=False|15=4.7666666666666666666666666666,16=2.7,17=3.6666666666666666666666666666|avg=3.7106666666666666666666666666|proposal=4|final=4
+student|27|1|7|exempt=False|13=3.15,14=5.65|avg=4.15|proposal=4|final=4
+student|27|1|8|exempt=False|15=4,16=2.9,17=3|avg=3.297|proposal=3|final=3
+student|28|1|7|exempt=False|13=3.7,14=4.2333333333333333333333333333|avg=3.9133333333333333333333333333|proposal=4|final=4
+student|28|1|8|exempt=False|15=1.8,16=2.4333333333333333333333333333,17=3.5333333333333333333333333333|avg=2.5983333333333333333333333333|proposal=3|final=3
+student|29|1|7|exempt=False|13=2,14=0.7|avg=1.48|proposal=1|final=6
+student|29|1|8|exempt=False|15=2.325,16=2,17=3.25|avg=2.53225|proposal=3|final=3
+student|30|1|7|exempt=False|13=3.5,14=3|avg=3.3|proposal=3|final=3
+student|30|1|8|exempt=False|15=3,16=2.9,17=1.5666666666666666666666666666|avg=2.4796666666666666666666666666|proposal=2|final=5
+student|31|1|9|exempt=False|18=2.35,19=2.35|avg=2.35|proposal=2|final=2
+student|32|1|9|exempt=False|18=2.8,19=3|avg=2.86|proposal=3|final=3
+student|33|1|9|exempt=False|18=2.9,19=2.8|avg=2.87|proposal=3|final=2
+student|34|1|9|exempt=False|18=4.5333333333333333333333333333,19=3.3333333333333333333333333333|avg=4.1733333333333333333333333333|proposal=4|final=4
+student|35|1|9|exempt=False|18=1.7,19=3.3333333333333333333333333333|avg=2.19|proposal=2|final=2
+student|36|1|9|exempt=False|18=5.575,19=2.7666666666666666666666666666|avg=4.7325|proposal=5|final=5
+student|1|2|12|exempt=False|24=2.85,25=3.6666666666666666666666666666|avg=3.1766666666666666666666666666|proposal=3|final=3
+student|1|2|13|exempt=False|26=3.3,27=-|avg=3.3|proposal=3|final=3
+student|1|2|14|exempt=True|28=-|avg=-|proposal=-|final=-
+student|1|2|15|exempt=False|29=3.1333333333333333333333333333,30=2.15,31=3.15|avg=2.8145|proposal=3|final=3
+student|1|2|16|exempt=False|32=4,33=4|avg=4|proposal=4|final=4
+student|2|2|12|exempt=False|24=4,25=3.3333333333333333333333333333|avg=3.7333333333333333333333333333|proposal=4|final=4
+student|2|2|13|exempt=False|26=2,27=1.65|avg=1.895|proposal=2|final=2
+student|2|2|14|exempt=False|28=3|avg=3|proposal=3|final=3
+student|2|2|15|exempt=True|29=-,30=-,31=-|avg=-|proposal=-|final=-
+student|2|2|16|exempt=False|32=2.65,33=2.35|avg=2.365|proposal=2|final=2
+student|3|2|12|exempt=False|24=3.15,25=1.8|avg=2.61|proposal=3|final=3
+student|3|2|13|exempt=False|26=1,27=2.7|avg=1.51|proposal=2|final=2
+student|3|2|14|exempt=False|28=3.5|avg=3.5|proposal=4|final=4
+student|3|2|15|exempt=False|29=3.65,30=2.15,31=3|avg=2.934|proposal=3|final=3
+student|3|2|16|exempt=False|32=2,33=2.8|avg=2.76|proposal=3|final=3
+student|4|2|12|exempt=False|24=2.85,25=1|avg=2.11|proposal=2|final=2
+student|4|2|13|exempt=False|26=3.7,27=4|avg=3.79|proposal=4|final=4
+student|4|2|14|exempt=False|28=1.85|avg=1.85|proposal=2|final=1
+student|4|2|15|exempt=False|29=3,30=2,31=3.15|avg=2.721|proposal=3|final=3
+student|4|2|16|exempt=False|32=3.15,33=4.2333333333333333333333333333|avg=4.1791666666666666666666666666|proposal=4|final=4
+student|5|2|12|exempt=False|24=1,25=3.15|avg=1.86|proposal=2|final=6
+student|5|2|13|exempt=False|26=2.8,27=2.5|avg=2.71|proposal=3|final=3
+student|5|2|14|exempt=False|28=1.5|avg=1.5|proposal=2|final=2
+student|5|2|15|exempt=False|29=1.5,30=1,31=4.4333333333333333333333333333|avg=2.3323333333333333333333333333|proposal=2|final=2
+student|5|2|16|exempt=False|32=3.8,33=2.3333333333333333333333333333|avg=2.4066666666666666666666666666|proposal=2|final=2
+student|6|2|12|exempt=False|24=3.85,25=4.35|avg=4.05|proposal=4|final=4
+student|6|2|13|exempt=False|26=3.35,27=4.7|avg=3.755|proposal=4|final=4
+student|6|2|14|exempt=False|28=4|avg=4|proposal=4|final=4
+student|6|2|15|exempt=False|29=5.3,30=1.85,31=3.65|avg=3.6005|proposal=4|final=4
+student|6|2|16|exempt=False|32=3,33=4.1|avg=4.045|proposal=4|final=4
+student|7|2|12|exempt=False|24=2.85,25=1.35|avg=2.25|proposal=2|final=2
+student|7|2|13|exempt=False|26=2.35,27=3.35|avg=2.65|proposal=3|final=3
+student|7|2|14|exempt=False|28=1.8666666666666666666666666666|avg=1.8666666666666666666666666666|proposal=2|final=2
+student|7|2|15|exempt=False|29=3.5,30=2.4333333333333333333333333333,31=3.2|avg=3.046|proposal=3|final=3
+student|7|2|16|exempt=False|32=2,33=4.35|avg=4.2325|proposal=4|final=4
+student|8|2|12|exempt=False|24=4.8,25=1.85|avg=3.62|proposal=4|final=4
+student|8|2|13|exempt=False|26=2.3,27=5|avg=3.11|proposal=3|final=3
+student|8|2|14|exempt=False|28=2.35|avg=2.35|proposal=2|final=2
+student|8|2|15|exempt=False|29=3.5,30=2.5,31=3.7|avg=3.238|proposal=3|final=3
+student|8|2|16|exempt=False|32=1.3,33=3.85|avg=3.7225|proposal=4|final=4
+student|9|2|12|exempt=False|24=3,25=3|avg=3|proposal=3|final=3
+student|9|2|13|exempt=False|26=3.5,27=2.65|avg=3.245|proposal=3|final=3
+student|9|2|14|exempt=False|28=4.65|avg=4.65|proposal=5|final=5
+student|9|2|15|exempt=False|29=3.3,30=2.7,31=2.85|avg=2.949|proposal=3|final=3
+student|9|2|16|exempt=False|32=4.3333333333333333333333333333,33=2.2333333333333333333333333333|avg=2.3383333333333333333333333333|proposal=2|final=2
+student|10|2|12|exempt=False|24=3.3,25=5.65|avg=4.24|proposal=4|final=4
+student|10|2|13|exempt=False|26=6,27=1.5|avg=4.65|proposal=5|final=5
+student|10|2|14|exempt=False|28=4.7|avg=4.7|proposal=5|final=5
+student|10|2|15|exempt=False|29=3.5,30=2.6333333333333333333333333333,31=5.35|avg=3.843|proposal=4|final=5
+student|10|2|16|exempt=False|32=2.85,33=4.4333333333333333333333333333|avg=4.3541666666666666666666666666|proposal=4|final=4
+student|11|2|12|exempt=False|24=5.15,25=3.7|avg=4.57|proposal=5|final=5
+student|11|2|13|exempt=False|26=4.5,27=2.65|avg=3.945|proposal=4|final=4
+student|11|2|14|exempt=False|28=2.5|avg=2.5|proposal=3|final=3
+student|11|2|15|exempt=False|29=2.9,30=2.85,31=4.5|avg=3.4275|proposal=3|final=6
+student|11|2|16|exempt=False|32=5,33=4.35|avg=4.3825|proposal=4|final=4
+student|12|2|12|exempt=False|24=2.85,25=2.2333333333333333333333333333|avg=2.6033333333333333333333333333|proposal=3|final=3
+student|12|2|13|exempt=False|26=2.7,27=3.3|avg=2.88|proposal=3|final=3
+student|12|2|14|exempt=False|28=4.5|avg=4.5|proposal=5|final=4
+student|12|2|15|exempt=False|29=3.5,30=1.7666666666666666666666666666,31=2.5|avg=2.588|proposal=3|final=3
+student|12|2|16|exempt=False|32=4,33=4.1|avg=4.095|proposal=4|final=4
+student|13|2|17|exempt=False|34=4.3,35=4.35|avg=4.32|proposal=4|final=4
+student|13|2|18|exempt=False|36=1.7,37=-|avg=1.7|proposal=2|final=2
+student|14|2|17|exempt=False|34=4.5,35=3.7666666666666666666666666666|avg=4.2066666666666666666666666666|proposal=4|final=4
+student|14|2|18|exempt=False|36=0.85,37=3.5|avg=1.645|proposal=2|final=2
+student|15|2|17|exempt=False|34=2.5,35=4.2|avg=3.18|proposal=3|final=3
+student|15|2|18|exempt=False|36=3.65,37=2.3333333333333333333333333333|avg=3.255|proposal=3|final=3
+student|16|2|17|exempt=False|34=4.65,35=3.15|avg=4.05|proposal=4|final=4
+student|16|2|18|exempt=False|36=3,37=2.6666666666666666666666666666|avg=2.9|proposal=3|final=3
+student|17|2|17|exempt=False|34=1.35,35=2|avg=1.61|proposal=2|final=2
+student|17|2|18|exempt=False|36=1,37=5.15|avg=2.245|proposal=2|final=2
+student|18|2|17|exempt=False|34=6,35=2.7|avg=4.68|proposal=5|final=5
+student|18|2|18|exempt=False|36=2.7,37=5.15|avg=3.435|proposal=3|final=3
+student|19|2|17|exempt=False|34=1.65,35=3|avg=2.19|proposal=2|final=2
+student|19|2|18|exempt=False|36=2.35,37=4.35|avg=2.95|proposal=3|final=3
+student|20|2|17|exempt=False|34=3.65,35=4.85|avg=4.13|proposal=4|final=4
+student|20|2|18|exempt=False|36=2.3,37=2.35|avg=2.315|proposal=2|final=2
+student|21|2|17|exempt=False|34=2,35=4.15|avg=2.86|proposal=3|final=3
+student|21|2|18|exempt=False|36=2.1,37=4|avg=2.67|proposal=3|final=3
+student|31|2|19|exempt=False|38=4.5,39=2.8|avg=3.99|proposal=4|final=4
+student|32|2|19|exempt=False|38=4.8,39=2.7|avg=4.17|proposal=4|final=4
+student|33|2|19|exempt=False|38=2.7,39=0.7|avg=2.1|proposal=2|final=2
+student|34|2|19|exempt=False|38=1.5,39=4.5|avg=2.4|proposal=2|final=2
+student|35|2|19|exempt=False|38=3,39=3.2|avg=3.06|proposal=3|final=3
+student|36|2|19|exempt=False|38=3.5,39=4|avg=3.65|proposal=4|final=4
+student|37|2|20|exempt=False|40=2.3,41=5.15|avg=3.44|proposal=3|final=3
+student|37|2|21|exempt=False|42=2.85,43=2.85|avg=2.85|proposal=3|final=3
+student|37|2|22|exempt=False|44=4.3|avg=4.3|proposal=4|final=4
+student|38|2|20|exempt=False|40=3.35,41=3.35|avg=3.35|proposal=3|final=3
+student|38|2|21|exempt=False|42=4,43=4|avg=4|proposal=4|final=4
+student|38|2|22|exempt=False|44=2.15|avg=2.15|proposal=2|final=2
+student|39|2|20|exempt=False|40=3.5,41=2.6666666666666666666666666666|avg=3.1666666666666666666666666666|proposal=3|final=3
+student|39|2|21|exempt=False|42=2.35,43=4.5666666666666666666666666666|avg=3.015|proposal=3|final=3
+student|39|2|22|exempt=False|44=3.35|avg=3.35|proposal=3|final=3
+student|40|2|20|exempt=False|40=4.7666666666666666666666666666,41=4|avg=4.46|proposal=4|final=4
+student|40|2|21|exempt=False|42=4.0333333333333333333333333333,43=2|avg=3.4233333333333333333333333333|proposal=3|final=3
+student|40|2|22|exempt=False|44=4.3|avg=4.3|proposal=4|final=4
+student|41|2|20|exempt=False|40=5.15,41=2.5|avg=4.09|proposal=4|final=4
+student|41|2|21|exempt=False|42=2.65,43=4.3333333333333333333333333333|avg=3.155|proposal=3|final=3
+student|41|2|22|exempt=False|44=2.7666666666666666666666666666|avg=2.7666666666666666666666666666|proposal=3|final=3
+student|42|2|20|exempt=False|40=1,41=1.5|avg=1.2|proposal=1|final=1
+student|42|2|21|exempt=False|42=2.35,43=3.85|avg=2.8|proposal=3|final=3
+student|42|2|22|exempt=False|44=0.7|avg=0.7|proposal=1|final=1
+student|43|2|20|exempt=False|40=2.3,41=4.85|avg=3.32|proposal=3|final=2
+student|43|2|21|exempt=False|42=4.3,43=3.5|avg=4.06|proposal=4|final=4
+student|43|2|22|exempt=False|44=2.7666666666666666666666666666|avg=2.7666666666666666666666666666|proposal=3|final=3
+student|44|2|20|exempt=False|40=1.7666666666666666666666666666,41=4|avg=2.66|proposal=3|final=3
+student|44|2|21|exempt=False|42=2,43=2.3333333333333333333333333333|avg=2.1|proposal=2|final=2
+student|44|2|22|exempt=False|44=3.35|avg=3.35|proposal=3|final=3
+student|45|2|20|exempt=False|40=5.65,41=4.65|avg=5.25|proposal=5|final=5
+student|45|2|21|exempt=False|42=1.3,43=4|avg=2.11|proposal=2|final=2
+student|45|2|22|exempt=False|44=4.6666666666666666666666666666|avg=4.6666666666666666666666666666|proposal=5|final=5
+student|46|2|20|exempt=False|40=2.6333333333333333333333333333,41=4.35|avg=3.32|proposal=3|final=3
+student|46|2|21|exempt=False|42=3.5,43=2|avg=3.05|proposal=3|final=3
+student|46|2|22|exempt=False|44=3.65|avg=3.65|proposal=4|final=4
+student|47|2|20|exempt=False|40=1.9,41=2.7|avg=2.22|proposal=2|final=2
+student|47|2|21|exempt=False|42=1.85,43=2.3|avg=1.985|proposal=2|final=2
+student|47|2|22|exempt=False|44=4.85|avg=4.85|proposal=5|final=5
+student|37|3|23|exempt=False|45=-,46=-|avg=-|proposal=-|final=-
+student|37|3|24|exempt=False|47=-,48=-|avg=-|proposal=-|final=-
+student|37|3|25|exempt=False|49=-|avg=-|proposal=-|final=-
+student|38|3|23|exempt=False|45=-,46=-|avg=-|proposal=-|final=-
+student|38|3|24|exempt=False|47=-,48=-|avg=-|proposal=-|final=-
+student|38|3|25|exempt=False|49=-|avg=-|proposal=-|final=-
+student|39|3|23|exempt=False|45=-,46=-|avg=-|proposal=-|final=-
+student|39|3|24|exempt=False|47=-,48=-|avg=-|proposal=-|final=-
+student|39|3|25|exempt=False|49=-|avg=-|proposal=-|final=-
+student|40|3|23|exempt=False|45=-,46=-|avg=-|proposal=-|final=-
+student|40|3|24|exempt=False|47=-,48=-|avg=-|proposal=-|final=-
+student|40|3|25|exempt=False|49=-|avg=-|proposal=-|final=-
+student|41|3|23|exempt=False|45=-,46=-|avg=-|proposal=-|final=-
+student|41|3|24|exempt=False|47=-,48=-|avg=-|proposal=-|final=-
+student|41|3|25|exempt=False|49=-|avg=-|proposal=-|final=-
+student|42|3|23|exempt=False|45=-,46=-|avg=-|proposal=-|final=-
+student|42|3|24|exempt=False|47=-,48=-|avg=-|proposal=-|final=-
+student|42|3|25|exempt=False|49=-|avg=-|proposal=-|final=-
+student|43|3|23|exempt=False|45=-,46=-|avg=-|proposal=-|final=-
+student|43|3|24|exempt=False|47=-,48=-|avg=-|proposal=-|final=-
+student|43|3|25|exempt=False|49=-|avg=-|proposal=-|final=-
+student|44|3|23|exempt=False|45=-,46=-|avg=-|proposal=-|final=-
+student|44|3|24|exempt=False|47=-,48=-|avg=-|proposal=-|final=-
+student|44|3|25|exempt=False|49=-|avg=-|proposal=-|final=-
+student|45|3|23|exempt=False|45=-,46=-|avg=-|proposal=-|final=-
+student|45|3|24|exempt=False|47=-,48=-|avg=-|proposal=-|final=-
+student|45|3|25|exempt=False|49=-|avg=-|proposal=-|final=-
+student|46|3|23|exempt=False|45=-,46=-|avg=-|proposal=-|final=-
+student|46|3|24|exempt=False|47=-,48=-|avg=-|proposal=-|final=-
+student|46|3|25|exempt=False|49=-|avg=-|proposal=-|final=-
+student|47|3|23|exempt=False|45=-,46=-|avg=-|proposal=-|final=-
+student|47|3|24|exempt=False|47=-,48=-|avg=-|proposal=-|final=-
+student|47|3|25|exempt=False|49=-|avg=-|proposal=-|final=-

@@ -19,6 +19,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- The school that a released beta wrote, and what it computed; see ReleasedBetaUpgradeTests. -->
+    <None Include="Data\Migrations\ReleasedBeta\*" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\NexGrades.Data\NexGrades.Data.csproj" />
     <ProjectReference Include="..\NexGrades.Domain\NexGrades.Domain.csproj" />
   </ItemGroup>

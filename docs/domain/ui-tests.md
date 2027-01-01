@@ -166,7 +166,8 @@ request.
 
 The job runs in three parts side by side, so that each stays well under its limit of 10 minutes: `grades` runs the
 tests in `Grades/`, `categories` the tests of nested categories and grade levels (`Nested*`, `GradeLevelTests`), and
-`other` all the rest. The filters are complementary, so no test can fall out of all of them. When the tests of one part
+`other` all the rest. A test in `Grades/` belongs to `grades` whatever its name, and the filters are complementary and
+disjoint, so every test runs in exactly one part. When the tests of one part
 need more than 5 minutes, split that part again in the same way.
 
 A run started by hand (**Run workflow**, or `gh workflow run ci.yml --ref <branch>`) also prints one overview image of
