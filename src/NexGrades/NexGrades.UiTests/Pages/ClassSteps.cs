@@ -1,4 +1,5 @@
 using NexGrades.UiTests.Harness;
+using NexGrades.UiTests.Seeding;
 
 namespace NexGrades.UiTests.Pages;
 
@@ -18,6 +19,14 @@ internal sealed class ClassSteps(AppSession app)
     /// <summary>The accessible name of a class's row. The cohort keeps the first name of the class.</summary>
     public string Row(string className, string? cohort = null) =>
         Variant.Format("Classes_Overview_Row_A11y_Format", className, cohort ?? className);
+
+    /// <summary>The accessible name of an enrolled student's row on the page of the class.</summary>
+    public string StudentRow(SheetStudent student, DateOnly joinedOn) =>
+        Variant.Format("Classes_ClassPage_Student_A11y_Format", student.RowName, joinedOn.ToString("d", Variant.FormatCulture));
+
+    /// <summary>The accessible name of the button that changes a student's joined date.</summary>
+    public string EditJoinedOn(SheetStudent student) =>
+        Variant.Format("Classes_ClassPage_JoinedOn_Edit_Row_A11y_Format", student.RowName);
 
     /// <summary>Opens an Active class of the year the page shows, which is the Active one at first.</summary>
     public void Open(string className, string? cohort = null)

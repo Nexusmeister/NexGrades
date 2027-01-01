@@ -28,7 +28,7 @@ public class YearLockInputTests
             classes.OpenInYear(plan.YearLabel, SheetPlan.ClassName);
             new YearLockSteps(app).Unlock(Reason);
             var joinedOn = plan.FirstDay.AddDays(3);
-            app.ClickInEntry(null, Anna.RowName, ClosedYearTests.EditJoinedOn(variant));
+            app.ClickInEntry("Class.ActiveGrid", classes.StudentRow(Anna, plan.FirstDay), classes.EditJoinedOn(Anna));
             app.SetDate("Class.JoinedOn.Date", joinedOn);
             LockAndUnlock(app, "Class.JoinedOn.Save", () =>
                 Assert.StartsWith(joinedOn.ToString("d", variant.FormatCulture), app.ValueOf("Class.JoinedOn.Date"), StringComparison.Ordinal));
@@ -67,9 +67,7 @@ public class YearLockInputTests
             {
                 app.WaitForValue(Title, "Typed title");
                 app.WaitForValue(Comment, "Typed comment");
-                Assert.False(app.IsEnabled("GradeSheet.Detail.Save"), "The details can be saved in a locked year.");
-            });
-            app.WaitForValue(Comment, "Typed comment");
+            }, otherSaveButton: "GradeSheet.Detail.Save");
             app.Click("GradeSheet.Detail.Save");
             app.WaitForStored("the comment", db => db.Grades.Any(g => g.Comment == "Typed comment"));
             app.WaitForValue(Title, "Typed title");
@@ -116,12 +114,17 @@ public class YearLockInputTests
     /// Locks the year while something is typed: it cannot be saved then, but it is still there. Unlocks the year again, and
     /// the same input can be saved.
     /// </summary>
-    private static void LockAndUnlock(AppSession app, string saveButton, Action expectInput)
+    private static void LockAndUnlock(AppSession app, string saveButton, Action expectInput, string? otherSaveButton = null)
     {
         var bar = new YearLockSteps(app);
         app.WaitForEnabled(saveButton, enabled: true);
         bar.Relock();
         app.WaitForEnabled(saveButton, enabled: false);
+        if (otherSaveButton is not null)
+        {
+            app.WaitForEnabled(otherSaveButton, enabled: false);
+        }
+
         expectInput();
         bar.Unlock(Reason);
         app.WaitForEnabled(saveButton, enabled: true);

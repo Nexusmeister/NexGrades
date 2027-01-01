@@ -88,9 +88,12 @@ internal sealed partial class AppSession
     public bool IsReadOnlyInEntry(string listAutomationId, string entryName, string textBoxName) =>
         TextBoxInEntry(listAutomationId, entryName, textBoxName).Current.IsReadOnly;
 
-    /// <summary>Whether a named entry of a list offers an enabled button with this name right now.</summary>
-    public bool OffersInEntry(string? listAutomationId, string entryName, string buttonName) =>
-        Enabled(FindInEntry(listAutomationId, entryName, ControlType.Button, buttonName)) is not null;
+    /// <summary>Whether a named entry of a list, which must be there, offers an enabled button with this name right now.</summary>
+    public bool OffersInEntry(string? listAutomationId, string entryName, string buttonName)
+    {
+        WaitForEntry(listAutomationId, entryName);
+        return Enabled(FindInEntry(listAutomationId, entryName, ControlType.Button, buttonName)) is not null;
+    }
 
     /// <summary>Waits until a named entry of a list shows this text.</summary>
     public void WaitForTextInEntry(string listAutomationId, string entryName, string text) =>
@@ -212,6 +215,26 @@ internal sealed partial class AppSession
     {
         WaitForKeyboard();
         NativeMethods.PressKey(key);
+    }
+
+    /// <summary>Presses Tab until the element with this automation id has the focus, as a teacher without a mouse does.</summary>
+    public void TabTo(string automationId)
+    {
+        const int MostStops = 60;
+        for (var stop = 0; stop < MostStops; stop++)
+        {
+            WaitForKeyboard();
+            var before = AutomationElement.FocusedElement;
+            if (string.Equals(before.Current.AutomationId, automationId, StringComparison.Ordinal))
+            {
+                return;
+            }
+
+            Press(VirtualKey.Tab);
+            Wait.Until("the focus to move", () => AutomationElement.FocusedElement is { } focused && !Automation.Compare(focused, before));
+        }
+
+        throw new InvalidOperationException($"{automationId} cannot be reached with Tab.");
     }
 
     /// <summary>Presses a key with Alt held at the keyboard focus, which must be in the app.</summary>

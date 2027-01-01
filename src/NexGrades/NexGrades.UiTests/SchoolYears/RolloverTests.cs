@@ -9,6 +9,7 @@ namespace NexGrades.UiTests.SchoolYears;
 public class RolloverTests
 {
     private const string NextName = "8x-Test";
+    private const string OwnName = "8y-Test";
     private const string LateClass = "9x-Test";
 
     private static readonly SheetStudent Anna = new("Anna", "2 4- 3");
@@ -44,11 +45,17 @@ public class RolloverTests
             flow.Start();
             flow.CreateNextYear();
             app.WaitForTextInEntry(YearEndSteps.Classes, SheetPlan.ClassName, variant.Format("SchoolYears_Class_CarryOver_Many_Format", 2));
-            flow.ChooseRollForward(SheetPlan.ClassName, NextName);
+            flow.ChooseRollForward(SheetPlan.ClassName, "8x-Test");
+
+            // A choice and a name that are not applied yet survive a visit to another page.
+            flow.TypeNextName(SheetPlan.ClassName, OwnName);
+            app.Navigate("Nav.Home");
+            app.Navigate("Nav.SchoolYear");
+            flow.ExpectNextName(SheetPlan.ClassName, OwnName);
             flow.Apply();
 
             var classes = new ClassSteps(app);
-            classes.OpenInYear(nextLabel, NextName, cohort: SheetPlan.ClassName);
+            classes.OpenInYear(nextLabel, OwnName, cohort: SheetPlan.ClassName);
             app.WaitForRow("Class.ActiveGrid", Anna.RowName);
             app.WaitForRow("Class.ActiveGrid", Cara.RowName);
             app.WaitForEntry(null, SheetPlan.SubjectName);
@@ -59,7 +66,7 @@ public class RolloverTests
 
             // The old class keeps its name, its students and its own weights.
             classes.OpenInYear(plan.YearLabel, SheetPlan.ClassName);
-            app.WaitForText(variant.Format("Classes_ClassPage_Name_ReadOnly_RolledForward_Format", NextName));
+            app.WaitForText(variant.Format("Classes_ClassPage_Name_ReadOnly_RolledForward_Format", OwnName));
             app.WaitForRow("Class.LeftGrid", Ben.RowName);
             Assert.False(app.IsEnabled("Class.Save"), "The name of a rolled-forward class can be changed.");
         });
@@ -67,15 +74,15 @@ public class RolloverTests
 
     private static void ExpectStored(AppSession app)
     {
-        Assert.Equal([60m, 40m], Weights(app, NextName));
+        Assert.Equal([60m, 40m], Weights(app, OwnName));
         Assert.Equal([50m, 50m], Weights(app, SheetPlan.ClassName));
         Assert.Equal(["Anna", "Cara"], app.Read(db => db.Enrollments
-            .Where(e => e.ClassInstance.Name == NextName).Select(e => e.Student.FirstName).OrderBy(name => name).ToList()));
+            .Where(e => e.ClassInstance.Name == OwnName).Select(e => e.Student.FirstName).OrderBy(name => name).ToList()));
         Assert.Equal(["Cara"], app.Read(db => db.SubjectParticipations
-            .Where(p => p.SubjectInstance.ClassInstance.Name == NextName && p.Mode == ParticipationMode.Exempt)
+            .Where(p => p.SubjectInstance.ClassInstance.Name == OwnName && p.Mode == ParticipationMode.Exempt)
             .Select(p => p.Student.FirstName).ToList()));
-        Assert.Equal(0, app.Read(db => db.Grades.Count(g => g.GradeBucket.SubjectInstance.ClassInstance.Name == NextName)));
-        Assert.Equal(0, app.Read(db => db.Assessments.Count(a => a.GradeBucket.SubjectInstance.ClassInstance.Name == NextName)));
+        Assert.Equal(0, app.Read(db => db.Grades.Count(g => g.GradeBucket.SubjectInstance.ClassInstance.Name == OwnName)));
+        Assert.Equal(0, app.Read(db => db.Assessments.Count(a => a.GradeBucket.SubjectInstance.ClassInstance.Name == OwnName)));
         Assert.Equal(4, app.Read(db => db.Grades.Count()));
         Assert.Single(app.Read(db => db.ClassGroups.ToList()));
     }

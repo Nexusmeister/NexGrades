@@ -14,7 +14,7 @@ the real pages.
 | `OnboardingTests` | The first-start onboarding opens on an empty grade book and can be closed. |
 | `CoreFlowTests` | A class, a subject and a student can be created through the forms and are listed afterwards. |
 | `Grades/` | Grades, assessments, final grades and exemption on the grade sheet and the student page; see the [scenarios](#scenarios-of-a-school-year) G1 to G24. |
-| `SchoolYears/` | The end of a school year, the rollover of its classes, and reading, unlocking and correcting the closed year; see the scenarios Y2 to Y8 and C1 to C4. |
+| `SchoolYears/` | The end of a school year, the rollover of its classes, and reading, unlocking and correcting the closed year; see the scenarios Y2 to Y9 and C1 to C4. The bar of a closed year also by keyboard, in light and dark, English and German. |
 
 Every test also fails when the app ends during the test, when its log has no `starting on` line, or when it has an
 `[ERR]` or `[FTL]` line or a `[WRN]` line of a `NexGrades.` category. A test that makes the app refuse something names
@@ -95,13 +95,14 @@ outside. **Blocked** names the issue of the defect that keeps the test out; add 
 | Y6 | checks what is unfinished | An undecided class blocks; missing grades and weights that do not total 100 only warn; each finding opens the place to fix it | automated: `CloseReadinessTests`, the undecided class in `RolloverTests` |
 | Y7 | stops halfway and continues after a restart | The flow resumes at the first unfinished step; nothing is done twice | automated: `RolloverTests` |
 | Y8 | closes the year | The old year is Closed and the next one Active, in one step; its averages and final grades stay, also after a restart; the classes of the new year are shown | automated: `YearEndFlowTests` |
+| Y9 | ends the year late, after the new one has begun, and enters a grade for the first day of the new year | It is saved: the students are in the class from that day | **blocked** by [#415](https://github.com/Nexusmeister/NexGrades/issues/415) |
 
 ### After the year: corrections
 
 | Id | The teacher | Expected | Status |
 |---|---|---|---|
 | C1 | opens grades, notes and classes of a closed year | Everything can be read, nothing changed | grades and classes automated: `ClosedYearTests`; notes open |
-| C2 | unlocks the year | A reason of at most 500 characters and an end in the future are needed; then it can be changed, also after a restart | automated: `ClosedYearTests` |
+| C2 | unlocks the year | A reason of at most 500 characters and an end in the future are needed; then it can be changed, also after a restart | automated: `ClosedYearTests` from the School year page, `YearLockBarTests` from the bar on a page |
 | C3 | locks it again, or the time runs out | It is read-only at once; typed text stays | automated: `YearLockInputTests`; running out of time in `ClosedYearTests`, which moves the end in the database, as the shortest time is one hour |
 | C4 | corrects a grade in an unlocked year | The change is stored with the reason in the audit trail | automated: `ClosedYearTests`, which reads the audit trail from the database, as the app shows none |
 

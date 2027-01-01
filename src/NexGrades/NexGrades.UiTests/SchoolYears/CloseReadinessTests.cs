@@ -58,6 +58,7 @@ public class CloseReadinessTests
             GradeBen(app, plan);
             app.Navigate("Nav.SchoolYear");
             app.WaitForEntries(YearEndSteps.Warnings, [weights, .. otherSubject]);
+            app.Screenshot("year-end-findings-again");
             flow.OpenFinding(YearEndSteps.Warnings, weights);
             CorrectWeights(app);
             app.Navigate("Nav.SchoolYear");

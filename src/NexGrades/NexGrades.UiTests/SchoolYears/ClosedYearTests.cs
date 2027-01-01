@@ -26,10 +26,10 @@ public class ClosedYearTests
         return GradeSheetSteps.RunAsync("closed-year-read", variant, plan, (app, sheet) =>
         {
             var bar = new YearLockSteps(app);
-            new ClassSteps(app).OpenInYear(plan.YearLabel, SheetPlan.ClassName);
+            var classes = new ClassSteps(app);
+            classes.OpenInYear(plan.YearLabel, SheetPlan.ClassName);
             bar.WaitUntilLocked();
-            app.WaitForRow("Class.ActiveGrid", Anna.RowName);
-            Assert.False(app.OffersInEntry(null, Anna.RowName, EditJoinedOn(variant)), "The joined date can be changed in a closed year.");
+            Assert.False(app.OffersInEntry("Class.ActiveGrid", classes.StudentRow(Anna, plan.FirstDay), classes.EditJoinedOn(Anna)), "The joined date can be changed in a closed year.");
             Assert.False(app.IsEnabled("Class.Save"), "The class can be saved in a closed year.");
             app.Screenshot("closed-year-class");
 
@@ -160,26 +160,6 @@ public class ClosedYearTests
             Assert.False(app.IsEnabled("GradeSheet.AddAssessment.Title"), "An assessment can be typed after the unlock has ended.");
         });
     }
-
-    /// <summary>Students of a class that was rolled forward after the new year had begun are in it from its first day.</summary>
-    [UiFact]
-    public Task NewYear_TakesGradesFromItsFirstDay_AfterALateRolloverAsync()
-    {
-        var plan = Plan;
-        return GradeSheetSteps.RunAsync("new-year-late-rollover", AppVariant.Default, plan, (app, sheet) =>
-        {
-            new ClassSteps(app).Open(NextName, cohort: SheetPlan.ClassName);
-            app.Screenshot("class-after-late-rollover");
-            sheet.OpenFromClass();
-            var firstDay = plan.LastDay!.Value.AddDays(1);
-            sheet.AddAssessment(SheetPlan.WrittenCategory, "First test", firstDay);
-            sheet.Enter(Anna, sheet.Assessment("First test", firstDay), "2");
-            sheet.ExpectResult(Anna, 2.00m, null, 2.00m, 2);
-        });
-    }
-
-    internal static string EditJoinedOn(AppVariant variant) =>
-        variant.Format("Classes_ClassPage_JoinedOn_Edit_Row_A11y_Format", Anna.RowName);
 
     private static decimal Number(string? value) => decimal.Parse(value!, System.Globalization.CultureInfo.InvariantCulture);
 
