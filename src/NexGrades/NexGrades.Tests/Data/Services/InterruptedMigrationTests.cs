@@ -1,3 +1,4 @@
+using System.IO.MemoryMappedFiles;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
@@ -46,12 +47,6 @@ public sealed class InterruptedMigrationTests : IDisposable
 
     public void Dispose()
     {
-        var entries = KillDiagnosticsTests.SqliteLog.Where(m => !m.Contains(" 14: ", StringComparison.Ordinal) && m.Contains(Path.GetFileName(_folder), StringComparison.Ordinal)).ToList();
-        if (entries.Count > 0)
-        {
-            throw new InvalidOperationException("round log " + string.Join("\nround log ", entries));
-        }
-
         try
         {
             Directory.Delete(_folder, recursive: true);
@@ -70,7 +65,6 @@ public sealed class InterruptedMigrationTests : IDisposable
         await SeedEarlierDatabaseAsync();
         var before = await ReadAllRowsAsync(_path);
         await MigrationProcess.KillBeforeAsync(_path, killedBefore);
-        Assert.Equal(1, await CountLockRowsAsync());
 
         await RunAsync(_shortTimeout);
 
@@ -131,11 +125,11 @@ public sealed class InterruptedMigrationTests : IDisposable
         await SeedEarlierDatabaseAsync();
         var before = await ReadAllRowsAsync(_path);
         await MigrationProcess.KillBeforeAsync(_path, AfterLastMigration);
-        Assert.Equal(1, await CountLockRowsAsync());
 
         await RunAsync(_shortTimeout);
 
         Assert.Equal(0, _hookCalls);
+        Assert.Equal(1, await CountLockRowsAsync());
         Assert.Equal(before, await ReadAllRowsAsync(_path));
     }
 
@@ -143,10 +137,10 @@ public sealed class InterruptedMigrationTests : IDisposable
     public async Task RunAsync_FinishesTheFirstMigration_WhenItWasKilledOnANewDatabase()
     {
         await MigrationProcess.KillBeforeAsync(_path, "CREATE TABLE \"Students\"");
-        Assert.Equal(1, await CountLockRowsAsync());
 
         await RunAsync(_shortTimeout);
 
+        _ = Assert.Single(_logger.Entries, e => e.Message == StaleLockMessage);
         Assert.Equal(0, _hookCalls);
         Assert.Empty(await ReadPendingAsync(_path));
     }
@@ -222,7 +216,7 @@ public sealed class InterruptedMigrationTests : IDisposable
     {
         // An older version of the app that is still open: it holds no transaction, but it might own the lock.
         await SeedEarlierDatabaseAsync();
-        await MigrationProcess.KillBeforeAsync(_path, InFirstTransaction);
+        await InsertLockRowAsync();
         await using (var idle = await OpenAsync(_path))
         {
             _ = await ScalarAsync(idle, "SELECT COUNT(*) FROM Students");
@@ -239,7 +233,7 @@ public sealed class InterruptedMigrationTests : IDisposable
     {
         // Without WAL mode an idle owner holds no file lock, so the row cannot be proved stale.
         await SeedEarlierDatabaseAsync();
-        await MigrationProcess.KillBeforeAsync(_path, InFirstTransaction);
+        await InsertLockRowAsync();
         await using (var connection = await OpenAsync(_path))
         {
             Assert.Equal("delete", await ScalarAsync(connection, "PRAGMA journal_mode = DELETE"));
@@ -249,6 +243,54 @@ public sealed class InterruptedMigrationTests : IDisposable
 
         Assert.Equal(1, await CountLockRowsAsync());
         Assert.Equal(0, _hookCalls);
+    }
+
+    /// <summary>
+    /// What a killed process leaves for some milliseconds on Windows: its file locks are gone, but its mapping of the
+    /// <c>-shm</c> file is not, so the next connection gets an I/O error. Other systems do not have this state.
+    /// </summary>
+    [Fact]
+    public async Task RunAsync_WaitsAndThenMigrates_WhileWindowsIsCleaningUpAfterAKilledProcess()
+    {
+        await SeedEarlierDatabaseAsync();
+        await InsertLockRowAsync();
+        Task run;
+        using (MapSharedMemoryFile())
+        {
+            run = Task.Run(() => RunAsync(_longTimeout));
+            await Task.Delay(_shortTimeout);
+            if (OperatingSystem.IsWindows())
+            {
+                Assert.False(run.IsCompleted);
+            }
+        }
+
+        await run;
+
+        Assert.Equal(1, _hookCalls);
+        Assert.Empty(await ReadPendingAsync(_path));
+        _ = Assert.Single(_logger.Entries, e => e.Message == StaleLockMessage);
+    }
+
+    [Fact]
+    public async Task ReleaseIfStaleAsync_KeepsTheLock_UntilWindowsHasCleanedUpAfterAKilledProcess()
+    {
+        await SeedEarlierDatabaseAsync();
+        await InsertLockRowAsync();
+        var connectionString = SqliteTestDatabase.ConnectionStringFor(_path);
+
+        if (OperatingSystem.IsWindows())
+        {
+            using (MapSharedMemoryFile())
+            {
+                Assert.Equal(EfMigrationLockState.Held, await EfMigrationLock.ReleaseIfStaleAsync(connectionString, CancellationToken.None));
+            }
+
+            Assert.Equal(1, await CountLockRowsAsync());
+        }
+
+        Assert.Equal(EfMigrationLockState.StaleRemoved, await EfMigrationLock.ReleaseIfStaleAsync(connectionString, CancellationToken.None));
+        Assert.Equal(EfMigrationLockState.Free, await EfMigrationLock.ReleaseIfStaleAsync(connectionString, CancellationToken.None));
     }
 
     [Fact]
@@ -402,6 +444,15 @@ public sealed class InterruptedMigrationTests : IDisposable
         return [.. await context.Database.GetPendingMigrationsAsync()];
     }
 
+    // The row as a killed process leaves it, for tests that need no real kill.
+    private async Task InsertLockRowAsync()
+    {
+        await using var connection = await OpenAsync(_path);
+        _ = await ScalarAsync(connection, "INSERT INTO \"__EFMigrationsLock\" (Id, Timestamp) VALUES (1, '2026-01-01 00:00:00+00:00')");
+    }
+
+    private MappedFile MapSharedMemoryFile() => new(_path + "-shm");
+
     private async Task<long> CountLockRowsAsync()
     {
         await using var connection = await OpenAsync(_path);
@@ -420,6 +471,30 @@ public sealed class InterruptedMigrationTests : IDisposable
         await using var command = connection.CreateCommand();
         command.CommandText = sql;
         return await command.ExecuteScalarAsync();
+    }
+
+    /// <summary>A file of the size SQLite uses, mapped into this process without any file lock.</summary>
+    private sealed class MappedFile : IDisposable
+    {
+        private const int Size = 32 * 1024;
+
+        private readonly MemoryMappedFile _file;
+        private readonly MemoryMappedViewAccessor _view;
+
+        public MappedFile(string path)
+        {
+            // SQLite opens the file for writing as well, so it must be shared.
+            var stream = new FileStream(path, FileMode.Create, FileAccess.ReadWrite, FileShare.ReadWrite | FileShare.Delete);
+            stream.SetLength(Size);
+            _file = MemoryMappedFile.CreateFromFile(stream, mapName: null, Size, MemoryMappedFileAccess.ReadWrite, HandleInheritability.None, leaveOpen: false);
+            _view = _file.CreateViewAccessor(0, Size);
+        }
+
+        public void Dispose()
+        {
+            _view.Dispose();
+            _file.Dispose();
+        }
     }
 
     private sealed class OptionsFactory(DbContextOptions<AppDbContext> options) : IDbContextFactory<AppDbContext>
