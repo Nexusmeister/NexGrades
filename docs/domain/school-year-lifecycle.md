@@ -42,6 +42,9 @@ locked, so the edit needs no unlock. The id of the year does not change. `FindPl
 rollover states and `YearCloseService.CloseAndActivateNextYearAsync` therefore still find and use the same year,
 and the start stays after the `Active` year ends.
 
+Classes that were already rolled into the planned year keep their joined dates when the start date changes; see
+[Joined date after a rollover](students-and-enrollment.md#joined-date-after-a-rollover).
+
 In the App, the School year page shows the planned year in its overview and in its next-year step. Once the
 planned year exists, the overview has a "Next school year (planned)" card with the label and the dates and an
 "Edit next school year" button (`EditNextYearCommand`), which opens the next-year step.

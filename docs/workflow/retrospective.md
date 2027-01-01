@@ -37,6 +37,14 @@ of paying for the same mistake again.
 
 ## Entries
 
+### 2027-01-01: PR #TBD (issue #415) Rolled-forward students join on the first day of the new year
+
+- **Cost and friction:** a first version carried every student who had not left, which broke an existing test; the
+  rule was narrowed instead. One pause at a usage limit. No nested agents: one agent did all role steps.
+- **Lessons:**
+  - When a stored date moves into the future, check every filter that compares it with the clock.
+- **Repeat check:** none.
+
 ### 2027-01-01: PR #411 (issue #370) Report and log the remaining view model failures
 
 - **Cost and friction:** App tests cannot run on Linux, so they were checked by CI only. A failed readiness read
