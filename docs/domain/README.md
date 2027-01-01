@@ -32,11 +32,13 @@ column.
 
 - **SchoolYear**: the root scope of the model (for example "2025/26"); Planned, Active or Closed. See [School year lifecycle](school-year-lifecycle.md).
 - **ClassGroup**: the persistent cohort across years; carries no grades. See [Classes, cohorts and rollover](classes-cohorts-and-rollover.md).
-- **ClassInstance**: one cohort in one school year (for example "5A"); where teaching happens. See [Classes, cohorts and rollover](classes-cohorts-and-rollover.md).
+- **ClassInstance**: one cohort in one school year (for example "5A"); where teaching happens. Its grade level is stored
+  (`GradeLevelOverride`) or read from an unambiguous name (`GradeLevels`). See [Classes, cohorts and rollover](classes-cohorts-and-rollover.md).
 - **Student**: a person; not year-scoped. See [Students and enrollment](students-and-enrollment.md).
 - **Enrollment**: a student's membership of a class instance, with `JoinedOn` and `LeftOn`. See [Students and enrollment](students-and-enrollment.md).
 - **Subject**: a catalogue entry (for example "Mathematik"); not year-scoped. See [Subjects, buckets and participation](subjects-buckets-and-participation.md).
-- **BucketTemplate**: one row of a subject's bucket layout. Its active templates are copied into each new
+- **BucketTemplate**: one row of a bucket layout of a subject: the default layout, or the one of a grade level
+  (`GradeLevel`), which replaces it. The active templates of the layout that fits the class are copied into each new
   subject instance; an archived one is kept, not copied, and can be restored. A template can have subcategories
   (`ParentId`). See
   [Subjects, buckets and participation](subjects-buckets-and-participation.md).
@@ -67,11 +69,11 @@ per method.
 - `RolloverService`: rolling a class forward, archiving it, rollover state.
 - `SubjectAssignmentService`: assigning and unassigning subjects of a class, listing a class's subjects, and listing
   the classes a subject can be assigned to.
-- `ClassService`: creating and renaming classes.
+- `ClassService`: creating and renaming classes, and storing their grade level.
 - `StudentService`: creating and renaming students, enrolling them on creation.
 - `EnrollmentService`: enrolling a student and changing the joined date, with the one-enrollment-per-year rule.
-- `SubjectService`: adding subjects to the catalogue, and editing their name, short code and bucket layout
-  (the tree of templates, including archiving and restoring them).
+- `SubjectService`: adding subjects to the catalogue, and editing their name, short code and bucket layouts
+  (the trees of templates, including archiving and restoring them).
 - `GradeBucketService`: reading and editing the tree of grade buckets of one subject instance (rename, reweight,
   reorder, move, add, divide, archive, restore).
 - `GradeService`: recording, changing, voiding and restoring grades; final grade overrides.

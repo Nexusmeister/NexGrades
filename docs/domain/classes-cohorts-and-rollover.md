@@ -43,6 +43,31 @@ audit entries. See [Closed-year lock and audit](closed-year-lock-and-audit.md).
 A new or changed name is at most 20 characters (`ClassService.MaxNameLength`). This is not a schema limit. A
 longer name that already exists, for example one rolled forward unchanged, stays valid and can be saved unchanged.
 
+## Grade level
+
+The grade level (German "Klassenstufe", 1 to 13) of a class decides which
+[layout of a subject](subjects-buckets-and-participation.md#layouts-for-grade-levels) it gets. `GradeLevels.Resolve`
+returns `ClassInstance.GradeLevelOverride` when it is set, otherwise the level that the name says, otherwise nothing. A
+class without a known level gets the default layout.
+
+`GradeLevels.FromClassName` reads a name only when it cannot mean anything else: after trimming, it starts with one or
+two digits, the number is from 1 to 13, and no other digit follows anywhere.
+
+| Name | Level | Why |
+|---|---|---|
+| `5A`, `10b`, `10 b`, `3. Klasse` | 5, 10, 10, 3 | unambiguous |
+| `1/2`, `1-2`, `1a/2a` | unknown | a mixed-age class |
+| `5.2`, `5/2` | unknown | may be the second class of year 5, or a mixed one |
+| `Igel`, `Q1`, `E2` | unknown | no leading number |
+| `2026 AG`, `14a` | unknown | not a grade level |
+
+The level read from a name is never stored. `ClassService.SetGradeLevelAsync` stores the one a teacher chooses, and
+`null` goes back to the name. It is allowed for an `Active` instance only, and the closed-year lock and the audit apply
+as for a rename. No page offers it yet.
+
+The level is looked at only when the class gets a subject, by assignment or by rollover. Changing the level or the name
+changes no subject the class already has.
+
 ## Rollover
 
 `RolloverService.RollClassInstanceForwardAsync` rolls an `Active` class into a `Planned` year that starts
@@ -52,12 +77,13 @@ after the class's own year, in one transaction:
 - A new instance of the same cohort and teacher is created in the target year, with the new name. The new name is at most 20 characters, unless it is the old name unchanged.
 - Active enrollments are carried over, through the same one-enrollment-per-year check that
   `EnrollmentService` uses. See [Students and enrollment](students-and-enrollment.md).
+- `gradeLevelOverride` is stored on the new class as its [grade level](#grade-level). Without it the new name decides.
 - Each assigned subject instance is copied. Its buckets are copied from the subject's current active `BucketTemplate`
-  rows, with their subcategories, not from the old snapshot. Archived templates are skipped. Participation overrides are copied
+  rows for the grade level of the **new** class, with their subcategories, not from the old snapshot. Archived templates are skipped. Participation overrides are copied
   for the students who carried over. A subject that was unassigned from the class is not carried forward. See
   [Subjects, buckets and participation](subjects-buckets-and-participation.md).
 
-A carried subject with no active template first gets the default one, named by `defaultTemplateName` (the App
+A carried subject that needs its default layout and has no active template in it first gets the default one, named by `defaultTemplateName` (the App
 passes the UI-language "Grades" or "Noten"), as on assignment. The template is added in the rollover's transaction,
 before the buckets are copied. `BucketTemplate` is not year-scoped, so it writes no `AuditEntry`, even when the old
 year is closed, and the old year's `GradeBucket` snapshots are not changed. The name is checked before anything is
@@ -70,7 +96,9 @@ unassigns its teacher. It creates no new row and does not touch enrollments, stu
 caller decides whether the `ClassGroup` also becomes `Ended`.
 
 `RolloverService.GetClassRolloverStatesAsync` reports, for every class of a year, whether it still needs a
-decision, how many students carry over, a suggested next name and its successor in the target year. A partly
+decision, how many students carry over, a suggested next name and its successor in the target year. For a class with a
+stored grade level it also suggests the next one (`SuggestedGradeLevelOverride`, at most 13). The School year page passes
+that suggestion on without showing it, so a class such as `1/2` or `Igel` keeps a stored level. A partly
 finished rollover resumes from database state alone, because the guided end-of-year flow derives its resume
 point from this.
 
@@ -156,7 +184,8 @@ See [Rules by area](../../AGENTS.md#rules-by-area) in `AGENTS.md`.
 - `NexGrades.Data/Entities/ClassGroup.cs`
 - `NexGrades.Data/Entities/ClassInstance.cs`
 - `NexGrades.Data/Entities/Teacher.cs`
-- `NexGrades.Domain/Classes/ClassService.cs` (`RenameClassAsync`, `GetRenameStateAsync`)
+- `NexGrades.Domain/Classes/ClassService.cs` (`RenameClassAsync`, `GetRenameStateAsync`, `SetGradeLevelAsync`)
+- `NexGrades.Domain/Classes/GradeLevels.cs`
 - `NexGrades.Domain/Classes/ClassNotRenamableException.cs`
 - `NexGrades.Domain/Classes/ClassRenameState.cs`
 - `NexGrades.Domain/Classes/RolloverService.cs`

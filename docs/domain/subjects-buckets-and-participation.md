@@ -9,7 +9,8 @@ A `Subject` is a catalogue entry (for example "Mathematik") with a name and a sh
 year-scoped. `SubjectService.CreateSubjectAsync` adds subjects to the catalogue, and `SubjectService.UpdateSubjectAsync`
 edits an existing one (see below). `Subject.IsActive` is stored only; no Domain or App code reads it yet.
 
-A `Subject` owns `BucketTemplate` rows, which together are its bucket layout. Each template has a name, a weight, a
+A `Subject` owns `BucketTemplate` rows, which together are its bucket layout, or its layouts when it has one for a
+[grade level](#layouts-for-grade-levels). Each template has a name, a weight, a
 sort order and an `ArchivedOn` date that is `null` while the template is active. The active templates are copied into
 `GradeBucket` snapshots whenever a subject instance is created. Editing a template afterwards affects only subject
 instances created afterwards.
@@ -72,16 +73,50 @@ unchanged values is allowed, and names and short codes need not be unique. An un
 - Every active template has a whole-percent weight from 1 to 100, relative to its siblings. An archived template keeps
   its weight, but the weight is not checked.
 - In every group of siblings the weights of the active templates add up to exactly 100.
-- At least one top-level template is active.
+- At least one top-level template is active, except in the layout of a grade level, which is removed that way.
 - An active template is at most on level 5 (`BucketTree.MaxDepth`) and not in an archived one.
 
 The rules are in `BucketLayoutRules`, which a class's buckets share (`GradeBucketLayout`). Unlike the buckets of a
-class, templates may have equal names among siblings, because existing subjects may hold duplicates.
+class, templates may have equal names among siblings, because existing subjects may hold duplicates. A class that gets
+such a subject has buckets with equal names. They work as they are, but one has to be renamed before the class's
+[grade categories](#editing-a-classs-grade-categories) can be saved.
 
 `BucketTemplateLayout.Validate` returns each finding as a `BucketTemplateIssue`: a kind, the row position and, for a
 weight, the value. It never carries a template name. The App words the findings in the UI language
 (`BucketTemplateIssueText`). When a save breaks a rule, `SubjectService` throws `InvariantViolationException` for the
-first finding. The message names the subject id, the row index and the weight, never a template name.
+first finding. The message names the subject id, the grade level, the row index and the weight, never a template name.
+
+## Layouts for grade levels
+
+A subject can be weighted differently per grade level (German "Klassenstufe"). `BucketTemplate.GradeLevel` is `null` for
+the default layout and 1 to 13 for the layout of that level. The reasons are in
+[decision record 0005](../decisions/0005-nested-grade-categories-and-grade-levels.md#grade-levels).
+
+- A level's layout is complete. It replaces the default layout for the classes of that level, and nothing is merged. So
+  a change to the default layout does not reach a level that has its own.
+- It is in use while it has an active template. Otherwise the default layout applies. The default layout always keeps an
+  active template.
+- Every layout follows the [layout rules](#layout-rules) by itself and has its own sort order. A stored template never
+  changes its level.
+- The level of a class is described in [Classes, cohorts and rollover](classes-cohorts-and-rollover.md#grade-level). It
+  is looked at only when buckets are created, see [GradeBucket snapshots](#gradebucket-snapshots).
+
+No page shows the level layouts yet, so the subject form edits the default layout only.
+
+`SubjectService` reads and saves them:
+
+- `SubjectDetails.Templates` is the default layout. `SubjectDetails.LevelLayouts` has one `LevelLayoutDetails` per level
+  with stored templates, in ascending order, also when all of them are archived.
+- `CreateSubjectAsync` and `UpdateSubjectAsync` take an optional list of `LevelLayoutDraft`. Without it the level
+  layouts stay as they are; the subject form saves like that. With it, each level is listed once, and every stored
+  template of every level is listed in its own level.
+- A level is removed by archiving all its templates. Such a save archives **what is stored**, not what was edited: it sets
+  `ArchivedOn` on the active templates of that level and ignores every other change to the level. What was typed there is
+  not checked either.
+- The templates that the removal archived have `BucketTemplateDetails.ArchivedWithLayout`. They are the layout as it was
+  last saved, so restoring exactly these is a valid save. A template archived earlier does not have the flag. To keep
+  both apart, the time of a removal is always later than that of the level's earlier archived templates, even when the
+  clock was set back.
 
 ## Archiving and restoring
 
@@ -102,7 +137,7 @@ being archived. A template that does not exist yet cannot start archived.
 
 A new subject starts with one active template that has the whole weight, named "Grades" (German "Noten"). The Domain
 has no UI language, so the App passes the name in: `BucketTemplateLayout.CreateDefault` builds the layout, and
-`SubjectService.GetSubjectForEditAsync` uses it for a subject that has no templates.
+`SubjectService.GetSubjectForEditAsync` uses it for a subject that has no templates in its default layout.
 
 A subject without templates is not backfilled. `GetSubjectForEditAsync` shows the default row without storing it, and
 the row is stored when the subject is next saved with the form. Assigning the subject to a class and rolling a class
@@ -143,8 +178,9 @@ Assigning:
   covers unassigned rows, so assigning a subject that was unassigned restores its row and does not add a second one.
 - Assigning a subject again clears `UnassignedOn` on the same row. Its buckets and participation overrides are kept.
   A restored instance that has no buckets gets a snapshot.
-- A new instance gets a `GradeBucket` snapshot of the subject's active templates, as described below. A subject with
-  no active template first gets the default template, with the whole weight, named in the UI language ("Grades", or
+- A new instance gets a `GradeBucket` snapshot of the subject's active templates, as described below. The layout is
+  chosen for each class separately. A subject whose default layout is needed and has no active template first gets the
+  default template, with the whole weight, named in the UI language ("Grades", or
   "Noten" in German). The template is stored on the subject, so the catalogue changes too.
 - `AssignSubjectsAsync` and `AssignSubjectToClassesAsync` run in one transaction: all subjects are assigned, or none.
   The checks run in phases, each in list order: first the class instances (missing, not Active, school year
@@ -226,12 +262,16 @@ the tree for every read and for the snapshot. A bucket with an active subcategor
 assessment (see [Grades, assessments and averages](grades-assessments-and-averages.md#categories-with-subcategories)).
 
 The subject assignment and the rollover both create buckets through `GradeBucketSnapshot`, so they take the same
-snapshot (see [Classes, cohorts and rollover](classes-cohorts-and-rollover.md)). It copies the tree of the stored active
+snapshot (see [Classes, cohorts and rollover](classes-cohorts-and-rollover.md)). `GradeBucketSnapshot.AddBuckets` uses
+the layout of the class's grade level when it has an active template, and the default layout otherwise, also for a class
+without a known level. It copies the tree of the stored active
 templates from the top, with the same name, weight and sort order, and links each copy to the copy of its parent.
-Archived templates are skipped. A subject with no
-active template first gets the default one, on assignment and on rollover, so it gets a bucket.
-`GradeBucketSnapshot.EnsureActiveTemplate` adds that default template. An unassigned subject instance is not carried
+Archived templates are skipped. A default layout that is needed and has no active template first gets the default one,
+on assignment and on rollover, so the subject gets a bucket. An unassigned subject instance is not carried
 forward, so it gets no template on rollover.
+
+Renaming a class, changing its grade level or changing a level's layout never changes buckets that exist. A subject that
+was unassigned and is assigned again keeps its old buckets too.
 
 The subject average uses the snapshotted `GradeBucket.Weight`, never the live `BucketTemplate.Weight`. See
 [Grades, assessments and averages](grades-assessments-and-averages.md).
@@ -347,6 +387,9 @@ See [Rules by area](../../AGENTS.md#rules-by-area) in `AGENTS.md`.
 - `NexGrades.Data/Entities/ParticipationMode.cs`
 - `NexGrades.Domain/Subjects/SubjectService.cs`
 - `NexGrades.Domain/Subjects/SubjectDetails.cs`
+- `NexGrades.Domain/Subjects/LevelLayoutDetails.cs`
+- `NexGrades.Domain/Subjects/LevelLayoutDraft.cs`
+- `NexGrades.Domain/Classes/GradeLevels.cs`
 - `NexGrades.Domain/Subjects/BucketTemplateLayout.cs`
 - `NexGrades.Domain/Subjects/BucketLayoutRules.cs`
 - `NexGrades.Domain/Subjects/BucketTemplateDraft.cs`
