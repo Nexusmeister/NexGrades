@@ -24,6 +24,12 @@ internal sealed class GradeBook
     /// <summary>The first day of the Active school year, which is the one that contains today.</summary>
     public DateOnly FirstDay { get; private set; }
 
+    /// <summary>The label of the Active school year the book was created with.</summary>
+    public string YearLabel { get; private set; } = string.Empty;
+
+    /// <summary>The id of the Active school year the book was created with.</summary>
+    public int YearId { get; private set; }
+
     /// <summary>Creates the database at this path with its Active school year.</summary>
     public static async Task<GradeBook> CreateAsync(string databasePath)
     {
@@ -37,6 +43,8 @@ internal sealed class GradeBook
         await years.EnsureActiveYearAsync();
         var year = await years.GetActiveYearAsync() ?? throw new InvalidOperationException("There is no Active school year.");
         book.FirstDay = DateOnly.FromDateTime(year.StartDate);
+        book.YearLabel = year.Label;
+        book.YearId = year.Id;
         book._clock.Now = year.StartDate;
         return book;
     }
@@ -81,6 +89,19 @@ internal sealed class GradeBook
     /// <summary>Records a grade such as "2-" for an assessment.</summary>
     public Task AddGradeAsync(int assessmentId, int studentId, string token) =>
         new GradeService(_factory, _clock).RecordAssessmentGradeAsync(assessmentId, studentId, GradingScale.ValueForToken(token));
+
+    /// <summary>
+    /// Ends the school year today: creates the next one as proposed, rolls its only class forward under this name, closes
+    /// the year and activates the next one.
+    /// </summary>
+    public async Task CloseYearAsync(int classId, string nextClassName)
+    {
+        _clock.Now = DateTime.Now;
+        var years = new SchoolYearService(_factory, _clock, NullLogger<SchoolYearService>.Instance);
+        var next = await years.CreateNextYearAsync(YearId, await years.ProposeNextYearAsync(YearId));
+        _ = await new RolloverService(_factory, _clock).RollClassInstanceForwardAsync(classId, next.Id, nextClassName, "Grades");
+        await new YearCloseService(_factory, _clock, NullLogger<YearCloseService>.Instance).CloseAndActivateNextYearAsync(YearId, next.Id);
+    }
 
     /// <summary>Sets a final grade such as "3" over the proposal.</summary>
     public Task OverrideFinalGradeAsync(int classSubjectId, int studentId, string token) =>
