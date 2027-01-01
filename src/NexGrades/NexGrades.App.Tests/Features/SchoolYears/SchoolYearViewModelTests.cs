@@ -149,6 +149,57 @@ public class SchoolYearViewModelTests
         Assert.Equal("Error", env.FakeSnackbar.Titles[0]);
     });
 
+    // The page shows no grade level yet, but it must not lose one that a newer version stored (decision record 0005).
+    [Fact]
+    public Task ApplyClassChoicesCommand_PassesAStoredGradeLevelOn_WhenRollingClassesForward() => StaTestRunner.RunAsync(async () =>
+    {
+        using var env = new LockTestEnvironment(Now);
+        var plannedId = await SeedActiveAndPlannedAsync(env);
+        await using (var context = new AppDbContext(env.Options))
+        {
+            var activeId = await context.SchoolYears.Where(sy => sy.Status == SchoolYearStatus.Active).Select(sy => sy.Id).SingleAsync();
+            var subject = new Subject { Name = "Test subject", ShortCode = "TS" };
+            subject.BucketTemplates.Add(new BucketTemplate { Name = "Default", Weight = 100m, SortOrder = 1 });
+            subject.BucketTemplates.Add(new BucketTemplate { Name = "Level 2", Weight = 100m, SortOrder = 1, GradeLevel = 2 });
+            foreach (var (name, level) in new (string, int?)[] { ("1/2", 1), ("Igel", 1), ("Test class", null), ("Top", 13) })
+            {
+                context.SubjectInstances.Add(new SubjectInstance
+                {
+                    Subject = subject,
+                    ClassInstance = new ClassInstance
+                    {
+                        Name = name,
+                        GradeLevelOverride = level,
+                        SchoolYearId = activeId,
+                        ClassGroup = new ClassGroup { CohortLabel = "Test cohort", FoundedInSchoolYearId = activeId },
+                    },
+                });
+            }
+
+            await context.SaveChangesAsync();
+        }
+
+        var viewModel = Create(env, ContentDialogResult.Primary).ViewModel;
+        await viewModel.OnNavigatedToAsync();
+        foreach (var row in viewModel.Classes)
+        {
+            row.Choice = ClassYearEndChoice.RollForward;
+            row.NewName = row.Name;
+        }
+
+        await viewModel.ApplyClassChoicesCommand.ExecuteAsync(null);
+
+        await using var verify = new AppDbContext(env.Options);
+        var rolled = await verify.ClassInstances.AsNoTracking()
+            .Where(ci => ci.SchoolYearId == plannedId)
+            .OrderBy(ci => ci.Name)
+            .Select(ci => new { ci.Name, ci.GradeLevelOverride, Bucket = ci.SubjectInstances.Single().GradeBuckets.Single().Name })
+            .ToListAsync();
+        Assert.Equal(
+            [("1/2", 2, "Level 2"), ("Igel", 2, "Level 2"), ("Test class", null, "Default"), ("Top", 13, "Default")],
+            rolled.Select(ci => (ci.Name, ci.GradeLevelOverride, ci.Bucket)));
+    });
+
     [Fact]
     public Task EditNextYearCommand_CannotExecute_WithoutAPlannedYear() => StaTestRunner.RunAsync(async () =>
     {

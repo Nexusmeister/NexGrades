@@ -11,6 +11,11 @@ namespace NexGrades.Domain.Classes;
 /// <param name="SuccessorClassInstanceId">The class's successor in the target year, when one exists.</param>
 /// <param name="SuccessorName">The successor's name.</param>
 /// <param name="IsClassGroupEnded">Whether the cohort has been ended, for example by archiving a class with that choice.</param>
+/// <param name="SuggestedGradeLevelOverride">
+/// The grade level to store on the class of the next year: one above the stored level of this class, at most
+/// <see cref="GradeLevels.Max"/>, or <see langword="null"/> when this class has no stored level. A level that is only read
+/// from the name is not suggested, because the new name says the new one.
+/// </param>
 public sealed record ClassRolloverState(
     int ClassInstanceId,
     string Name,
@@ -19,4 +24,5 @@ public sealed record ClassRolloverState(
     string SuggestedName,
     int? SuccessorClassInstanceId,
     string? SuccessorName,
-    bool IsClassGroupEnded);
+    bool IsClassGroupEnded,
+    int? SuggestedGradeLevelOverride = null);

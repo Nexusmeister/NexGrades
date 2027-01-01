@@ -70,9 +70,6 @@ public partial class SubjectDetailViewModel : ViewModel
     /// <summary>Longest short code the form accepts; for the text box's <c>MaxLength</c> and a counter.</summary>
     public int MaxShortCodeLength { get; } = SubjectService.MaxShortCodeLength;
 
-    /// <summary>Longest category name the form accepts; for the text box's <c>MaxLength</c>.</summary>
-    public int MaxTemplateNameLength { get; } = BucketTemplateLayout.MaxNameLength;
-
     /// <summary>True when the form edits an existing subject rather than adding a new one.</summary>
     public bool IsEditing => _editingSubjectId is not null;
 
@@ -310,11 +307,11 @@ public partial class SubjectDetailViewModel : ViewModel
         {
             if (_editingSubjectId is { } id)
             {
-                await _subjectService.UpdateSubjectAsync(id, Name, ShortCode, templates, cancellationToken);
+                await _subjectService.UpdateSubjectAsync(id, Name, ShortCode, templates, cancellationToken: cancellationToken);
                 return (true, null);
             }
 
-            return (true, await _subjectService.CreateSubjectAsync(Name, ShortCode, templates, cancellationToken));
+            return (true, await _subjectService.CreateSubjectAsync(Name, ShortCode, templates, cancellationToken: cancellationToken));
         }
         catch (InvariantViolationException ex)
         {

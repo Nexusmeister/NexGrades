@@ -525,7 +525,8 @@ public sealed partial class SchoolYearViewModel(
                     row.ClassInstanceId,
                     nextYearId,
                     row.NewName,
-                    TextResources.Text("Subjects_DetailPage_Templates_DefaultName"));
+                    TextResources.Text("Subjects_DetailPage_Templates_DefaultName"),
+                    row.GradeLevelOverride);
             }
             else
             {

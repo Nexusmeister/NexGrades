@@ -24,6 +24,13 @@ public class ClassInstance
     /// <summary>E.g. "5A". Per-instance — never mutated on rename.</summary>
     public required string Name { get; set; }
 
+    /// <summary>
+    /// The grade level (1 to 13) the teacher chose, or <see langword="null"/> while it follows from <see cref="Name"/>.
+    /// It selects the bucket layout when a subject instance is created and changes nothing that exists. A level that is
+    /// only read from the name is never stored here.
+    /// </summary>
+    public int? GradeLevelOverride { get; set; }
+
     /// <summary>Nullable: covers "teacher no longer has this class" without deleting anything.</summary>
     public int? TeacherId { get; set; }
 

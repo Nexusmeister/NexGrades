@@ -9,10 +9,15 @@ namespace NexGrades.Domain.Subjects;
 /// <param name="ArchivedWithParent">
 /// True when the template and the one it is in were archived by the same save, so restoring the parent restores it too.
 /// </param>
+/// <param name="ArchivedWithLayout">
+/// True when the template was archived by the save that removed the layout of its grade level, so restoring exactly these
+/// templates brings the layout back as it was last saved. Always false in the default layout.
+/// </param>
 public sealed record BucketTemplateDetails(
     int? Id,
     string Name,
     decimal Weight,
     bool IsArchived,
     IReadOnlyList<BucketTemplateDetails>? Children = null,
-    bool ArchivedWithParent = false);
+    bool ArchivedWithParent = false,
+    bool ArchivedWithLayout = false);

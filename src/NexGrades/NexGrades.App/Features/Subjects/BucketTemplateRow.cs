@@ -247,25 +247,6 @@ public sealed partial class BucketTemplateRow : ObservableObject
         };
     }
 
-    /// <summary>Creates a row for a loaded or default template.</summary>
-    /// <param name="draft">The template as the Domain returned it.</param>
-    /// <param name="culture">The format culture of the weight text.</param>
-    public static BucketTemplateRow FromDraft(BucketTemplateDraft draft, CultureInfo culture)
-    {
-        ArgumentNullException.ThrowIfNull(draft);
-
-        // A whole weight is shown without decimals; a non-whole one (stored before the whole-percent rule) is shown
-        // exactly, never rounded, so the user sees what the validation complains about.
-        return new BucketTemplateRow
-        {
-            Id = draft.Id,
-            Name = draft.Name,
-            WeightText = FormatWeight(draft.Weight, culture),
-            IsArchived = draft.IsArchived,
-            LoadedWeight = draft.Weight,
-        };
-    }
-
     /// <summary>Resets <see cref="WeightText"/> to <see cref="LoadedWeight"/>, shown as when the row was loaded.</summary>
     /// <param name="culture">The format culture of the weight text.</param>
     public void ResetWeightText(CultureInfo culture)
@@ -276,6 +257,8 @@ public sealed partial class BucketTemplateRow : ObservableObject
         }
     }
 
+    // A whole weight is shown without decimals; a non-whole one (stored before the whole-percent rule) is shown exactly,
+    // never rounded, so the user sees what the validation complains about.
     private static string FormatWeight(decimal weight, CultureInfo culture)
     {
         var whole = decimal.Truncate(weight);
@@ -288,10 +271,6 @@ public sealed partial class BucketTemplateRow : ObservableObject
     /// <returns><see langword="true"/> when the text is a number; whether it is a valid weight is the Domain's rule.</returns>
     public bool TryGetWeight(CultureInfo culture, out decimal weight) =>
         decimal.TryParse(WeightText?.Trim(), NumberStyles.Number & ~NumberStyles.AllowThousands, culture, out weight);
-
-    /// <summary>The row as the Domain takes it, with <paramref name="weight"/> as the parsed weight.</summary>
-    /// <param name="weight">The weight to send.</param>
-    public BucketTemplateDraft ToDraft(decimal weight) => new(Id, Name ?? string.Empty, weight, IsArchived);
 
     /// <summary>The row as the Domain takes it for a class's grade buckets, with <paramref name="weight"/> as the parsed weight.</summary>
     /// <param name="weight">The weight to send.</param>

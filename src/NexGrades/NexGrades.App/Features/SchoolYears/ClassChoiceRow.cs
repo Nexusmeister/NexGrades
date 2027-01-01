@@ -62,6 +62,12 @@ public sealed partial class ClassChoiceRow : ObservableObject
     /// <summary>The class name in the closing year.</summary>
     public string Name { get; }
 
+    /// <summary>
+    /// The grade level to store on the class of the next year, or <see langword="null"/> when its name decides. Not shown;
+    /// it keeps a level that was stored for a class whose name does not say one.
+    /// </summary>
+    public int? GradeLevelOverride { get; private set; }
+
     /// <summary>Screen reader name of the row: the class name.</summary>
     public string AutomationName => Name;
 
@@ -160,5 +166,6 @@ public sealed partial class ClassChoiceRow : ObservableObject
         Status = state.Status;
         CarryOverStudentCount = state.CarryOverStudentCount;
         SuccessorName = state.SuccessorName;
+        GradeLevelOverride = state.SuggestedGradeLevelOverride;
     }
 }

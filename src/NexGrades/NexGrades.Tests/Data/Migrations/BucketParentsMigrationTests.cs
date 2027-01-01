@@ -1,10 +1,7 @@
 #nullable enable
 
-using System.Data.Common;
 using System.Globalization;
-using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -21,7 +18,7 @@ namespace NexGrades.Tests.Data.Migrations;
 /// and an interrupted upgrade must succeed later. The seed is written with SQL, because the model already has the
 /// new columns.
 /// </summary>
-public sealed class BucketParentsMigrationTests : IDisposable
+public sealed class BucketParentsMigrationTests() : MigrationUpgradeTestBase(PreviousMigration, Migration, Seed)
 {
     private const string PreviousMigration = "20261209134011_AddGradeBucketArchivedOn";
 
@@ -63,121 +60,25 @@ public sealed class BucketParentsMigrationTests : IDisposable
             (1, 1, 'Grade', 'Value', '1.0', '2.0', 'Test reason', '2025-08-02 00:00:00');
         """;
 
-    private readonly string _path = Path.Combine(Path.GetTempPath(), $"nexgrades-bucket-parents-{Guid.NewGuid():N}.db");
-    private readonly List<string> _copies = [];
-
-    private DbContextOptions<AppDbContext> Options(params IInterceptor[] interceptors) => OptionsFor(_path, interceptors);
-
-    private static DbContextOptions<AppDbContext> OptionsFor(string path, params IInterceptor[] interceptors) =>
-        new DbContextOptionsBuilder<AppDbContext>()
-            .UseSqlite(SqliteTestDatabase.ConnectionStringFor(path))
-            .AddInterceptors(interceptors)
-            .Options;
-
-    public void Dispose()
-    {
-        foreach (var path in _copies.Prepend(_path))
-        {
-            try
-            {
-                File.Delete(path);
-                File.Delete(path + "-wal");
-                File.Delete(path + "-shm");
-            }
-            catch (IOException)
-            {
-                // Best-effort cleanup of the temp file.
-            }
-        }
-    }
-
-    private async Task SeedPreviousVersionAsync()
-    {
-        await using var context = new AppDbContext(Options());
-        await context.GetService<IMigrator>().MigrateAsync(PreviousMigration);
-        await context.Database.ExecuteSqlRawAsync(Seed);
-    }
-
-    private async Task MigrateAsync()
-    {
-        await using var context = new AppDbContext(Options());
-        await context.GetService<IMigrator>().MigrateAsync(Migration);
-    }
-
-    private static async Task<List<string>> QueryAsync(string path, string sql)
-    {
-        await using var connection = new SqliteConnection(SqliteTestDatabase.ConnectionStringFor(path));
-        await connection.OpenAsync();
-        await using var command = connection.CreateCommand();
-        command.CommandText = sql;
-        await using var reader = await command.ExecuteReaderAsync();
-        var rows = new List<string>();
-        while (await reader.ReadAsync())
-        {
-            rows.Add(string.Join("|", Enumerable.Range(0, reader.FieldCount).Select(i =>
-                reader.GetName(i) + "=" + (reader.IsDBNull(i)
-                    ? "<null>"
-                    : Convert.ToString(reader.GetValue(i), CultureInfo.InvariantCulture)))));
-        }
-
-        return rows;
-    }
-
-    /// <summary>Every row of every data table, limited to the columns that <paramref name="columns"/> names.</summary>
-    private static async Task<Dictionary<string, (string Columns, List<string> Rows)>> DumpAsync(
-        string path, Dictionary<string, (string Columns, List<string> Rows)>? columns = null)
-    {
-        var tables = await QueryAsync(
-            path, "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE '\\_\\_EF%' ESCAPE '\\' ORDER BY name");
-        var dump = new Dictionary<string, (string Columns, List<string> Rows)>(StringComparer.Ordinal);
-        foreach (var table in tables.Select(t => t["name=".Length..]))
-        {
-            // sqlite_sequence holds the id counters; it is compared like the other tables.
-            var names = columns is null
-                // Quoted, because some columns are named like SQL keywords.
-                ? string.Join(", ", (await QueryAsync(path, $"SELECT name FROM pragma_table_info('{table}') ORDER BY cid"))
-                    .Select(c => $"\"{c["name=".Length..]}\""))
-                : columns[table].Columns;
-            dump[table] = (names, await QueryAsync(path, $"SELECT {names} FROM {table} ORDER BY 1"));
-        }
-
-        return dump;
-    }
-
-    private static void AssertSameData(
-        Dictionary<string, (string Columns, List<string> Rows)> expected,
-        Dictionary<string, (string Columns, List<string> Rows)> actual)
-    {
-        Assert.Equal(expected.Keys.Order(StringComparer.Ordinal), actual.Keys.Order(StringComparer.Ordinal));
-        Assert.All(expected, table => Assert.Equal(table.Value.Rows, actual[table.Key].Rows));
-    }
-
-    private static async Task<bool> HasParentIdAsync(string path, string table) =>
-        (await QueryAsync(path, $"SELECT name FROM pragma_table_info('{table}') WHERE name = 'ParentId'")).Count == 1;
-
-    private static async Task<List<string>> AppliedMigrationsAsync(string path)
-    {
-        await using var context = new AppDbContext(OptionsFor(path));
-        return [.. await context.Database.GetAppliedMigrationsAsync()];
-    }
+    private static Task<bool> HasParentIdAsync(string path, string table) => HasColumnAsync(path, table, "ParentId");
 
     [Fact]
     public async Task Migrate_ChangesNoRowOrValue_WhenAddingParentIds()
     {
         await SeedPreviousVersionAsync();
-        var before = await DumpAsync(_path);
-        Assert.False(await HasParentIdAsync(_path, "GradeBuckets"));
+        var before = await DumpAsync(DatabasePath);
+        Assert.False(await HasParentIdAsync(DatabasePath, "GradeBuckets"));
         Assert.Equal(8, before["Grades"].Rows.Count);
 
         await MigrateAsync();
 
-        AssertSameData(before, await DumpAsync(_path, before));
-        Assert.Equal(["ParentId=<null>"], (await QueryAsync(_path, "SELECT DISTINCT ParentId FROM GradeBuckets")));
-        Assert.Equal(["ParentId=<null>"], (await QueryAsync(_path, "SELECT DISTINCT ParentId FROM BucketTemplates")));
-        Assert.Equal(["integrity_check=ok"], await QueryAsync(_path, "PRAGMA integrity_check"));
-        Assert.Empty(await QueryAsync(_path, "PRAGMA foreign_key_check"));
-        Assert.Empty(await QueryAsync(_path, "SELECT * FROM pragma_foreign_key_list('GradeBuckets') WHERE \"from\" = 'ParentId'"));
-        Assert.Empty(await QueryAsync(_path, "SELECT * FROM pragma_foreign_key_list('BucketTemplates') WHERE \"from\" = 'ParentId'"));
+        AssertSameData(before, await DumpAsync(DatabasePath, before));
+        Assert.Equal(["ParentId=<null>"], (await QueryAsync(DatabasePath, "SELECT DISTINCT ParentId FROM GradeBuckets")));
+        Assert.Equal(["ParentId=<null>"], (await QueryAsync(DatabasePath, "SELECT DISTINCT ParentId FROM BucketTemplates")));
+        Assert.Equal(["integrity_check=ok"], await QueryAsync(DatabasePath, "PRAGMA integrity_check"));
+        Assert.Empty(await QueryAsync(DatabasePath, "PRAGMA foreign_key_check"));
+        Assert.Empty(await QueryAsync(DatabasePath, "SELECT * FROM pragma_foreign_key_list('GradeBuckets') WHERE \"from\" = 'ParentId'"));
+        Assert.Empty(await QueryAsync(DatabasePath, "SELECT * FROM pragma_foreign_key_list('BucketTemplates') WHERE \"from\" = 'ParentId'"));
     }
 
     // Written out by hand from the seed: per student the cells of the export (grades and average of "Written", grades
@@ -191,6 +92,7 @@ public sealed class BucketParentsMigrationTests : IDisposable
     {
         await SeedPreviousVersionAsync();
         await MigrateAsync();
+        await MigrateToLatestAsync();
 
         var factory = new Factory(Options());
         var sheet = await new GradeSheetService(factory, new FixedClock(new DateTime(2025, 10, 1)))
@@ -228,22 +130,22 @@ public sealed class BucketParentsMigrationTests : IDisposable
     public async Task RunAsync_SucceedsOnTheNextStart_WhenTheMigrationWasInterrupted(string failingStatement)
     {
         await SeedPreviousVersionAsync();
-        var before = await DumpAsync(_path);
+        var before = await DumpAsync(DatabasePath);
         var interrupted = new DatabaseMigrationService(
             new Factory(Options(new FailOnCommand(failingStatement))), NullLogger<DatabaseMigrationService>.Instance);
 
         await Assert.ThrowsAsync<InvalidOperationException>(() => interrupted.RunAsync());
 
-        Assert.False(await HasParentIdAsync(_path, "GradeBuckets"));
-        Assert.False(await HasParentIdAsync(_path, "BucketTemplates"));
-        Assert.DoesNotContain(Migration, await AppliedMigrationsAsync(_path));
-        AssertSameData(before, await DumpAsync(_path, before));
+        Assert.False(await HasParentIdAsync(DatabasePath, "GradeBuckets"));
+        Assert.False(await HasParentIdAsync(DatabasePath, "BucketTemplates"));
+        Assert.DoesNotContain(Migration, await AppliedMigrationsAsync(DatabasePath));
+        AssertSameData(before, await DumpAsync(DatabasePath, before));
 
         await new DatabaseMigrationService(new Factory(Options()), NullLogger<DatabaseMigrationService>.Instance).RunAsync();
 
-        Assert.Contains(Migration, await AppliedMigrationsAsync(_path));
-        Assert.True(await HasParentIdAsync(_path, "GradeBuckets"));
-        AssertSameData(before, await DumpAsync(_path, before));
+        Assert.Contains(Migration, await AppliedMigrationsAsync(DatabasePath));
+        Assert.True(await HasParentIdAsync(DatabasePath, "GradeBuckets"));
+        AssertSameData(before, await DumpAsync(DatabasePath, before));
     }
 
     // A killed process leaves the database and its write-ahead log as they are in the middle of the migration. The
@@ -253,13 +155,13 @@ public sealed class BucketParentsMigrationTests : IDisposable
     public async Task Migrate_RepeatsCleanly_FromTheFilesOfAKilledMigration_OnceTheLockRowIsRemoved()
     {
         await SeedPreviousVersionAsync();
-        var before = await DumpAsync(_path);
-        var copy = _path + ".killed";
-        _copies.Add(copy);
+        var before = await DumpAsync(DatabasePath);
+        var copy = DatabasePath + ".killed";
+        DeleteOnDispose(copy);
         var snapshot = new FailOnCommand("INSERT INTO \"__EFMigrationsHistory\"", onHit: () =>
         {
-            CopyOpenFile(_path, copy);
-            CopyOpenFile(_path + "-wal", copy + "-wal");
+            CopyOpenFile(DatabasePath, copy);
+            CopyOpenFile(DatabasePath + "-wal", copy + "-wal");
         });
         await using (var context = new AppDbContext(Options(snapshot)))
         {
@@ -279,59 +181,5 @@ public sealed class BucketParentsMigrationTests : IDisposable
 
         Assert.True(await HasParentIdAsync(copy, "GradeBuckets"));
         AssertSameData(before, await DumpAsync(copy, before));
-    }
-
-    /// <summary>Copies a file that SQLite holds open.</summary>
-    private static void CopyOpenFile(string source, string target)
-    {
-        using var from = new FileStream(source, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-        using var to = File.Create(target);
-        from.CopyTo(to);
-    }
-
-    private sealed class Factory(DbContextOptions<AppDbContext> options) : IDbContextFactory<AppDbContext>
-    {
-        public AppDbContext CreateDbContext() => new(options);
-    }
-
-    /// <summary>Fails the first command that contains a text, after running <c>onHit</c>.</summary>
-    private sealed class FailOnCommand(string text, Action? onHit = null) : DbCommandInterceptor
-    {
-        public override InterceptionResult<int> NonQueryExecuting(
-            DbCommand command, CommandEventData eventData, InterceptionResult<int> result)
-        {
-            ThrowIfMatching(command);
-            return result;
-        }
-
-        public override ValueTask<InterceptionResult<int>> NonQueryExecutingAsync(
-            DbCommand command, CommandEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
-        {
-            ThrowIfMatching(command);
-            return ValueTask.FromResult(result);
-        }
-
-        public override InterceptionResult<DbDataReader> ReaderExecuting(
-            DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result)
-        {
-            ThrowIfMatching(command);
-            return result;
-        }
-
-        public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
-            DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result, CancellationToken cancellationToken = default)
-        {
-            ThrowIfMatching(command);
-            return ValueTask.FromResult(result);
-        }
-
-        private void ThrowIfMatching(DbCommand command)
-        {
-            if (command.CommandText.Contains(text, StringComparison.Ordinal))
-            {
-                onHit?.Invoke();
-                throw new InvalidOperationException("Simulated interruption.");
-            }
-        }
     }
 }
