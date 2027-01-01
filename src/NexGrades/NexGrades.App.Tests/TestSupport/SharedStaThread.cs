@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Runtime.ExceptionServices;
+using System.Windows.Threading;
 
 namespace NexGrades.App.Tests.TestSupport;
 
@@ -33,6 +34,29 @@ internal static class SharedStaThread
         done.Wait();
         failure?.Throw();
     }
+
+    /// <summary>
+    /// Runs an async body on the thread with its dispatcher pumping, as in the running app: layout, data binding and
+    /// continuations all happen on this thread while the body awaits.
+    /// </summary>
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Usage", "VSTHRD002:Avoid problematic synchronous waits", Justification = "The task has completed when the frame ends; this only rethrows its failure.")]
+    public static void RunPumped(Func<Task> body) => Run(() =>
+    {
+        var previous = SynchronizationContext.Current;
+        SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(Dispatcher.CurrentDispatcher));
+        try
+        {
+            var frame = new DispatcherFrame();
+            var task = body();
+            _ = task.ContinueWith(_ => frame.Continue = false, CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
+            Dispatcher.PushFrame(frame);
+            task.GetAwaiter().GetResult();
+        }
+        finally
+        {
+            SynchronizationContext.SetSynchronizationContext(previous);
+        }
+    });
 
     private static BlockingCollection<Action> Start()
     {

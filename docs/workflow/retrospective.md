@@ -43,6 +43,13 @@ of paying for the same mistake again.
 - **Lessons:** what UI Automation does not tell (a highlight) can be read from the screen; prove such a test red once.
 - **Repeat check:** none.
 
+### 2027-01-01: PR #391 (issue #383) Crash when a grade cell is emptied with voided grades shown
+
+- **Cost and friction:** none. The probable cause in the issue was right; a red CI run with the real grid gave the same
+  stack trace before the fix.
+- **Lessons:** a write that runs inside a `DataGrid` commit must not replace the grid's rows or columns. View-model
+  tests cannot show this; `GradeSheetPageHost` drives the real page and grid in a test.
+- **Repeat check:** none.
 ### 2026-12-31: PR #379 (issues #362 and #328) Sidebar entries for UI Automation clients
 
 - **Cost and friction:** one red CI round. A new keyboard test assumed that the arrow keys move between sidebar entries;
