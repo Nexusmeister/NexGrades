@@ -37,6 +37,14 @@ of paying for the same mistake again.
 
 ## Entries
 
+### 2027-01-01: PR #391 (issue #383) Crash when a grade cell is emptied with voided grades shown
+
+- **Cost and friction:** none. The probable cause in the issue was right; a red CI run with the real grid gave the same
+  stack trace before the fix.
+- **Lessons:** a write that runs inside a `DataGrid` commit must not replace the grid's rows or columns. View-model
+  tests cannot show this; `GradeSheetPageHost` drives the real page and grid in a test.
+- **Repeat check:** none.
+
 ### 2026-12-31: PR #372 (issue #364) Classes page: stretched action buttons
 
 - **Cost and friction:** none. The look can only be checked on Windows.
