@@ -37,6 +37,17 @@ of paying for the same mistake again.
 
 ## Entries
 
+### 2027-01-01: PR #423 (issue #374) UI tests of the end of a school year and of a closed one
+
+- **Cost and friction:** four of the first seventeen tests failed because of the tests themselves: a row name without the
+  date it ends with, an empty list taken for a hidden one, an assertion that ran a second time in the opposite state. One
+  check of "cannot be changed" passed only because it did not find the row at all. Found on the way: #412, #413, #415,
+  #417 and #419, three of them only visible in screenshots or in the UI Automation tree.
+- **Lessons:** a check that something is *not* offered first proves that the thing it looks at is there. Look at the
+  screenshots of a green run too, in both themes. The review found three scenarios marked automated of which a part had
+  no assertion: compare each clause of the expected result with an assertion before setting the status.
+- **Repeat check:** the first lesson is like #403 (a UI test too weak to fail); seen red once would have shown it.
+
 ### 2027-01-01: PR #427 (issue #420) Move joined dates with the planned year's start
 
 - **Cost and friction:** the close readiness check had the same "not started yet" gap as the rollover,

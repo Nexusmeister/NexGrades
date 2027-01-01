@@ -889,6 +889,38 @@ public class RolloverServiceTests
     }
 
     [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ArchiveClassInstanceAsync_KeepsEnrollmentsAndGrades_WhetherOrNotTheGroupEnds(bool endClassGroup)
+    {
+        using var db = new SqliteTestDatabase();
+        var years = await SeedYearsAsync(db);
+        var (classId, _) = await AddClassAsync(db, years.OldId, "9A");
+        var joinedOn = new DateTime(2025, 8, 1);
+        var studentId = await AddStudentAsync(db, classId, "Graded", joinedOn);
+        var (_, subjectInstanceId) = await AddSubjectAsync(db, classId, "Testkunde");
+        await using (var context = db.CreateContext())
+        {
+            context.Grades.Add(new Grade
+            {
+                GradeBucket = new GradeBucket { SubjectInstanceId = subjectInstanceId, Name = "Written", Weight = 100m },
+                StudentId = studentId,
+                Value = 2m,
+                RecordedOn = new DateOnly(2025, 10, 1),
+            });
+            await context.SaveChangesAsync();
+        }
+
+        await CreateService(db).ArchiveClassInstanceAsync(classId, endClassGroup);
+
+        Assert.Equal([(studentId, joinedOn, null)], await ReadEnrollmentDatesAsync(db, classId));
+        await using var verify = db.CreateContext();
+        var grade = await verify.Grades.Include(g => g.GradeBucket).SingleAsync();
+        Assert.Equal((studentId, 2m, null), (grade.StudentId, grade.Value, grade.VoidedOn));
+        Assert.Equal((subjectInstanceId, 100m, null), (grade.GradeBucket.SubjectInstanceId, grade.GradeBucket.Weight, grade.GradeBucket.ArchivedOn));
+    }
+
+    [Theory]
     [InlineData(ClassInstanceStatus.RolledForward)]
     [InlineData(ClassInstanceStatus.Archived)]
     public async Task ArchiveClassInstanceAsync_Throws_AndChangesNothing_ForNonActiveInstance(ClassInstanceStatus status)

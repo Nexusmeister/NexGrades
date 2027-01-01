@@ -37,9 +37,14 @@ internal sealed class GradeSheetSteps(AppSession app, SheetPlan plan)
     /// <summary>Goes to the sheet the way a teacher does: classes, the class, the grades of its subject.</summary>
     public void Open()
     {
-        app.Navigate("Nav.Classes");
-        app.SelectRow("Classes.Grid", SheetPlan.ClassName);
-        app.Click("Classes.Edit");
+        new ClassSteps(app).Open(SheetPlan.ClassName);
+        OpenFromClass();
+    }
+
+    /// <summary>Goes to the sheet of a year that is not the Active one, or whose class is rolled forward already.</summary>
+    public void OpenInYear()
+    {
+        new ClassSteps(app).OpenInYear(plan.YearLabel, SheetPlan.ClassName);
         OpenFromClass();
     }
 

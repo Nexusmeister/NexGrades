@@ -14,7 +14,7 @@ the real pages.
 | `OnboardingTests` | The first-start onboarding opens on an empty grade book and can be closed. |
 | `CoreFlowTests` | A class, a subject and a student can be created through the forms and are listed afterwards. |
 | `Grades/` | Grades, assessments, final grades and exemption on the grade sheet and the student page; see the [scenarios](#scenarios-of-a-school-year) G1 to G24. |
-| `SchoolYears/` | The bar of a closed school year unlocks it with a reason and locks it again, by keyboard, in light and dark, English and German. |
+| `SchoolYears/` | The end of a school year, the rollover of its classes, and reading, unlocking and correcting the closed year; see the scenarios Y2 to Y9 and C1 to C4. The bar of a closed year also by keyboard, in light and dark, English and German. |
 
 Every test also fails when the app ends during the test, when its log has no `starting on` line, or when it has an
 `[ERR]` or `[FTL]` line or a `[WRN]` line of a `NexGrades.` category. A test that makes the app refuse something names
@@ -87,23 +87,24 @@ outside. **Blocked** names the issue of the defect that keeps the test out; add 
 
 | Id | The teacher | Expected | Status |
 |---|---|---|---|
-| Y1 | is within 28 days of the end of the year | Home reminds of closing the year until it is closed; "Not now" hides the card until the next start | open |
-| Y2 | creates the next year | Proposed one year later with the matching label; an overlap or a used label is refused; only one planned year | open |
-| Y3 | changes the planned year | It is saved; unsaved edits ask first | open |
-| Y4 | rolls a class forward under a new name | The old class keeps its name and grades; the new one has the students still enrolled, the subjects with the current templates and no grades | open |
-| Y5 | archives a class instead | No class in the next year; students and grades stay | open |
-| Y6 | checks what is unfinished | An undecided class blocks; missing grades and weights that do not total 100 only warn | open |
-| Y7 | stops halfway and continues after a restart | The flow resumes at the first unfinished step | open |
-| Y8 | closes the year | The old year is Closed and the next one Active, in one step | open |
+| Y1 | is within 28 days of the end of the year | Home reminds of closing the year until it is closed; "Not now" hides the card until the next start | the reminder automated: `YearEndFlowTests`; "Not now" open |
+| Y2 | creates the next year | Proposed one year later with the matching label; an overlap or a used label is refused; only one planned year | automated: `NextYearTests` |
+| Y3 | changes the planned year | It is saved; unsaved edits ask first | automated: `NextYearTests` |
+| Y4 | rolls a class forward under a new name | The old class keeps its name and grades; the new one has the students still enrolled, the subjects with the current templates and no grades | automated: `RolloverTests` |
+| Y5 | archives a class instead | No class in the next year; students and grades stay | automated: `RolloverTests` |
+| Y6 | checks what is unfinished | An undecided class blocks; missing grades and weights that do not total 100 only warn; each finding opens the place to fix it | each kind of finding automated: `CloseReadinessTests`, the undecided class in `RolloverTests`. "Open" is automated for a student without a grade and an undecided class; open for a subject without grades and for the weights, which the test corrects by way of the Classes page because of [#419](https://github.com/Nexusmeister/NexGrades/issues/419) |
+| Y7 | stops halfway and continues after a restart | The flow resumes at the first unfinished step; nothing is done twice | automated: `RolloverTests` |
+| Y8 | closes the year | The old year is Closed and the next one Active, in one step; its averages and final grades stay; the classes of the new year are shown | automated: `YearEndFlowTests` |
+| Y9 | ends the year late, after the new one has begun, and enters a grade for the first day of the new year | It is saved: the students are in the class from that day | automated: `YearEndFlowTests` |
 
 ### After the year: corrections
 
 | Id | The teacher | Expected | Status |
 |---|---|---|---|
-| C1 | opens grades, notes and classes of a closed year | Everything can be read, nothing changed | open |
-| C2 | unlocks the year | A reason of at most 500 characters and an end in the future are needed; then it can be changed | open |
-| C3 | locks it again, or the time runs out | It is read-only at once; typed text stays | open; running out of time is manual only, as the shortest time is one hour |
-| C4 | corrects a grade in an unlocked year | The change is stored with the reason in the audit trail | open: the app shows no audit trail, so the test has to read the database |
+| C1 | opens grades, notes and classes of a closed year | Everything can be read, nothing changed | grades and classes automated: `ClosedYearTests`; notes open |
+| C2 | unlocks the year | A reason of at most 500 characters and an end in the future are needed; then it can be changed, also after a restart | automated: `ClosedYearTests` from the School year page, where a blank reason and a missing end date are refused, `YearLockBarTests` from the bar on a page. The 500 characters and an end in the past have unit tests only |
+| C3 | locks it again, or the time runs out | It is read-only at once; typed text stays | automated: `YearLockInputTests`; running out of time in `ClosedYearTests`, which moves the end in the database, as the shortest time is one hour |
+| C4 | corrects a grade in an unlocked year | The change is stored with the reason in the audit trail | automated: `ClosedYearTests`, which reads the audit trail from the database, as the app shows none |
 
 ### Settings and maintenance
 
@@ -155,15 +156,15 @@ box shows), `.log` (the app's log lines of that start) and `.tree.txt` (the UI A
 ## In CI
 
 The `ui-test` job of `ci.yml` runs the tests on `windows-latest` on every push and pull request, and uploads the
-screenshots and failure files as the artifacts `ui-test-results-grades` and `ui-test-results-other` (kept for 5 days).
+screenshots and failure files as the artifacts `ui-test-results-grades`, `ui-test-results-school-years` and `ui-test-results-other` (kept for 5 days).
 
 The release jobs **do not** need this job: UI automation depends on timing, a desktop session and the runner image,
 and until it has proven stable a flaky run must not block a beta or a stable release. Revisit this after a few weeks
 of runs on `dev` without a failure that had no real cause. A failing job still shows as a failed check on a pull
 request.
 
-The job runs in two parts side by side, so that each stays well under its limit of 10 minutes: `grades` runs the
-tests in `Grades/`, `other` all the rest. The filters are complementary, so no test can fall out of both. When the tests
+The job runs in three parts side by side, so that each stays well under its limit of 10 minutes: `grades` runs the
+tests in `Grades/`, `school-years` those in `SchoolYears/`, `other` all the rest. The filters are complementary, so no test can fall out of both. When the tests
 of one part need more than 5 minutes, split that part again in the same way.
 
 A run started by hand (**Run workflow**, or `gh workflow run ci.yml --ref <branch>`) also prints one overview image of
@@ -186,7 +187,12 @@ gh api repos/<owner>/<repo>/actions/jobs/<job-id>/logs \
 - Calculate expected averages by hand from the rules and write the calculation into the test. Never copy them from the
   app.
 - Check what is stored as well as what is shown: `Read` queries the database while the app runs. Do it after the page has
-  shown the result, or use `WaitForStored`.
+  shown the result, or use `WaitForStored`. `Write` changes the database behind the app's back; use it only for what no
+  user can do, such as letting an hour pass.
+- `Restart` closes the window as a user does and starts the app again on the same data. Use it to show that something
+  is stored and not only remembered.
+- A scenario at the end of a school year sets `SheetPlan.LastDay`; `ClosedAndRolledForwardAs` starts it after the year
+  was closed.
 - Put what a teacher does on a page into a class in `Pages/`, such as `GradeSheetSteps`, so that a test reads like its
   scenario.
 - Find elements by their literal [automation id](design-system.md#accessibility). If one is missing, add it in the

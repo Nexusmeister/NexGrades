@@ -116,8 +116,10 @@ jobs:
         include:
           - part: grades
             filter: FullyQualifiedName~.Grades.
+          - part: school-years
+            filter: FullyQualifiedName~.SchoolYears.
           - part: other
-            filter: FullyQualifiedName!~.Grades.
+            filter: FullyQualifiedName!~.Grades.&FullyQualifiedName!~.SchoolYears.
     defaults:
       run:
         working-directory: ./src/NexGrades

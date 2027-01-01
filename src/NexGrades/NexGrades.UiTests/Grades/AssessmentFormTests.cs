@@ -22,18 +22,18 @@ public class AssessmentFormTests
         {
             sheet.Open();
             app.Type(NewTitle, "New title");
-            KeepEditing(app, "Grades_GradeSheet_Leave_Message", () => app.Navigate("Nav.Students"));
+            app.KeepEditing("Grades_GradeSheet_Leave_Message", () => app.Navigate("Nav.Students"));
             app.WaitForValue(NewTitle, "New title");
             app.Type(NewTitle, string.Empty);
 
             sheet.BeginEditAssessment(sheet.Assessment("Test B"));
             app.WaitForValue(EditTitle, "Test B");
             app.Type(EditTitle, "Changed title");
-            KeepEditing(app, "Grades_GradeSheet_Leave_Message", () => app.Click("GradeSheet.Back"));
+            app.KeepEditing("Grades_GradeSheet_Leave_Message", () => app.Click("GradeSheet.Back"));
             app.WaitForValue(EditTitle, "Changed title");
 
             // Another assessment would replace the typed title, so that asks as well.
-            KeepEditing(app, "Grades_EditAssessment_Replace_Message", () => sheet.BeginEditAssessment(sheet.Assessment("Test A")));
+            app.KeepEditing("Grades_EditAssessment_Replace_Message", () => sheet.BeginEditAssessment(sheet.Assessment("Test A")));
             app.WaitForValue(EditTitle, "Changed title");
             sheet.BeginEditAssessment(sheet.Assessment("Test A"));
             app.ClickDialogButton(variant.Text("Common_Discard"));
@@ -67,6 +67,9 @@ public class AssessmentFormTests
             var second = sheet.Assessment("Quiz 2", date);
             sheet.WaitForColumn(second, exists: true);
             sheet.Enter(Anna, sheet.Assessment("Quiz 1", date), "5");
+
+            // Oral (3 + 5) / 2 = 4.00, so 0.6 * 3.15 + 0.4 * 4.00 = 3.49. With the 1 as well it is what it was before.
+            sheet.ExpectResult(Anna, 3.15m, 4.00m, 3.49m, 3);
             sheet.Enter(Anna, second, "1");
             sheet.ExpectResult(Anna, 3.15m, 3.00m, 3.09m, 3);
             Assert.Equal([SheetPlan.OralCategory, SheetPlan.OralCategory], app.Read(db => db.Assessments
@@ -91,14 +94,4 @@ public class AssessmentFormTests
             sheet.WaitForColumn(column, exists: false);
             Assert.Equal("Test B", app.Read(db => db.Assessments.Single(a => a.VoidedOn != null).Title));
         });
-
-    /// <summary>Does something that loses typed input, expects this question and chooses to keep the input.</summary>
-    private static void KeepEditing(AppSession app, string messageKey, Action action)
-    {
-        var keepEditing = app.Variant.Text("Common_KeepEditing");
-        action();
-        app.WaitForText(app.Variant.Text(messageKey));
-        app.ClickDialogButton(keepEditing);
-        Wait.Until("the dialog to close", () => !app.HasText(keepEditing));
-    }
 }

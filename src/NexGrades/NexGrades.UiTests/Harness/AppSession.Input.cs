@@ -54,10 +54,79 @@ internal sealed partial class AppSession
     /// <param name="buttonName">The accessible name of the button.</param>
     public void ClickInEntry(string? listAutomationId, string entryName, string buttonName)
     {
-        var button = new AndCondition(
-            new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Button),
-            new PropertyCondition(AutomationElement.NameProperty, buttonName));
-        Invoke(Wait.Until($"the enabled button {buttonName} of {entryName}", () => Enabled(FindEntry(listAutomationId, entryName)?.FindFirst(TreeScope.Descendants, button))));
+        Invoke(Wait.Until($"the enabled button {buttonName} of {entryName}", () =>
+            Enabled(FindInEntry(listAutomationId, entryName, ControlType.Button, buttonName))));
+    }
+
+    /// <summary>Picks a radio button inside a named entry of a list.</summary>
+    public void ChooseInEntry(string listAutomationId, string entryName, string radioButtonName) =>
+        Select(Wait.Until($"the option {radioButtonName} of {entryName}", () =>
+            Enabled(FindInEntry(listAutomationId, entryName, ControlType.RadioButton, radioButtonName))), radioButtonName);
+
+    /// <summary>Ticks a check box inside a named entry of a list.</summary>
+    public void TickInEntry(string listAutomationId, string entryName, string checkBoxName)
+    {
+        var toggle = (TogglePattern)Wait.Until($"the check box {checkBoxName} of {entryName}", () =>
+            Enabled(FindInEntry(listAutomationId, entryName, ControlType.CheckBox, checkBoxName))).GetCurrentPattern(TogglePattern.Pattern);
+        toggle.Toggle();
+        Wait.Until($"{checkBoxName} to be ticked", () => toggle.Current.ToggleState == ToggleState.On);
+    }
+
+    /// <summary>Replaces the text of a text box inside a named entry of a list.</summary>
+    public void TypeInEntry(string listAutomationId, string entryName, string textBoxName, string text)
+    {
+        var value = TextBoxInEntry(listAutomationId, entryName, textBoxName);
+        value.SetValue(text);
+        Wait.Until($"the text of {textBoxName}", () => string.Equals(value.Current.Value, text, StringComparison.Ordinal));
+    }
+
+    /// <summary>The text of a text box inside a named entry of a list.</summary>
+    public string ValueInEntry(string listAutomationId, string entryName, string textBoxName) =>
+        TextBoxInEntry(listAutomationId, entryName, textBoxName).Current.Value;
+
+    /// <summary>Whether a text box inside a named entry of a list takes no input.</summary>
+    public bool IsReadOnlyInEntry(string listAutomationId, string entryName, string textBoxName) =>
+        TextBoxInEntry(listAutomationId, entryName, textBoxName).Current.IsReadOnly;
+
+    /// <summary>Whether a named entry of a list, which must be there, offers an enabled button with this name right now.</summary>
+    public bool OffersInEntry(string? listAutomationId, string entryName, string buttonName)
+    {
+        WaitForEntry(listAutomationId, entryName);
+        return Enabled(FindInEntry(listAutomationId, entryName, ControlType.Button, buttonName)) is not null;
+    }
+
+    /// <summary>Waits until a named entry of a list shows this text.</summary>
+    public void WaitForTextInEntry(string listAutomationId, string entryName, string text) =>
+        Wait.Until($"the text '{text}' of {entryName}", () =>
+        {
+            var request = new CacheRequest { TreeFilter = Automation.RawViewCondition };
+            using (request.Activate())
+            {
+                return FindEntry(listAutomationId, entryName)?.FindFirst(
+                    TreeScope.Descendants, new PropertyCondition(AutomationElement.NameProperty, text)) is not null;
+            }
+        });
+
+    /// <summary>The accessible names of the entries of a list, in order; none while the list is not shown.</summary>
+    public IReadOnlyList<string> EntryNames(string listAutomationId) =>
+    [
+        .. Find(listAutomationId)?
+            .FindAll(TreeScope.Descendants, new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.DataItem))
+            .Cast<AutomationElement>()
+            .Select(entry => entry.Current.Name) ?? [],
+    ];
+
+    /// <summary>Waits until a list has exactly these entries in this order.</summary>
+    public void WaitForEntries(string listAutomationId, params string[] entryNames)
+    {
+        try
+        {
+            Wait.Until($"{listAutomationId} to have {entryNames.Length} entries", () => EntryNames(listAutomationId).SequenceEqual(entryNames, StringComparer.Ordinal));
+        }
+        catch (TimeoutException ex)
+        {
+            throw new TimeoutException($"{ex.Message} It has: {string.Join(" | ", EntryNames(listAutomationId))}", ex);
+        }
     }
 
     /// <summary>Waits until a list has an entry with this accessible name.</summary>
@@ -83,11 +152,8 @@ internal sealed partial class AppSession
     }
 
     /// <summary>Waits until a text box or combo box shows this text.</summary>
-    public void WaitForValue(string automationId, string text)
-    {
+    public void WaitForValue(string automationId, string text) =>
         Wait.Until($"{automationId} to show '{text}'", () => string.Equals(ValueOf(automationId), text, StringComparison.Ordinal));
-        Assert.Equal(text, ValueOf(automationId));
-    }
 
     /// <summary>Waits until the element with this automation id can, or cannot, be used.</summary>
     public void WaitForEnabled(string automationId, bool enabled) =>
@@ -189,6 +255,15 @@ internal sealed partial class AppSession
             .FindAll(TreeScope.Children, System.Windows.Automation.Condition.TrueCondition)
             .Cast<AutomationElement>() ?? [];
     }
+
+    private ValuePattern TextBoxInEntry(string listAutomationId, string entryName, string textBoxName) =>
+        (ValuePattern)Wait.Until($"the text box {textBoxName} of {entryName}", () =>
+            FindInEntry(listAutomationId, entryName, ControlType.Edit, textBoxName)).GetCurrentPattern(ValuePattern.Pattern);
+
+    private AutomationElement? FindInEntry(string? listAutomationId, string entryName, ControlType type, string name) =>
+        FindEntry(listAutomationId, entryName)?.FindFirst(TreeScope.Descendants, new AndCondition(
+            new PropertyCondition(AutomationElement.ControlTypeProperty, type),
+            new PropertyCondition(AutomationElement.NameProperty, name)));
 
     private AutomationElement? FindEntry(string? listAutomationId, string entryName)
     {
