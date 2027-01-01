@@ -35,7 +35,7 @@ internal sealed partial class AppSession : IDisposable
 
     public AppVariant Variant { get; }
 
-    private string DatabasePath => Path.Combine(_directory, "ui.db");
+    public string DatabasePath => Path.Combine(_directory, "ui.db");
 
     private string SettingsPath => Path.Combine(_directory, "settings.json");
 

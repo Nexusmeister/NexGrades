@@ -200,8 +200,8 @@ public static class DataGridColumnsBehavior
         }
     }
 
-    // A cell that failed to save must be saved again when the user commits it unchanged; a changed text saves
-    // through the binding, so only the unchanged case is handled here.
+    // A cell that failed to save, or whose details are not saved, must be saved when the user commits it unchanged; a
+    // changed text saves through the binding, so only the unchanged case is handled here.
     private static void OnCellEditEnding(object? sender, DataGridCellEditEndingEventArgs e)
     {
         if (e.EditAction == DataGridEditAction.Commit
@@ -235,6 +235,10 @@ public static class DataGridColumnsBehavior
         {
             cell = row.Cells[column.CellIndex];
         }
+
+        // Within a row the grid keeps a finished cell edit until the row is left. Save it now, while its cell is still the
+        // selected one, so the details typed for that grade are saved with it.
+        grid.CommitEdit(DataGridEditingUnit.Row, exitEditingMode: true);
 
         if (!ReferenceEquals(GetSelectedCell(grid), cell))
         {
