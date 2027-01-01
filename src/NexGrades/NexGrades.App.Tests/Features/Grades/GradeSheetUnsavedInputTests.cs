@@ -143,6 +143,9 @@ public class GradeSheetUnsavedInputTests
     {
         using var host = await GradeSheetPageHost.OpenAsync(FakeContentDialogService.Create(ContentDialogResult.None).Service);
         host.SelectCell(0, GradeSheetPageHost.First);
+
+        // The details appear with the selection.
+        await GradeSheetPageHost.PumpAsync();
         host.Find<Wpf.Ui.Controls.TextBox>("GradeSheet.Detail.Label").Text = "Typed label";
         host.Find<Wpf.Ui.Controls.TextBox>("GradeSheet.Detail.Comment").Text = "Typed comment";
         host.ViewModel.DetailDate = new DateTime(2025, 9, 17);

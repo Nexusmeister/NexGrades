@@ -37,6 +37,14 @@ of paying for the same mistake again.
 
 ## Entries
 
+### 2027-01-01: PR #394 (issues #385, #388) Grade sheet: unsaved input in the assessment forms and details
+
+- **Cost and friction:** none. Keeping the typed details in the form would have met the issue's wording but not its
+  aim, because committing a cell selects the next one; they are saved with the grade instead.
+- **Lessons:** for input that gets lost, check every way to end the edit (Enter, Tab, click), not only the one in the
+  issue.
+- **Repeat check:** none.
+
 ### 2027-01-01: PR #393 (issues #384, #386) Grade sheet: category and edit form of assessments
 
 - **Cost and friction:** none.
