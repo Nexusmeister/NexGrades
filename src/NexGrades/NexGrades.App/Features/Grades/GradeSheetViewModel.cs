@@ -46,6 +46,7 @@ public sealed partial class GradeSheetViewModel(
     private int _loadVersion;
     private int _busyCount;
     private bool _suppressVoidedReload;
+    private bool _isRefreshingDetail;
     private IReadOnlyList<GradeSheetBucket> _sheetBuckets = [];
 
     // Set just before the page leaves by itself, so the leave guard does not ask a second time.
@@ -110,7 +111,8 @@ public sealed partial class GradeSheetViewModel(
 
     /// <summary>
     /// The grade cell the grid is on; set it from <see cref="DataGridColumnsBehavior.SelectedCellProperty"/>. The
-    /// detail panel edits its grade. Selecting another cell discards unsaved detail edits.
+    /// detail panel edits its grade. Selecting another cell discards unsaved detail edits, unless the cell itself could
+    /// not be saved.
     /// </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasDetail))]
@@ -192,8 +194,24 @@ public sealed partial class GradeSheetViewModel(
     /// True when a reload of the sheet would lose input: a cell holds text that is not saved, or the detail panel has
     /// unsaved edits. The assessment forms survive a reload.
     /// </summary>
-    private bool HasUnsavedSheetInput =>
-        IsDetailDirty || Rows.Any(r => r.Cells.Any(c => c.HasError || c.HasUnsavedText) || r.FinalGrade.HasError || r.FinalGrade.HasUnsavedText);
+    private bool HasUnsavedSheetInput => UnsavedSheetInput().Any();
+
+    /// <summary>The cells a reload would take input from, each with that input, so two moments can be compared.</summary>
+    private IEnumerable<(IGradeSheetEditableCell Cell, string Text, UnsavedGradeDetails? Details)> UnsavedSheetInput()
+    {
+        foreach (var row in Rows)
+        {
+            foreach (var cell in row.Cells.Where(c => c.HasError || c.HasUnsavedText || c.UnsavedDetails is not null))
+            {
+                yield return (cell, cell.Text, cell.UnsavedDetails);
+            }
+
+            if (row.FinalGrade.HasError || row.FinalGrade.HasUnsavedText)
+            {
+                yield return (row.FinalGrade, row.FinalGrade.Text, null);
+            }
+        }
+    }
 
     /// <summary>
     /// Loads the sheet for the subject instance id passed as <paramref name="parameter"/>. Without a known id the
@@ -278,7 +296,21 @@ public sealed partial class GradeSheetViewModel(
 
     /// <summary>Throws away unsaved detail edits and shows the saved values again.</summary>
     [RelayCommand]
-    private void DiscardDetail() => RefreshDetail();
+    private void DiscardDetail()
+    {
+        if (SelectedCell is { } cell)
+        {
+            cell.UnsavedDetails = null;
+
+            // Only the details kept this cell from being saved, so nothing is left to correct.
+            if (ShowsSavedGrade(cell))
+            {
+                cell.HasError = false;
+            }
+        }
+
+        RefreshDetail();
+    }
 
     /// <summary>Voids the grade of the selected cell, so the detail panel can offer it next to the cell's own "clear to void".</summary>
     [RelayCommand(CanExecute = nameof(CanVoidGrade))]
@@ -291,7 +323,8 @@ public sealed partial class GradeSheetViewModel(
         }
 
         // With "show voided" on the sheet reloads afterwards, which would discard typed input, so ask first.
-        if (ShowVoidedGrades && !await ConfirmDiscardForReloadAsync(cancellationToken))
+        DiscardedInput? discarded = null;
+        if (ShowVoidedGrades && (discarded = await ConfirmDiscardForReloadAsync(null, cancellationToken)) is null)
         {
             return;
         }
@@ -316,13 +349,14 @@ public sealed partial class GradeSheetViewModel(
 
         if (voided)
         {
+            cell.UnsavedDetails = null;
             RefreshDetail();
             ShowSuccess(TextResources.Text("Grades_Grade_Void_Success"));
 
             // With "show voided" on, the voided grade stays in its cell, so the sheet reloads to show it.
             if (ShowVoidedGrades)
             {
-                await ReloadAfterWriteAsync(cancellationToken);
+                await ReloadAfterWriteAsync(discarded, cancellationToken);
             }
         }
     }
@@ -367,7 +401,7 @@ public sealed partial class GradeSheetViewModel(
             return;
         }
 
-        if (!await ConfirmDiscardForReloadAsync(cancellationToken))
+        if (await ConfirmDiscardForReloadAsync(null, cancellationToken) is not { } discarded)
         {
             return;
         }
@@ -381,7 +415,7 @@ public sealed partial class GradeSheetViewModel(
         {
             NewAssessmentTitle = string.Empty;
             ShowSuccess(TextResources.Text("Grades_Assessment_Add_Success"));
-            await ReloadAfterWriteAsync(cancellationToken);
+            await ReloadAfterWriteAsync(discarded, cancellationToken);
         }
     }
 
@@ -424,7 +458,7 @@ public sealed partial class GradeSheetViewModel(
             return;
         }
 
-        if (!await ConfirmDiscardForReloadAsync(cancellationToken))
+        if (await ConfirmDiscardForReloadAsync(null, cancellationToken) is not { } discarded)
         {
             return;
         }
@@ -438,7 +472,7 @@ public sealed partial class GradeSheetViewModel(
         {
             EditingAssessment = null;
             ShowSuccess(TextResources.Text("Grades_Assessment_Change_Success"));
-            await ReloadAfterWriteAsync(cancellationToken);
+            await ReloadAfterWriteAsync(discarded, cancellationToken);
         }
     }
 
@@ -504,7 +538,7 @@ public sealed partial class GradeSheetViewModel(
             return;
         }
 
-        if (!await ConfirmDiscardForReloadAsync(cancellationToken))
+        if (await ConfirmDiscardForReloadAsync(null, cancellationToken) is not { } discarded)
         {
             return;
         }
@@ -517,12 +551,17 @@ public sealed partial class GradeSheetViewModel(
         if (restored)
         {
             ShowSuccess(TextResources.Text("Grades_Assessment_Restore_Success"));
-            await ReloadAfterWriteAsync(cancellationToken);
+            await ReloadAfterWriteAsync(discarded, cancellationToken);
         }
     }
 
     private bool CanSaveDetail() =>
-        IsWritable && !IsBusy && IsDetailDirty && DetailDate is not null && SelectedCell is { HasError: false };
+        IsWritable && !IsBusy && IsDetailDirty && DetailDate is not null
+        && SelectedCell is { } cell && (!cell.HasError || ShowsSavedGrade(cell));
+
+    /// <summary>True when the cell's text is its saved grade, so at most its details are not saved.</summary>
+    private static bool ShowsSavedGrade(GradeCellViewModel cell) =>
+        cell.HasActiveGrade && string.Equals(cell.Text.Trim(), cell.SavedToken, StringComparison.Ordinal);
 
     private bool CanBeginEditAssessment(GradeSheetColumn? column) =>
         IsWritable && column is { AssessmentId: not null, IsVoided: false };
@@ -578,7 +617,7 @@ public sealed partial class GradeSheetViewModel(
     {
         try
         {
-            if (await ConfirmDiscardForReloadAsync())
+            if (await ConfirmDiscardForReloadAsync(null) is not null)
             {
                 await LoadAsync();
                 return;
@@ -607,28 +646,35 @@ public sealed partial class GradeSheetViewModel(
     }
 
     /// <summary>
-    /// Asks whether a reload may discard unsaved input; true without a question when there is none. A cell editor that
-    /// is still open is committed first: a reload started without moving the focus, as a screen reader does, would
-    /// take the editor away together with the typed grade.
+    /// Asks whether a reload may discard unsaved input; there is no question when there is none, or only input the user
+    /// already agreed to discard. A cell editor that is still open is committed first: a reload started without moving
+    /// the focus, as a screen reader does, would take the editor away together with the typed grade.
     /// </summary>
-    private async Task<bool> ConfirmDiscardForReloadAsync(CancellationToken cancellationToken = default)
+    /// <param name="alreadyDiscarded">The input an earlier question of the same action was about, or null.</param>
+    /// <param name="cancellationToken">Cancels the question.</param>
+    /// <returns>The input that may be discarded, or null when the user keeps it.</returns>
+    private async Task<DiscardedInput?> ConfirmDiscardForReloadAsync(
+        DiscardedInput? alreadyDiscarded, CancellationToken cancellationToken = default)
     {
         if (CommitPendingInput?.Invoke() == false)
         {
-            return false;
+            return null;
         }
 
-        return !HasUnsavedSheetInput
-            || await ConfirmDiscardAsync(TextResources.Text("Grades_GradeSheet_Reload_Message"), cancellationToken);
+        var unsaved = new DiscardedInput([.. UnsavedSheetInput()]);
+        return unsaved.Items.All(i => alreadyDiscarded?.Items.Contains(i) == true)
+            || await ConfirmDiscardAsync(TextResources.Text("Grades_GradeSheet_Reload_Message"), cancellationToken)
+                ? unsaved
+                : null;
     }
 
     /// <summary>
-    /// Reloads after a write succeeded. Input typed while the write ran is asked about again; declining skips the
-    /// reload, so that input is never cleared.
+    /// Reloads after a write succeeded. Only input that is newer than <paramref name="discarded"/>, the input the user
+    /// agreed to discard before the write, is asked about; declining skips the reload, so that input is never cleared.
     /// </summary>
-    private async Task ReloadAfterWriteAsync(CancellationToken cancellationToken)
+    private async Task ReloadAfterWriteAsync(DiscardedInput? discarded, CancellationToken cancellationToken)
     {
-        if (await ConfirmDiscardForReloadAsync(cancellationToken))
+        if (await ConfirmDiscardForReloadAsync(discarded, cancellationToken) is not null)
         {
             await LoadAsync();
             return;
@@ -637,7 +683,16 @@ public sealed partial class GradeSheetViewModel(
         ShowError(TextResources.Text("Grades_GradeSheet_MaybeOutdated"));
     }
 
-    partial void OnSelectedCellChanged(GradeCellViewModel? value) => RefreshDetail();
+    partial void OnSelectedCellChanged(GradeCellViewModel? oldValue, GradeCellViewModel? newValue)
+    {
+        // A cell that could not be saved keeps its details until it is corrected; one that is being saved still needs them.
+        if (oldValue is { HasError: false, IsSaving: false })
+        {
+            oldValue.UnsavedDetails = null;
+        }
+
+        RefreshDetail();
+    }
 
     partial void OnDetailDateChanged(DateTime? value) => OnDetailEdited();
 
@@ -659,17 +714,33 @@ public sealed partial class GradeSheetViewModel(
 
     private void OnDetailEdited()
     {
+        if (_isRefreshingDetail)
+        {
+            return;
+        }
+
+        if (SelectedCell is { } cell)
+        {
+            cell.UnsavedDetails = IsDetailDirty ? new UnsavedGradeDetails(DetailDate, DetailLabel, DetailComment) : null;
+        }
+
         OnPropertyChanged(nameof(IsDetailDirty));
         SaveDetailCommand.NotifyCanExecuteChanged();
     }
 
-    /// <summary>Shows the saved grade details of the selected cell in the detail fields.</summary>
+    /// <summary>
+    /// Shows the grade details of the selected cell in the detail fields: the saved ones, or those it kept because it
+    /// could not be saved.
+    /// </summary>
     private void RefreshDetail()
     {
         var grade = SelectedCell is { HasActiveGrade: true } ? SelectedCell.Grade : null;
-        DetailDate = grade?.RecordedOn.ToDateTime(TimeOnly.MinValue);
-        DetailLabel = grade?.Label ?? string.Empty;
-        DetailComment = grade?.Comment ?? string.Empty;
+        var unsaved = grade is null ? null : SelectedCell?.UnsavedDetails;
+        _isRefreshingDetail = true;
+        DetailDate = unsaved is null ? grade?.RecordedOn.ToDateTime(TimeOnly.MinValue) : unsaved.Date;
+        DetailLabel = unsaved?.Label ?? grade?.Label ?? string.Empty;
+        DetailComment = unsaved?.Comment ?? grade?.Comment ?? string.Empty;
+        _isRefreshingDetail = false;
         OnPropertyChanged(nameof(HasDetail));
         OnDetailEdited();
         RestoreGradeCommand.NotifyCanExecuteChanged();
@@ -858,14 +929,18 @@ public sealed partial class GradeSheetViewModel(
         finally
         {
             cell.IsSaving = false;
+
+            // Whether the details can be saved on their own depends on the cell's error mark.
+            SaveDetailCommand.NotifyCanExecuteChanged();
         }
     }
 
     /// <summary>
     /// Saves one cell after its edit ended. Empty to empty records nothing; a new token records a grade, a
     /// changed one updates it keeping date, label and comment, and an emptied cell voids it. Details typed for the same
-    /// grade but not saved yet are saved with it, because committing a cell usually selects the next one, which would
-    /// drop them. A token that is not on the scale is never sent; the cell keeps its text and the error mark.
+    /// grade but not saved yet are saved with it, even when the grade itself is unchanged, because committing a cell
+    /// usually selects the next one, which would drop them. A token that is not on the scale is never sent; the cell keeps
+    /// its text, the error mark and the typed details.
     /// </summary>
     private async Task SaveCellAsync(GradeCellViewModel cell)
     {
@@ -891,19 +966,14 @@ public sealed partial class GradeSheetViewModel(
         }
 
         var token = GradingScale.TokenForValue(value);
-        if (cell.HasActiveGrade && cell.Grade!.Token == token)
+        var existing = cell.HasActiveGrade ? cell.Grade : null;
+        var details = existing is null ? null : cell.UnsavedDetails;
+        var isSameGrade = existing?.Token == token;
+        if (isSameGrade && details is null)
         {
             cell.SetTextWithoutCommit(token);
             cell.HasError = false;
             return;
-        }
-
-        var existing = cell.HasActiveGrade ? cell.Grade : null;
-        var (recordedOn, label, comment) = (existing?.RecordedOn ?? default, existing?.Label, existing?.Comment);
-        if (SelectedCell == cell && IsDetailDirty)
-        {
-            recordedOn = DetailDate is { } typedDate ? DateOnly.FromDateTime(typedDate) : recordedOn;
-            (label, comment) = (DetailLabel, DetailComment);
         }
 
         await SaveCellChangeAsync(
@@ -911,12 +981,17 @@ public sealed partial class GradeSheetViewModel(
             async () =>
             {
                 var saved = existing is not null
-                    ? await gradeService.UpdateGradeAsync(existing.Id, value, recordedOn, label, comment)
+                    ? await gradeService.UpdateGradeAsync(
+                        existing.Id,
+                        isSameGrade ? existing.Value : value,
+                        details?.Date is { } date ? DateOnly.FromDateTime(date) : existing.RecordedOn,
+                        details is null ? existing.Label : details.Label,
+                        details is null ? existing.Comment : details.Comment)
                     : await gradeService.RecordAssessmentGradeAsync(cell.AssessmentId, cell.StudentId, value);
                 cell.ApplyGrade(ToSheetGrade(saved), text);
             },
-            TextResources.Text("Grades_Cell_Save_Failed"),
-            TextResources.Text("Grades_Cell_Save_ClosedYear"),
+            TextResources.Text(isSameGrade ? "Grades_Detail_Save_Failed" : "Grades_Cell_Save_Failed"),
+            TextResources.Text(isSameGrade ? "Grades_Detail_Save_ClosedYear" : "Grades_Cell_Save_ClosedYear"),
             successMessage: null);
     }
 
@@ -1087,6 +1162,9 @@ public sealed partial class GradeSheetViewModel(
             IsBusy = _busyCount > 0;
         }
     }
+
+    /// <summary>The unsaved input of the sheet a question to the user was about.</summary>
+    private sealed record DiscardedInput(IReadOnlyList<(IGradeSheetEditableCell Cell, string Text, UnsavedGradeDetails? Details)> Items);
 
     private GradeSheetRow? FindRow(GradeCellViewModel cell) => Rows.FirstOrDefault(r => r.StudentId == cell.StudentId);
 

@@ -200,8 +200,8 @@ public static class DataGridColumnsBehavior
         }
     }
 
-    // A cell that failed to save must be saved again when the user commits it unchanged; a changed text saves
-    // through the binding, so only the unchanged case is handled here.
+    // A cell that failed to save, or whose details are not saved, must be saved when the user commits it unchanged; a
+    // changed text saves through the binding, so only the unchanged case is handled here.
     private static void OnCellEditEnding(object? sender, DataGridCellEditEndingEventArgs e)
     {
         if (e.EditAction == DataGridEditAction.Commit

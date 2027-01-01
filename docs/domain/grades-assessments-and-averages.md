@@ -43,9 +43,14 @@ the app with an `ArgumentOutOfRangeException` (issue #383). It updates its cell 
 With "Show voided grades" on, an emptied cell shows the grade just voided in place. A reload shows the newest grade of
 the cell when all are voided, which is the same one unless an older voided grade was restored before.
 
-A cell saves as soon as the user moves on, also to another cell of the same row. Date, label and comment typed in the
-details of that grade but not saved yet are saved together with the new grade, because moving on selects another cell.
-Selecting another cell without entering a grade discards them. Emptying the cell voids the grade with its saved details.
+A cell saves as soon as the user moves on, also to another cell of the same row, as in a spreadsheet. Escape takes back
+only the cell that is being edited; a second Escape does not undo the cells finished before it in that row. To undo a
+saved grade, void it or enter the former one again.
+
+Date, label and comment typed in the details of a grade but not saved yet are saved when its cell is entered, also when
+the grade stays the same, because moving on selects another cell. A cell that could not be saved, because its text is no
+grade or the save was refused, keeps them until it is corrected. Selecting another cell without entering a grade
+discards them. Emptying the cell voids the grade with its saved details.
 
 `GradeSheetGridCommitTests` commits cells through the real grid to keep this true.
 

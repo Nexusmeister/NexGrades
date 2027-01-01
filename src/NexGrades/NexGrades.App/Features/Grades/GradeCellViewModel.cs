@@ -116,6 +116,12 @@ public sealed partial class GradeCellViewModel : ObservableObject, IGradeSheetEd
     /// <summary>True when the text was committed again while a save ran; the owner saves the latest text afterwards.</summary>
     internal bool SaveQueued { get; set; }
 
+    /// <summary>
+    /// The details typed for the cell's active grade that are not saved yet, or null. They are saved with the cell, and a
+    /// cell that could not be saved keeps them until it is corrected.
+    /// </summary>
+    internal UnsavedGradeDetails? UnsavedDetails { get; set; }
+
     bool IGradeSheetEditableCell.IsSaving { get => IsSaving; set => IsSaving = value; }
 
     bool IGradeSheetEditableCell.SaveQueued { get => SaveQueued; set => SaveQueued = value; }
@@ -155,12 +161,18 @@ public sealed partial class GradeCellViewModel : ObservableObject, IGradeSheetEd
     /// Shows <paramref name="grade"/> as the saved state of a save that started with <paramref name="savedText"/>.
     /// The grade and its derived flags are always updated. The text and the error mark are only replaced when the
     /// user has not committed newer text since the save started; otherwise that newer text stays for the queued save.
+    /// So do the unsaved details.
     /// </summary>
     /// <param name="grade">The saved grade, or null when the cell is now empty.</param>
     /// <param name="savedText">The trimmed text the save started with, or null to always replace the text.</param>
     internal void ApplyGrade(GradeSheetGrade? grade, string? savedText)
     {
         Grade = grade;
+        if (!SaveQueued || !HasActiveGrade)
+        {
+            UnsavedDetails = null;
+        }
+
         if (savedText is null || string.Equals(Text.Trim(), savedText, StringComparison.Ordinal))
         {
             SetTextWithoutCommit(grade?.Token ?? string.Empty);
@@ -177,12 +189,13 @@ public sealed partial class GradeCellViewModel : ObservableObject, IGradeSheetEd
     }
 
     /// <summary>
-    /// Saves the cell again when an edit ends without a changed text, but only if the last save failed or the text
-    /// was not a legal token. Without this, leaving such a cell untouched could never retry it.
+    /// Saves the cell again when an edit ends without a changed text, but only if the last save failed, the text
+    /// was not a legal token, or details typed for the grade are not saved. Without this, leaving such a cell untouched
+    /// could never retry it, and entering the same grade again would drop the details.
     /// </summary>
     internal void RetrySaveIfFailed()
     {
-        if (HasError)
+        if (HasError || UnsavedDetails is not null)
         {
             _textCommitted(this);
         }
