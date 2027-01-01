@@ -65,6 +65,50 @@ of paying for the same mistake again.
   SQLite database includes the `-wal` file.
 - **Repeat check:** none.
 
+### 2027-01-01: PR #393 (issues #384, #386) Grade sheet: category and edit form of assessments
+
+- **Cost and friction:** none.
+- **Lessons:** replacing the items of a combo box clears a two-way bound selection, so read the old selection first.
+  A view-model test passes either way; the test needs the real control.
+- **Repeat check:** #391 (only a test with the real control shows it).
+### 2027-01-01: PR #389 (issue #374) UI tests for grades
+
+- **Cost and friction:** the UI tests run only in CI, so every look at the app cost a run of five to eight minutes.
+  The first run timed out: the check of the click target trusted `AutomationElement.FromPoint`, which also returns
+  clipped elements that are not visible. Suspected defects were confirmed with temporary probe tests that print what
+  they saw, in three runs; one crash hid the results of the probes after it until each probe started its own app.
+  `dev` moved three times while the final runs were collected, and each merge needed new runs.
+- **Lessons:** read the code for suspected defects first, then probe several in one run, each in its own app session.
+  Write the expected result from the domain pages before looking at the app; six defects came out of that.
+- **Repeat check:** PR #368 (App tests cannot run in the Linux container and are left to CI).
+
+### 2027-01-01: PR #391 (issue #383) Crash when a grade cell is emptied with voided grades shown
+
+- **Cost and friction:** none. The probable cause in the issue was right; a red CI run with the real grid gave the same
+  stack trace before the fix.
+- **Lessons:** a write that runs inside a `DataGrid` commit must not replace the grid's rows or columns. View-model
+  tests cannot show this; `GradeSheetPageHost` drives the real page and grid in a test.
+- **Repeat check:** none.
+### 2026-12-31: PR #379 (issues #362 and #328) Sidebar entries for UI Automation clients
+
+- **Cost and friction:** one red CI round. A new keyboard test assumed that the arrow keys move between sidebar entries;
+  they never did. A temporary commit ran the original and the new list in one CI run and showed the same keyboard
+  behaviour in both. A template comparison test also counted read-only state as a setting.
+- **Lessons:** read the decompiled WPF and WPF-UI peers first; they showed the cause and that a fix on the entry alone
+  (#328) would have had no effect. Before a test pins "behaves as before", measure what it did before.
+- **Repeat check:** the "check the running app before building on it" lesson repeats PR #360.
+
+### 2026-12-31: PR #372 (issue #364) Classes page: stretched action buttons
+
+- **Cost and friction:** none. The look can only be checked on Windows.
+- **Lessons:** a button beside a taller element needs a `VerticalAlignment`; a XAML source test now checks rows with a
+  labelled field.
+- **Repeat check:** none.
+
+### 2026-12-31: PR #373 (issue #369) Student page: a failed notes load is logged
+
+- **Cost and friction:** none.
+- **Lessons:** none.
 ### 2026-12-31: PR #371 (issue #367) School year page: failed loads are logged
 
 - **Cost and friction:** none. One implementing agent without nested roles; `NexGrades.App.Tests` compile on Linux

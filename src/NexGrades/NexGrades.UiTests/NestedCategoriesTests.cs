@@ -88,13 +88,13 @@ public class NestedCategoriesTests
 
     private static void CreateClassSubjectAndStudent(AppSession app)
     {
-        app.ClickWithMouse("Nav.Classes");
+        app.Navigate("Nav.Classes");
         app.Click("Classes.Add");
         app.Type("Class.Name", ClassName);
         app.Click("Class.Save");
         app.WaitForRow("Classes.Grid", ClassName);
 
-        app.ClickWithMouse("Nav.Subjects");
+        app.Navigate("Nav.Subjects");
         app.Click("Subjects.Add");
         app.Type("Subject.Name", SubjectName);
         app.Type("Subject.ShortCode", "TK");
@@ -103,7 +103,7 @@ public class NestedCategoriesTests
         app.ClickDialogButton(app.Variant.Text("Subjects_AssignClasses_Dialog_Primary"));
         app.WaitForRow("Subjects.Grid", SubjectName);
 
-        app.ClickWithMouse("Nav.Students");
+        app.Navigate("Nav.Students");
         app.Click("Students.Add");
         app.Type("Student.FirstName", FirstName);
         app.Type("Student.LastName", LastName);
@@ -114,7 +114,7 @@ public class NestedCategoriesTests
 
     private static void OpenClass(AppSession app)
     {
-        app.ClickWithMouse("Nav.Classes");
+        app.Navigate("Nav.Classes");
         app.SelectRow("Classes.Grid", ClassName);
         app.Click("Classes.Edit");
         app.WaitForEntry(null, SubjectName);
@@ -129,7 +129,7 @@ public class NestedCategoriesTests
 
     private static void OpenStudentGrades(AppSession app)
     {
-        app.ClickWithMouse("Nav.Students");
+        app.Navigate("Nav.Students");
         app.SelectRow("Students.Grid", LastName, FirstName);
         app.Click("Students.Edit");
         app.SelectTab("Student.Tab.Grades");

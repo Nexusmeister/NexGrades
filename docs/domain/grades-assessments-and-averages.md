@@ -35,6 +35,15 @@ assessments are excluded from averages, the class overview export and close read
 does not change its grades' own voided state, so restoring the assessment brings back the grades that were
 not voided themselves.
 
+## Saving a cell of the grade sheet
+
+Each cell saves by itself when the grid commits it. The save runs **inside** the `DataGrid`'s commit, because SQLite
+answers synchronously. A save must therefore never reload the sheet: replacing the rows or columns at that moment ends
+the app with an `ArgumentOutOfRangeException` (issue #383). It updates its cell and the averages of its row instead.
+With "Show voided grades" on, an emptied cell shows the voided grade in place.
+
+`GradeSheetGridCommitTests` commits cells through the real grid to keep this true.
+
 ## Averages
 
 `AverageCalculator` is pure. It takes and returns `decimal`, and calculates exactly in between.

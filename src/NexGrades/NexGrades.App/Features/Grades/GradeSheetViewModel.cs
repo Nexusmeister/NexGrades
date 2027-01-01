@@ -269,13 +269,14 @@ public sealed partial class GradeSheetViewModel(
     [RelayCommand(CanExecute = nameof(CanVoidGrade))]
     private async Task VoidGradeAsync(CancellationToken cancellationToken = default)
     {
-        if (SelectedCell is not { HasActiveGrade: true, Grade: { } grade } cell)
+        // With "show voided" on the sheet reloads afterwards, which would discard typed input, so ask first. This can
+        // save an open cell editor, so the grade is read only then.
+        if (ShowVoidedGrades && !await ConfirmDiscardForReloadAsync(cancellationToken))
         {
             return;
         }
 
-        // With "show voided" on the sheet reloads afterwards, which would discard typed input, so ask first.
-        if (ShowVoidedGrades && !await ConfirmDiscardForReloadAsync(cancellationToken))
+        if (SelectedCell is not { HasActiveGrade: true, Grade: { } grade } cell)
         {
             return;
         }
@@ -421,6 +422,12 @@ public sealed partial class GradeSheetViewModel(
             return;
         }
 
+        // A cell editor that is still open is committed first, as before every reload.
+        if (CommitPendingInput?.Invoke() == false)
+        {
+            return;
+        }
+
         // One dialog: voiding reloads the sheet, so unsaved input is part of the same question instead of a second one.
         var confirmed = await ConfirmAsync(
             TextResources.Text("Grades_Assessment_Void"),
@@ -442,6 +449,12 @@ public sealed partial class GradeSheetViewModel(
 
         if (voided)
         {
+            // A voided assessment cannot be edited, so its open form could only fail.
+            if (EditingAssessment?.AssessmentId == id)
+            {
+                EditingAssessment = null;
+            }
+
             ShowSuccess(TextResources.Text("Grades_Assessment_Void_Success"));
 
             // The void dialog already warned about unsaved input, so reload without asking a second time.
@@ -550,9 +563,18 @@ public sealed partial class GradeSheetViewModel(
         }
     }
 
-    /// <summary>Asks whether a reload may discard unsaved input; true without a question when there is none.</summary>
+    /// <summary>
+    /// Asks whether a reload may discard unsaved input; true without a question when there is none. A cell editor that
+    /// is still open is committed first: a reload started without moving the focus, as a screen reader does, would
+    /// take the editor away together with the typed grade.
+    /// </summary>
     private async Task<bool> ConfirmDiscardForReloadAsync(CancellationToken cancellationToken = default)
     {
+        if (CommitPendingInput?.Invoke() == false)
+        {
+            return false;
+        }
+
         if (!HasUnsavedInput)
         {
             return true;
@@ -671,16 +693,11 @@ public sealed partial class GradeSheetViewModel(
         NotifyWriteCommands();
     }
 
-    /// <summary>True when the detail panel or any cell other than <paramref name="cell"/> holds unsaved input.</summary>
-    private bool HasUnsavedInputExcept(GradeCellViewModel cell) =>
-        IsDetailDirty
-        || Rows.Any(r => r.Cells.Any(c => !ReferenceEquals(c, cell) && (c.HasError || c.HasUnsavedText))
-            || r.FinalGrade.HasError || r.FinalGrade.HasUnsavedText);
-
     /// <summary>
     /// Loads the sheet and replaces rows and columns. Loads can overlap (toggling "show voided" quickly), so only
     /// the newest may write its result. A failure is reported rather than thrown, because this also runs
-    /// fire-and-forget from property-change handlers.
+    /// fire-and-forget from property-change handlers. Never call it from the save of a cell, which runs inside the
+    /// grid's commit (see <see cref="SaveCellChangeAsync"/>).
     /// </summary>
     private async Task LoadAsync()
     {
@@ -741,6 +758,8 @@ public sealed partial class GradeSheetViewModel(
     /// <summary>Shows a loaded sheet: header, columns and rows.</summary>
     private void ApplySheet(GradeSheet sheet)
     {
+        // Read first: replacing the buckets makes the combo box drop its selection, and its binding then clears this.
+        var chosenBucket = NewAssessmentBucket;
         _sheetBuckets = sheet.Buckets;
         Buckets = [.. sheet.Buckets.Where(b => b.IsLeaf)];
         SubjectName = sheet.SubjectName;
@@ -756,7 +775,7 @@ public sealed partial class GradeSheetViewModel(
         Rows = [.. sheet.Students.Select(s => new GradeSheetRow(s, _sheetBuckets, sheet.IsWritable, OnCellTextCommitted, OnFinalCellTextCommitted))];
         HasSheet = true;
 
-        NewAssessmentBucket = Buckets.FirstOrDefault(b => NewAssessmentBucket is null || b.Id == NewAssessmentBucket.Id);
+        NewAssessmentBucket = Buckets.FirstOrDefault(b => chosenBucket is null || b.Id == chosenBucket.Id);
     }
 
     private void OnCellTextCommitted(GradeCellViewModel cell) => _ = SaveSerializedAsync(
@@ -855,8 +874,7 @@ public sealed partial class GradeSheetViewModel(
             },
             TextResources.Text("Grades_Cell_Save_Failed"),
             TextResources.Text("Grades_Cell_Save_ClosedYear"),
-            successMessage: null,
-            reloadAfter: () => false);
+            successMessage: null);
     }
 
     /// <summary>
@@ -938,44 +956,39 @@ public sealed partial class GradeSheetViewModel(
     private static string FinalGradeClosedYearMessage => TextResources.Text("Grades_FinalGrade_Save_ClosedYear");
 
     /// <summary>
-    /// Voids the grade of a cell the user emptied. With "show voided" on, the sheet reloads so the voided grade
-    /// shows in its cell and can be restored. If the user typed a new value meanwhile, the cell drops the voided
-    /// grade without a reload (which would discard the typed text), and the queued save records the new value.
+    /// Voids the grade of a cell the user emptied. With "show voided" on, the cell shows the voided grade, which can
+    /// then be restored. If the user typed a new value meanwhile, the cell drops the voided grade and the queued save
+    /// records the new value.
     /// </summary>
     private async Task VoidCellAsync(GradeCellViewModel cell, GradeSheetGrade grade)
     {
         var text = cell.Text.Trim();
-        var keepSheet = false;
         await SaveCellChangeAsync(
             cell,
             async () =>
             {
-                await gradeService.VoidGradeAsync(grade.Id);
+                var voided = await gradeService.VoidGradeAsync(grade.Id);
 
                 // A queued save counts as typed meanwhile even when its text equals the emptied one: the queued pass
                 // must see the cell without the voided grade, or it would void the same grade a second time.
-                // Unsaved input elsewhere also keeps the sheet, because a reload would discard it.
                 var typedMeanwhile = cell.SaveQueued || cell.Text.Trim() != text;
-                keepSheet = typedMeanwhile || HasUnsavedInputExcept(cell);
-                if (!ShowVoidedGrades || keepSheet)
-                {
-                    cell.ApplyGrade(null, text);
-                }
+                cell.ApplyGrade(ShowVoidedGrades && !typedMeanwhile ? grade with { VoidedOn = voided.VoidedOn } : null, text);
             },
             TextResources.Text("Grades_Grade_Void_Failed"),
             TextResources.Text("Grades_Grade_Void_ClosedYear"),
-            TextResources.Text("Grades_Grade_Void_Success"),
-            reloadAfter: () => ShowVoidedGrades && !keepSheet && !HasUnsavedInputExcept(cell));
+            TextResources.Text("Grades_Grade_Void_Success"));
     }
 
-    /// <summary>Runs one cell's write and, on success, recomputes that row's averages; on failure marks the cell.</summary>
+    /// <summary>
+    /// Runs one cell's write and, on success, recomputes that row's averages; on failure marks the cell. It must not
+    /// reload the sheet: it runs while the grid commits the row, and replacing the rows or columns then ends the app.
+    /// </summary>
     private async Task SaveCellChangeAsync(
         GradeCellViewModel cell,
         Func<Task> write,
         string failureMessage,
         string closedYearMessage,
-        string? successMessage,
-        Func<bool> reloadAfter)
+        string? successMessage)
     {
         var saved = await RunAsync(write, failureMessage, closedYearMessage);
         if (!saved)
@@ -993,11 +1006,6 @@ public sealed partial class GradeSheetViewModel(
         if (successMessage is not null)
         {
             ShowSuccess(successMessage);
-        }
-
-        if (reloadAfter())
-        {
-            await LoadAsync();
         }
     }
 

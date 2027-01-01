@@ -390,6 +390,7 @@
                                                                             </WrapPanel>
                                                                             <ui:Button Grid.Column="1"
                                                                                        Margin="8,0,0,0"
+                                                                                       VerticalAlignment="Center"
                                                                                        Content="{loc:Text Students_StudentPage_AddGrade}"
                                                                                        Icon="{ui:SymbolIcon Add24}"
                                                                                        ToolTip="{loc:Text Students_StudentPage_AddGrade_Tooltip}"
