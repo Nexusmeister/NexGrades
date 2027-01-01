@@ -37,6 +37,17 @@ of paying for the same mistake again.
 
 ## Entries
 
+### 2027-01-01: PR #414 (issue #412) Show the buttons of the lock bar and the update notice
+
+- **Cost and friction:** the buttons to unlock a closed year on a page had been missing since they were added, through a
+  review, two redesigns and two accessibility passes. The unit tests looked at the logical tree and the command, where
+  the button exists; only a UI test that wanted to press it found out. The first report overstated the effect, because
+  the same action on another page had not been looked for; it was corrected within minutes.
+- **Lessons:** a control that has to be seen is tested in the visual tree or through UI Automation, never in the logical
+  tree. Before content goes into a library control, check that its template shows it. Before a severity is stated,
+  search the app for a second way to the same action.
+- **Repeat check:** none.
+
 ### 2027-01-01: PR #411 (issue #370) Report and log the remaining view model failures
 
 - **Cost and friction:** App tests cannot run on Linux, so they were checked by CI only. A failed readiness read

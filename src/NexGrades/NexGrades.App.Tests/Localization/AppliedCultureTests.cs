@@ -273,9 +273,8 @@ public sealed class AppliedCultureTests
 
                 // A page created after startup: its XAML reads {loc:Text ...} when it loads.
                 var bar = new YearLockBar();
-                var infoBars = FindDescendants<InfoBar>(bar).ToList();
-                title = infoBars[0].Title;
-                unlock = ((Wpf.Ui.Controls.Button)infoBars[0].Content).Content;
+                title = FindDescendants<InfoBar>(bar).First().Title;
+                unlock = FindDescendants<Wpf.Ui.Controls.Button>(bar).First().Content;
             }
             finally
             {
