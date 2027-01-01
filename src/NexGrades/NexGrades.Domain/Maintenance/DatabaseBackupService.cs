@@ -39,11 +39,16 @@ public sealed partial class DatabaseBackupService(
     /// </summary>
     /// <param name="backupDirectory">The folder for the backups.</param>
     /// <param name="previousAppVersion">The app version that last ran against the database, for the file name; may be <see langword="null"/>.</param>
+    /// <param name="retainedBackupPath">An earlier backup in the folder that pruning must keep as well, or <see langword="null"/>.</param>
     /// <param name="cancellationToken">Cancels the copy.</param>
     /// <returns>The full path of the new backup file.</returns>
     /// <exception cref="InvariantViolationException">The database is not a SQLite database, or the copy failed its integrity check.</exception>
     /// <exception cref="IOException">The folder or the file could not be written.</exception>
-    public Task<string> CreateBackupAsync(string backupDirectory, string? previousAppVersion, CancellationToken cancellationToken = default) =>
+    public Task<string> CreateBackupAsync(
+        string backupDirectory,
+        string? previousAppVersion,
+        string? retainedBackupPath = null,
+        CancellationToken cancellationToken = default) =>
         DomainOperation.RunAsync("DatabaseBackupService.CreateBackup", async () =>
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(backupDirectory);
@@ -59,7 +64,7 @@ public sealed partial class DatabaseBackupService(
             LogBackupCreated();
 
             // An empty version pins the unknown-version backups, which is how a null version is named.
-            _ = PruneBackups(backupDirectory, backupPath, previousAppVersion ?? string.Empty);
+            _ = PruneBackups(backupDirectory, backupPath, previousAppVersion ?? string.Empty, retainedBackupPath);
             return backupPath;
         });
 
@@ -83,8 +88,12 @@ public sealed partial class DatabaseBackupService(
     /// previous app version, so repeated failed starts of a new version cannot rotate out the last backup the previous
     /// version can open. Oldest is by the timestamp in the name, then by file name.
     /// </param>
+    /// <param name="retainedPath">
+    /// One more backup that is never deleted and counts as one of the kept ones, or <see langword="null"/>. It is the
+    /// backup from before an unfinished migration (see <see cref="MigrationBackupMarker"/>).
+    /// </param>
     /// <returns>How many backups were deleted.</returns>
-    public int PruneBackups(string backupDirectory, string? protectedPath = null, string? pinnedVersion = null)
+    public int PruneBackups(string backupDirectory, string? protectedPath = null, string? pinnedVersion = null, string? retainedPath = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(backupDirectory);
 
@@ -112,7 +121,7 @@ public sealed partial class DatabaseBackupService(
             return 0;
         }
 
-        var kept = GetKeptRegardlessOfAge(backups, protectedPath, pinnedVersion);
+        var kept = GetKeptRegardlessOfAge(backups, protectedPath, pinnedVersion, retainedPath);
         var ordered = backups
             .Where(b => !kept.Exists(p => IsSamePath(p, b.Path)))
             .OrderByDescending(b => b.Timestamp)
@@ -139,16 +148,25 @@ public sealed partial class DatabaseBackupService(
         return deleted;
     }
 
-    // The protected file and the oldest backup of the pinned version (they may be the same file).
+    // The protected file, the retained file and the oldest backup of the pinned version (they may be the same file).
     private static List<string> GetKeptRegardlessOfAge(
         List<(string Path, string Name, DateTime Timestamp)> backups,
         string? protectedPath,
-        string? pinnedVersion)
+        string? pinnedVersion,
+        string? retainedPath)
     {
         var kept = new List<string>();
         if (protectedPath is not null)
         {
             kept.Add(protectedPath);
+        }
+
+        // A file that is not in this folder must not take the place of one that is.
+        if (retainedPath is not null
+            && !kept.Exists(p => IsSamePath(p, retainedPath))
+            && backups.Exists(b => IsSamePath(b.Path, retainedPath)))
+        {
+            kept.Add(retainedPath);
         }
 
         if (pinnedVersion is not null)

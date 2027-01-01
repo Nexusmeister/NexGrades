@@ -26,6 +26,8 @@ public sealed class StartupDatabaseMigratorResetTests : IDisposable
             _environment.CreateResetService(),
             new DatabaseMigrationService(factory, NullLogger<DatabaseMigrationService>.Instance),
             _environment.CreateBackupService(),
+            new MigrationBackupMarker(NullLogger<MigrationBackupMarker>.Instance),
+            new DatabaseBackupComparer(NullLogger<DatabaseBackupComparer>.Instance),
             new DatabaseBackupLocation(_environment.BackupDirectory),
             new DatabaseLocation($"Data Source={_environment.DatabasePath}", IsOverride: false),
             _settings,
@@ -45,9 +47,11 @@ public sealed class StartupDatabaseMigratorResetTests : IDisposable
     {
         await _environment.AddSubjectAsync();
         var backupPath = await _environment.CreateResetService().ScheduleResetAsync(_environment.DatabasePath, _environment.BackupDirectory, "1.0.0");
+        await File.WriteAllTextAsync(MigrationBackupMarker.MarkerPathFor(_environment.DatabasePath), backupPath);
 
         await CreateMigrator().RunAsync();
 
+        Assert.False(File.Exists(MigrationBackupMarker.MarkerPathFor(_environment.DatabasePath)));
         Assert.False(File.Exists(_environment.MarkerPath));
         Assert.Equal(0, await _environment.CountSubjectsAsync());
         Assert.True(await CountAppliedMigrationsAsync() > 0);

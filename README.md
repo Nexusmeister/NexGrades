@@ -125,6 +125,20 @@ used the database. Five backups are kept: the newest ones, plus the oldest backu
 If the backup fails, NexGrades does not start and the database is unchanged. If a migration fails after the backup,
 the startup message names the backup file.
 
+If NexGrades is stopped during a migration, for example by a power cut, start it again. It normally finishes the
+migration by itself. If it cannot, the startup message names one or two backups:
+
+- If the message tells you to restore a backup, restore that one. Nothing was entered after it was taken.
+- If the message names two backups without recommending one, you went on working after the first attempt. The newer
+  backup holds everything, but it may be half updated, and then NexGrades cannot update it. The older one can be updated,
+  but it lacks what you entered after its date. If the previous version of NexGrades still opens your data, go on using
+  that version and report the problem. Otherwise restore the older backup, enter what is missing again, and keep the
+  newer file, because only it holds those entries.
+
+If the startup message says that another program is still using the database, NexGrades has changed nothing. Close the
+programs that may have `app.db` open: other NexGrades windows, database viewers, and backup or synchronisation programs.
+If the message comes back, restart the computer and start NexGrades before any of them.
+
 NexGrades never restores a backup by itself. To restore one by hand:
 
 1. Quit NexGrades.
