@@ -45,10 +45,9 @@ var notes = new NoteService(factory, clock);
 var rollover = new RolloverService(factory, clock);
 var close = new YearCloseService(factory, clock, NullLogger<YearCloseService>.Instance);
 var unlock = new UnlockService(factory, clock, NullLogger<UnlockService>.Instance);
-// A fixed seed, so that every run writes the same school; nothing here is a secret.
-var random = new Random(4711);
+var numbers = new Sequence(4711);
 var tokens = new[] { "1+", "1", "1-", "2+", "2", "2-", "3+", "3", "3-", "4+", "4", "4-", "5+", "5", "5-", "6" };
-decimal Grade() => GradingScale.ValueForToken(tokens[random.Next(tokens.Length)]);
+decimal Grade() => GradingScale.ValueForToken(tokens[numbers.Next(tokens.Length)]);
 static BucketTemplateDraft T(string name, decimal weight) => new(null, name, weight, false);
 var studentNumber = 0;
 
@@ -96,20 +95,20 @@ async Task GradeYearAsync(int yearId, DateOnly firstDay, int assessmentsPerBucke
         {
             for (var a = 0; a < assessmentsPerBucket; a++)
             {
-                var date = firstDay.AddDays(30 + random.Next(200));
+                var date = firstDay.AddDays(30 + numbers.Next(200));
                 var assessment = await assessments.CreateAssessmentAsync(bucketId, $"Test {a + 1}", date);
                 var recorded = new List<int>();
                 foreach (var studentId in studentIds)
                 {
-                    if (random.Next(10) == 0 || joined[studentId] > date)
+                    if (numbers.Next(10) == 0 || joined[studentId] > date)
                     {
                         continue;
                     }
 
-                    recorded.Add((await grades.RecordAssessmentGradeAsync(assessment.Id, studentId, Grade(), random.Next(6) == 0 ? "Synthetic comment" : null)).Id);
+                    recorded.Add((await grades.RecordAssessmentGradeAsync(assessment.Id, studentId, Grade(), numbers.Next(6) == 0 ? "Synthetic comment" : null)).Id);
                 }
 
-                if (recorded.Count > 2 && random.Next(3) == 0)
+                if (recorded.Count > 2 && numbers.Next(3) == 0)
                 {
                     await grades.VoidGradeAsync(recorded[0]);
                     await grades.VoidGradeAsync(recorded[1]);
@@ -117,25 +116,25 @@ async Task GradeYearAsync(int yearId, DateOnly firstDay, int assessmentsPerBucke
                     await grades.UpdateGradeAsync(recorded[2], Grade(), date, "Corrected", "Synthetic correction");
                 }
 
-                if (random.Next(7) == 0)
+                if (numbers.Next(7) == 0)
                 {
                     await assessments.VoidAssessmentAsync(assessment.Id);
-                    if (random.Next(2) == 0)
+                    if (numbers.Next(2) == 0)
                     {
                         await assessments.RestoreAssessmentAsync(assessment.Id);
                     }
                 }
             }
 
-            foreach (var studentId in studentIds.Where(_ => random.Next(4) == 0))
+            foreach (var studentId in studentIds.Where(_ => numbers.Next(4) == 0))
             {
-                _ = await grades.RecordGradeAsync(bucketId, studentId, Grade(), firstDay.AddDays(70 + random.Next(100)), "Oral", "Synthetic");
+                _ = await grades.RecordGradeAsync(bucketId, studentId, Grade(), firstDay.AddDays(70 + numbers.Next(100)), "Oral", "Synthetic");
             }
         }
 
-        foreach (var studentId in studentIds.Where(_ => random.Next(8) == 0))
+        foreach (var studentId in studentIds.Where(_ => numbers.Next(8) == 0))
         {
-            _ = await grades.SetFinalGradeOverrideAsync(instanceId, studentId, random.Next(1, 7));
+            _ = await grades.SetFinalGradeOverrideAsync(instanceId, studentId, numbers.Next(1, 7));
         }
 
         foreach (var studentId in studentIds.Take(1))
@@ -266,8 +265,8 @@ var third = await years.CreateNextYearAsync(second2.Id, await years.ProposeNextY
 _ = await rollover.RollClassInstanceForwardAsync(c5new, third.Id, "6a", "Grades");
 
 var output = Directory.CreateDirectory("fixture-out").FullName;
-File.WriteAllText(Path.Combine(output, "school.sql"), await Dump.ScriptAsync(path));
-File.WriteAllText(Path.Combine(output, "school.answers.txt"), await ReleasedBetaAnswers.ReadAsync(factory, AnswersAt));
+await File.WriteAllTextAsync(Path.Combine(output, "school.sql"), await Dump.ScriptAsync(path));
+await File.WriteAllTextAsync(Path.Combine(output, "school.answers.txt"), await ReleasedBetaAnswers.ReadAsync(factory, AnswersAt));
 await using (var context = factory.CreateDbContext())
 {
     Console.WriteLine($"years {await context.SchoolYears.CountAsync()}, classes {await context.ClassInstances.CountAsync()}, students {await context.Students.CountAsync()}, enrollments {await context.Enrollments.CountAsync()}, subject instances {await context.SubjectInstances.CountAsync()}");

@@ -51,7 +51,7 @@ public sealed class ReleasedBetaUpgradeTests() : MigrationUpgradeTestBase(Previo
         var released = await AppliedMigrationsAsync(DatabasePath);
         Assert.Equal(PreviousMigration, released[^1]);
         var before = await DumpAsync(DatabasePath);
-        Assert.Equal(1013, before["Grades"].Rows.Count);
+        Assert.Equal(962, before["Grades"].Rows.Count);
         var backups = 0;
 
         await new DatabaseMigrationService(new Factory(Options()), NullLogger<DatabaseMigrationService>.Instance)
