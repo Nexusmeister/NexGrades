@@ -45,6 +45,16 @@ of paying for the same mistake again.
   - When a stored date moves into the future, check every filter that compares it with the clock.
 - **Repeat check:** PR #421.
 
+### 2027-01-01: PR #426 (issue #417) Readable Transparent buttons in the dark theme
+
+- **Cost and friction:** the cause was not the missing foreground the issue pointed at: the implicit style of the #289
+  template copy had no base style at all. It took three probe pushes to CI to see it, because WPF cannot run on Linux
+  and the screenshot artifacts cannot be downloaded here.
+- **Lessons:**
+  - A test of a restyled control must check resolved values, not only the template.
+  - Check-run job logs are readable, so a temporary failing test can report what WPF resolves on the Windows runner.
+- **Repeat check:** none.
+
 ### 2027-01-01: PR #422 (issue #410) Say when the class or School year page could not be loaded
 
 - **Cost and friction:** the review of #411 found that the readiness fix covered only the failing check, not an

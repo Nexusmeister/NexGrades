@@ -57,6 +57,8 @@ then move with it, and the page says how many. This is a decision the owner can 
 
 - A date that differs from the old start was set by hand and stays. A date set by hand to the old start itself cannot
   be told apart, so it moves too.
+- The same applies when the start is moved onto a hand-set date and then away again. With a date set by hand to
+  17 August and the start moved from 1 August to 10, then to 17, then back to 1 August, that date becomes 1 August.
 - A joined date stays where the student's `LeftOn` is on or before the new start, so that a joined date is never on or
   after the leave date.
 - Grades and notes do not change. The edit is refused, and nothing moves, when a grade or an assessment of the year

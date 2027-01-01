@@ -16,9 +16,6 @@ namespace NexGrades.Domain.Students;
 /// </summary>
 internal static class EnrollmentActivity
 {
-    /// <summary>Whether <paramref name="enrollment"/> is active right now, per the injected clock.</summary>
-    public static bool IsActive(Enrollment enrollment, IClock clock) => IsActive(enrollment, clock.Now);
-
     /// <summary>Whether <paramref name="enrollment"/> is active as of an arbitrary point in time <paramref name="asOf"/>.</summary>
     public static bool IsActive(Enrollment enrollment, DateTime asOf) => IsActive(enrollment.JoinedOn, enrollment.LeftOn, asOf);
 
