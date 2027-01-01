@@ -50,7 +50,7 @@ public class CloseReadinessTests
                 flow.StudentWithoutGrade(SheetPlan.ClassName, OtherSubject, SheetPlan.LastName, "Cara"),
             ];
             app.WaitForEntries(YearEndSteps.Warnings, [weights, ben, .. otherSubject]);
-            app.WaitUntilGone(YearEndSteps.Blocking);
+            app.WaitForEntries(YearEndSteps.Blocking);
             app.Screenshot("year-end-findings");
 
             // A finding leads to where it can be fixed.

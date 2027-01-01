@@ -349,7 +349,9 @@ the student page have.
   example "Loading grades". It sits next to the action bar or in the content. The loading state does not yet
   disable the action bar on every page (see [Known gaps](#known-gaps)).
 - **Problem that stays on the page.** Use a `ui:InfoBar` at the top of the content. The closed-year banner in
-  `YearLockBar` is one. The grade sheet shows an informational `InfoBar` when no sheet is available.
+  `YearLockBar` is one. The grade sheet shows an informational `InfoBar` when no sheet is available. Put a button
+  beside the `InfoBar`, as `YearLockBar` does, never inside it: the WPF-UI template does not show its `Content`.
+  `XamlSourceRulesTests` checks this.
 - **Validation.** When Save is disabled, a `Caption` `Secondary` text next to the field says why, as on the student
   and class pages.
 - **Result of an action.** A snackbar, shown through `ISnackbarService`, as the view models do. See

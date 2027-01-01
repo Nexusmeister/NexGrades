@@ -118,8 +118,8 @@ public class RolloverTests
             Assert.False(app.IsEnabled("SchoolYear.Classes.Continue"), "The flow goes on with an undecided class.");
             flow.ChooseArchive(LateClass, endCohort: false);
             flow.Apply();
-            app.WaitUntilGone(YearEndSteps.Blocking);
             flow.ExpectNothingBlocks();
+            app.WaitForEntries(YearEndSteps.Blocking);
 
             // Nothing was done twice, and the cohort of the archived class goes on.
             Assert.Equal([SheetPlan.ClassName, NextName, LateClass], app.Read(db => db.ClassInstances.Select(c => c.Name).OrderBy(name => name).ToList()));

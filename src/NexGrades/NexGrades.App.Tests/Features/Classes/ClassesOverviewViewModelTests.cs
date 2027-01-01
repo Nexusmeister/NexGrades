@@ -311,6 +311,30 @@ public class ClassesOverviewViewModelTests
     });
 
     [Fact]
+    public Task LoadClassesCommand_ShowsTheNewActiveYear_WhenTheYearWasClosedMeanwhile() => StaTestRunner.RunAsync(async () =>
+    {
+        using var env = new LockTestEnvironment(Now);
+        await SeedAsync(env);
+        await AddPlannedYearAsync(env);
+        var vm = Create(env);
+        await vm.LoadClassesCommand.ExecuteAsync(null);
+        await using (var context = new AppDbContext(env.Options))
+        {
+            await context.SchoolYears.Where(y => y.Label == "2025/26").ExecuteUpdateAsync(s => s.SetProperty(y => y.Status, SchoolYearStatus.Closed));
+            await context.SchoolYears.Where(y => y.Label == "2026/27").ExecuteUpdateAsync(s => s.SetProperty(y => y.Status, SchoolYearStatus.Active));
+        }
+
+        await vm.LoadClassesCommand.ExecuteAsync(null);
+        Assert.Equal("2026/27", vm.SelectedYear?.Label);
+
+        // From then on the closed year can be chosen and stays chosen.
+        vm.SelectedYear = YearNamed(vm, "2025/26");
+        await LockTestEnvironment.WaitUntilAsync(() => Names(vm) is ["A-Active"]);
+        await vm.LoadClassesCommand.ExecuteAsync(null);
+        Assert.Equal("2025/26", vm.SelectedYear?.Label);
+    });
+
+    [Fact]
     public Task LoadClassesCommand_FallsBackToTheActiveYear_WhenTheSelectedYearNoLongerExists() => StaTestRunner.RunAsync(async () =>
     {
         using var env = new LockTestEnvironment(Now);

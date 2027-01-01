@@ -32,6 +32,9 @@ public partial class ClassesOverviewViewModel(
     private int _loadVersion;
     private bool _isApplyingLoad;
 
+    // The Active year of the last load, to notice that another one became active.
+    private int? _activeYearId;
+
     /// <summary>
     /// True once the first load has finished, successfully or not, so the page shows its empty-state text only
     /// after the list is known to be empty rather than while it is still loading.
@@ -112,9 +115,11 @@ public partial class ClassesOverviewViewModel(
         {
             var years = await schoolYearService.GetYearsAsync(cancellationToken);
 
-            // Keep the user's year while it exists; otherwise (first load) take the Active year, else the newest.
-            var year = years.FirstOrDefault(y => y.Id == requestedYearId)
-                ?? years.FirstOrDefault(y => y.Status == SchoolYearStatus.Active)
+            // Keep the shown year while it exists and the Active year is still the same. Otherwise (first load, or a
+            // year was closed meanwhile) take the Active year, else the newest.
+            var active = years.FirstOrDefault(y => y.Status == SchoolYearStatus.Active);
+            var year = (active?.Id == _activeYearId ? years.FirstOrDefault(y => y.Id == requestedYearId) : null)
+                ?? active
                 ?? (years.Count > 0 ? years[0] : null);
 
             await using var dbcontext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
@@ -138,6 +143,7 @@ public partial class ClassesOverviewViewModel(
                 return;
             }
 
+            _activeYearId = active?.Id;
             ApplyLoad(years, year, classes, selectedId);
         }
         catch (OperationCanceledException)

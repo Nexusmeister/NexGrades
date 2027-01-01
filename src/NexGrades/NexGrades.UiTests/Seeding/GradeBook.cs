@@ -46,7 +46,9 @@ internal sealed class GradeBook
             if (lastDay is { } end)
             {
                 // Written directly, because the app only creates the year that contains today.
-                var firstDay = end.AddDays(1).AddYears(-1);
+                // Never 29 February, whose next year would begin a day too early.
+                var dayAfter = end.AddDays(1);
+                var firstDay = (dayAfter is { Month: 2, Day: 29 } ? dayAfter.AddDays(1) : dayAfter).AddYears(-1);
                 _ = context.SchoolYears.Add(new SchoolYear
                 {
                     Label = LabelFor(firstDay.Year),

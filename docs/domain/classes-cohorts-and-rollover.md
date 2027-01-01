@@ -113,7 +113,8 @@ The Classes overview lists the classes of one school year, chosen in a year sele
 school year (Planned, Active and Closed), newest start date first, read through `SchoolYearService.GetYearsAsync`. It
 starts on the Active year, or on the newest year when none is Active. The choice is not persisted, so every app start
 begins at the Active year again. It is kept across reloads and toggle flips. When the chosen year is missing at a reload,
-the selector falls back to the Active year, or to the newest year when none is Active. Years with the same start
+the selector falls back to the Active year, or to the newest year when none is Active. When another year has become
+Active since the last load, because a year was closed, the overview starts on the new Active year again. Years with the same start
 date are ordered by higher Id first, so the order is deterministic. The selector exists because a class would
 otherwise drop out of the overview once its year is closed.
 
