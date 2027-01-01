@@ -37,6 +37,13 @@ of paying for the same mistake again.
 
 ## Entries
 
+### 2027-01-01: PR #407 (issue #374) UI tests: unblocked grade scenarios and review minors
+
+- **Cost and friction:** none; green in the first CI run.
+- **Lessons:** when a defect gets its fix, its blocked scenario and the review minors fit into one small PR before the
+  next part starts.
+- **Repeat check:** none.
+
 ### 2027-01-01: PR #402 (issue #399) Show where the data is instead of a folder choice with no effect
 
 - **Cost and friction:** none so far; one build round for a using directive that became unused.
