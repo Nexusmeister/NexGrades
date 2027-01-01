@@ -9,7 +9,7 @@ scenarios. It does not replace the Domain and Data tests: business rules are tes
 | Test | What it shows |
 |---|---|
 | `StartupTests` | The app starts and the main window shows the Home page. |
-| `NavigationTests` | Every sidebar entry opens its page, in light and dark, English and German. |
+| `NavigationTests` | Every sidebar entry opens its page, in light and dark, English and German. Entries also open by the `Invoke` pattern, the mouse and the keyboard, the selected entry follows the page, and leaving unsaved input asks first. |
 | `OnboardingTests` | The first-start onboarding opens on an empty grade book and can be closed. |
 | `CoreFlowTests` | A class, a subject and a student can be created through the forms and are listed afterwards. |
 
@@ -80,11 +80,10 @@ gh api repos/<owner>/<repo>/actions/jobs/<job-id>/logs \
   view under those rules. Don't find elements by visible text, which is localized. The exceptions are a button of a
   `ContentDialog`, which the library gives no id (`ClickDialogButton`), and a text a control template draws, such as
   an empty state (`WaitForText`).
-- Use the methods of `AppSession` (`Element`, `Click`, `Type`, `Choose`, `WaitForRow`, `Screenshot`). They wait for
-  their condition with a timeout. Add a method there for a new kind of control.
-- Operate controls through their UI Automation patterns. `ClickWithMouse` is only for an element that offers none. The
-  sidebar entries are the one case
-  ([#362](https://github.com/Nexusmeister/NexGrades/issues/362)); switch them to a pattern once that is fixed.
+- Use the methods of `AppSession` (`Element`, `Navigate`, `Click`, `Type`, `Choose`, `WaitForRow`, `Screenshot`). They wait
+  for their condition with a timeout. Add a method there for a new kind of control.
+- Operate controls through their UI Automation patterns; `Navigate` opens a sidebar entry that way. `ClickWithMouse` is
+  only for an element that offers no pattern, and for the one test that checks the mouse itself.
 - Never wait for a fixed time. Wait for what the step should cause (`Wait.Until`). The only pauses are between two
   polls of a condition and between two captures of a screenshot.
 - A new sidebar page goes into `NavigationTests.Roots` with an element that only that page has, and into

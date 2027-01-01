@@ -402,13 +402,16 @@ check the rules below (see [Tests and checks](#tests-and-checks)).
   Automation tree goes stale with them. After a joined date save on the class page, the roster reload also replaced
   the subjects, which rebuilt their `ItemsControl`. `ClassViewModel.ReloadRosterAsync` now reloads only the
   students, and it replaces only the changed rows when the same students stay in the same order.
-- **Known limit: navigation items.** A screen reader or another external UI Automation client cannot operate the
-  sidebar. Each entry appears as a `DataItem` of class `ItemsControlItem` with only the `SynchronizedInput` pattern:
-  no `SelectionItem` and no `Invoke` (seen with WPF-UI 4.3.0 on .NET 11.0.1). The WPF-UI `NavigationViewItem`
-  automation peer does implement `SelectionItem`, but it does not show up in the tree, apparently because the
-  sidebar's item container wraps each entry in its own peer. The App adds no custom item for this.
-  [#362](https://github.com/Nexusmeister/NexGrades/issues/362) tracks it; fix it before #328 (`Invoke` on the WPF-UI
-  peer), which would probably stay hidden too.
+- **Sidebar entries are list items that can be selected and invoked.** Both patterns open the page the way a mouse
+  click does, so the leave guard asks as usual. The selected entry is the one of the open page, or of the overview the
+  page was opened from. It does not change while a page asks whether it may be left.
+- **How the sidebar gets its patterns.** The WPF-UI 4.3.0 template lists the entries in a plain `ItemsControl`. WPF
+  reports each item of one through an internal peer (`ItemsControlItemAutomationPeer`, a `DataItem`) that passes on the
+  name and id but no `SelectionItem` or `Invoke` pattern, so the WPF-UI peer of the entry stays hidden. An entry cannot
+  change that; only its list chooses the peers. `GuardedNavigationView` therefore puts a `NavigationEntryList` in the
+  place of both template lists after the template is applied, with the settings the template gave them. The template is
+  not copied. The same applies to any plain `ItemsControl`: its items never offer a pattern, only the controls inside
+  them do.
 
 ## Tests and checks
 
@@ -422,6 +425,7 @@ check the rules below (see [Tests and checks](#tests-and-checks)).
 | `AutomationNameTests` (`NexGrades.App.Tests/Features`) | Checks the `AutomationName` of the row types in English and German, including the fallbacks (a student without a class, an assessment without a date). It fails for a record dump (braces or `Id=`) in a name. |
 | `GradeSheetCellAutomationNameTests` (`NexGrades.App.Tests/Features/Grades`) | Checks the name of a grade sheet cell (student, column, value, the empty word or `voided`) in English and German, and that the generated grid columns apply it to their cells. |
 | `ItemsControlAutomationNameTests` (`NexGrades.App.Tests/Composition`) | Realizes the items of each plain `ItemsControl` list with its shared item style and reads the UI Automation name of each item. It fails for a missing name, a record dump, a type name or a `ToString` result. |
+| `NavigationEntryListTests` (`NexGrades.App.Tests/Shell`) | Checks the sidebar's lists through their automation peers: patterns, control types, and the selected entry after navigating, going back and a cancelled navigation. It also compares both lists with a fresh copy of the WPF-UI template, and fails when a WPF-UI update sets something there that `NavigationEntryList` does not take over. `NavigationTests` in [`NexGrades.UiTests`](ui-tests.md) checks what another process sees. |
 | `GradeSheetColumnHeaderTemplateTests` | The "Type 1–6 to override" hint shows only on the final grade column. |
 
 `DesignSystemRulesTests` does not check which tokens a view uses, which brushes or named colours it uses, or any
