@@ -56,6 +56,20 @@ of paying for the same mistake again.
   default: check that it still holds before giving advice based on it.
 - **Repeat check:** none.
 
+### 2027-01-01: PR #402 (issue #399) Show where the data is instead of a folder choice with no effect
+
+- **Cost and friction:** none so far; one build round for a using directive that became unused.
+- **Lessons:** when a view model loses its last observable property, drop the toolkit using with it.
+- **Repeat check:** none.
+
+### 2027-01-01: PR #394 (issues #385, #388) Grade sheet: unsaved input in the assessment forms and details
+
+- **Cost and friction:** one review round. The first version saved the typed details only together with a changed grade;
+  the same, an invalid or a refused grade still lost them.
+- **Lessons:** for input that gets lost, check every way to end the edit (Enter, Tab, click) and every outcome of the
+  save (changed, unchanged, invalid, refused), not only the one in the issue.
+- **Repeat check:** none.
+
 ### 2027-01-01: PR #398 (issue #392) UI Automation and open dialogs
 
 - **Cost and friction:** the issue asks for two things that do not fit together: nothing behind a dialog can be
@@ -78,6 +92,7 @@ of paying for the same mistake again.
 - **Lessons:** replacing the items of a combo box clears a two-way bound selection, so read the old selection first.
   A view-model test passes either way; the test needs the real control.
 - **Repeat check:** #391 (only a test with the real control shows it).
+
 ### 2027-01-01: PR #389 (issue #374) UI tests for grades
 
 - **Cost and friction:** the UI tests run only in CI, so every look at the app cost a run of five to eight minutes.

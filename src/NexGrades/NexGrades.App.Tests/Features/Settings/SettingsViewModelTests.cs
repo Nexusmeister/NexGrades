@@ -12,6 +12,7 @@ using NexGrades.App.Updates;
 
 namespace NexGrades.App.Tests.Features.Settings;
 
+/// <summary>Tests <see cref="SettingsViewModel"/>: the data folder (#399), the log folder and loading the page.</summary>
 [Collection(NavigationParametersState.Name)]
 public sealed class SettingsViewModelTests : IDisposable
 {
@@ -34,14 +35,83 @@ public sealed class SettingsViewModelTests : IDisposable
         }
     }
 
-    private (SettingsViewModel ViewModel, FakeFolderOpener Opener, FakeSnackbar Snackbar, AppDataPaths Paths) Create(Exception? openerFailure = null, UpdateSettingsViewModel? updates = null, AppearanceSettingsViewModel? appearance = null, LanguageSettingsViewModel? language = null)
+    private (SettingsViewModel ViewModel, FakeFolderOpener Opener, FakeSnackbar Snackbar, AppDataPaths Paths) Create(Exception? openerFailure = null, UpdateSettingsViewModel? updates = null, AppearanceSettingsViewModel? appearance = null, LanguageSettingsViewModel? language = null, DatabaseLocation? location = null)
     {
         var paths = new AppDataPaths(_folder.Path);
         var opener = new FakeFolderOpener(openerFailure);
         var (snackbar, fake) = FakeSnackbar.Create();
-        var viewModel = new SettingsViewModel(null!, snackbar, paths, opener, NullLogger<SettingsViewModel>.Instance, updates!, appearance!, language!, null!, null!, null!, null!);
+        var viewModel = new SettingsViewModel(location ?? new DatabaseLocation($"Data Source={paths.DatabaseFilePath}", IsOverride: false), snackbar, paths, opener, NullLogger<SettingsViewModel>.Instance, updates!, appearance!, language!, null!, null!, null!, null!);
         return (viewModel, opener, fake, paths);
     }
+
+    [Fact]
+    public Task OpenDataFolder_ShowsAndOpensTheFolderOfTheDefaultDatabaseAsync() => StaTestRunner.RunAsync(() =>
+    {
+        var (viewModel, opener, snackbar, paths) = Create();
+        var expected = Path.GetDirectoryName(Path.GetFullPath(paths.DatabaseFilePath))!;
+        _ = Directory.CreateDirectory(expected);
+
+        viewModel.OpenDataFolderCommand.Execute(null);
+
+        Assert.True(viewModel.HasDataFolder);
+        Assert.Equal(expected, viewModel.DataFolder);
+        Assert.Equal([expected], opener.Opened);
+        Assert.Empty(snackbar.Titles);
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task OpenDataFolder_ShowsAndOpensTheFolderOfAnOverriddenDatabaseAsync() => StaTestRunner.RunAsync(() =>
+    {
+        var folder = Path.Combine(_folder.Path, "elsewhere");
+        _ = Directory.CreateDirectory(folder);
+        var location = new DatabaseLocation($"Data Source={Path.Combine(folder, "grades.db")}", IsOverride: true);
+        var (viewModel, opener, _, _) = Create(location: location);
+
+        viewModel.OpenDataFolderCommand.Execute(null);
+
+        Assert.Equal(folder, viewModel.DataFolder);
+        Assert.Equal([folder], opener.Opened);
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task DataFolder_IsMissing_WhenTheDatabaseIsNotAFileAsync() => StaTestRunner.RunAsync(() =>
+    {
+        var (viewModel, _, _, _) = Create(location: new DatabaseLocation("Data Source=:memory:", IsOverride: true));
+
+        Assert.False(viewModel.HasDataFolder);
+        Assert.Null(viewModel.DataFolder);
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task OpenDataFolder_ReportsThroughTheSnackbarAndCreatesNothing_WhenTheFolderIsMissingAsync() => StaTestRunner.RunAsync(() =>
+    {
+        var folder = Path.Combine(_folder.Path, "gone");
+        var location = new DatabaseLocation($"Data Source={Path.Combine(folder, "app.db")}", IsOverride: true);
+        var (viewModel, opener, snackbar, _) = Create(location: location);
+
+        viewModel.OpenDataFolderCommand.Execute(null);
+
+        Assert.False(Directory.Exists(folder));
+        Assert.Empty(opener.Opened);
+        Assert.Equal(["Error"], snackbar.Titles);
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task OpenDataFolder_ReportsThroughTheSnackbar_WhenTheOpenerThrowsIOExceptionAsync() => StaTestRunner.RunAsync(() =>
+    {
+        var location = new DatabaseLocation($"Data Source={Path.Combine(_folder.Path, "app.db")}", IsOverride: true);
+        var (viewModel, _, snackbar, _) = Create(new IOException("boom"), location: location);
+
+        var exception = Record.Exception(() => viewModel.OpenDataFolderCommand.Execute(null));
+
+        Assert.Null(exception);
+        Assert.Equal(["Error"], snackbar.Titles);
+        return Task.CompletedTask;
+    });
 
     [Fact]
     public Task OpenLogFolder_CreatesTheMissingFolderAndOpensItAsync() => StaTestRunner.RunAsync(() =>
