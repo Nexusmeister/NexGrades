@@ -112,6 +112,8 @@ of paying for the same mistake again.
 
 - **Cost and friction:** none.
 - **Lessons:** none.
+- **Repeat check:** none.
+
 ### 2026-12-31: PR #371 (issue #367) School year page: failed loads are logged
 
 - **Cost and friction:** none. One implementing agent without nested roles; `NexGrades.App.Tests` compile on Linux
@@ -129,6 +131,8 @@ of paying for the same mistake again.
 - **Lessons:** to prove that a refactor changes nothing, dump the output of every consumer for seeded data on the
   unchanged branch first, then compare.
   A new case in an App test that cannot run locally needs its fixture read, not only its attribute line added.
+- **Repeat check:** none.
+
 ### 2026-12-31: PR #360 (issue #359) UI test harness
 
 - **Cost and friction:** two red CI rounds. The design-system page said sidebar entries support the
