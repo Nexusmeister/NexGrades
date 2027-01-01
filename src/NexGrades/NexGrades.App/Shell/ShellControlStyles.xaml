@@ -271,14 +271,19 @@
         </ControlTemplate.Triggers>
     </ControlTemplate>
 
+    <!--
+        Based on WPF-UI's named styles, not on {x:Type ui:Button}: that key, used in BasedOn of a style with the same key,
+        does not find the WPF-UI style and silently leaves no base at all. Buttons then lose the theme colours, the padding
+        and the Secondary appearance, and a Transparent button shows black text in the dark theme.
+    -->
     <Style TargetType="{x:Type ui:Button}"
-           BasedOn="{StaticResource {x:Type ui:Button}}">
+           BasedOn="{StaticResource DefaultUiButtonStyle}">
         <Setter Property="Template" Value="{StaticResource NexGradesUiButtonTemplate}" />
     </Style>
 
     <!-- Anchor derives from the same WPF-UI button style and so inherits the faulty template. -->
     <Style TargetType="{x:Type ui:Anchor}"
-           BasedOn="{StaticResource {x:Type ui:Anchor}}">
+           BasedOn="{StaticResource DefaultUiAnchorStyle}">
         <Setter Property="Template" Value="{StaticResource NexGradesUiButtonTemplate}" />
     </Style>
 </ResourceDictionary>

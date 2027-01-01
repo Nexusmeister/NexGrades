@@ -44,8 +44,19 @@ of paying for the same mistake again.
   check of "cannot be changed" passed only because it did not find the row at all. Found on the way: #412, #413, #415,
   #417 and #419, three of them only visible in screenshots or in the UI Automation tree.
 - **Lessons:** a check that something is *not* offered first proves that the thing it looks at is there. Look at the
-  screenshots of a green run too, in both themes.
+  screenshots of a green run too, in both themes. The review found three scenarios marked automated of which a part had
+  no assertion: compare each clause of the expected result with an assertion before setting the status.
 - **Repeat check:** the first lesson is like #403 (a UI test too weak to fail); seen red once would have shown it.
+
+### 2027-01-01: PR #426 (issue #417) Readable Transparent buttons in the dark theme
+
+- **Cost and friction:** the cause was not the missing foreground the issue pointed at: the implicit style of the #289
+  template copy had no base style at all. It took three probe pushes to CI to see it, because WPF cannot run on Linux
+  and the screenshot artifacts cannot be downloaded here.
+- **Lessons:**
+  - A test of a restyled control must check resolved values, not only the template.
+  - Check-run job logs are readable, so a temporary failing test can report what WPF resolves on the Windows runner.
+- **Repeat check:** none.
 
 ### 2027-01-01: PR #422 (issue #410) Say when the class or School year page could not be loaded
 

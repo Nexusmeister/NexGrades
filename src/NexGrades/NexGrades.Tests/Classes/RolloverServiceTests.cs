@@ -906,7 +906,7 @@ public class RolloverServiceTests
                 GradeBucket = new GradeBucket { SubjectInstanceId = subjectInstanceId, Name = "Written", Weight = 100m },
                 StudentId = studentId,
                 Value = 2m,
-                Date = new DateTime(2025, 10, 1),
+                RecordedOn = new DateOnly(2025, 10, 1),
             });
             await context.SaveChangesAsync();
         }

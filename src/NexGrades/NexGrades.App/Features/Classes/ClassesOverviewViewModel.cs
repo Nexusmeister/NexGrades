@@ -35,8 +35,9 @@ public partial class ClassesOverviewViewModel(
     // The Active year of the last load, to notice that another one became active.
     private int? _activeYearId;
 
-    // The year the user picked since the last successful load. Until a load has shown it, it outranks a new Active year.
-    private int? _pickedYearId;
+    // Whether the user picked SelectedYear since the last successful load. Until a load has shown it, it outranks a new
+    // Active year.
+    private bool _hasPickedYear;
 
     /// <summary>
     /// True once a load has succeeded, so the page shows its empty-state text only after the list is known to be
@@ -89,7 +90,7 @@ public partial class ClassesOverviewViewModel(
             return;
         }
 
-        _pickedYearId = value?.Id;
+        _hasPickedYear = value is not null;
         LoadClassesCommand.Execute(null);
     }
 
@@ -118,20 +119,15 @@ public partial class ClassesOverviewViewModel(
         var version = ++_loadVersion;
         var showInactive = ShowInactiveClasses;
         var selectedId = SelectedClass?.Id;
-        var requestedYearId = SelectedYear?.Id;
-        var pickedYearId = _pickedYearId;
+        var shownYearId = SelectedYear?.Id;
+        var isPicked = _hasPickedYear;
 
         try
         {
             var years = await schoolYearService.GetYearsAsync(cancellationToken);
 
-            // Keep the shown year while it exists and the Active year is still the same, or the user has just picked it.
-            // Otherwise (first load, or a year was closed meanwhile) take the Active year, else the newest.
             var active = years.FirstOrDefault(y => y.Status == SchoolYearStatus.Active);
-            var keepsYear = pickedYearId is not null || active?.Id == _activeYearId;
-            var year = (keepsYear ? years.FirstOrDefault(y => y.Id == requestedYearId) : null)
-                ?? active
-                ?? (years.Count > 0 ? years[0] : null);
+            var year = ChooseYear(years, active, isPicked || active?.Id == _activeYearId ? shownYearId : null);
 
             await using var dbcontext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
 
@@ -155,7 +151,7 @@ public partial class ClassesOverviewViewModel(
             }
 
             _activeYearId = active?.Id;
-            _pickedYearId = null;
+            _hasPickedYear = false;
             ApplyLoad(years, year, classes, selectedId);
         }
         catch (OperationCanceledException)
@@ -176,6 +172,15 @@ public partial class ClassesOverviewViewModel(
             }
         }
     }
+
+    /// <summary>
+    /// The year to list: the one to keep while it exists, otherwise (first load, or a year was closed meanwhile) the
+    /// Active year, else the newest.
+    /// </summary>
+    private static SchoolYearSummary? ChooseYear(IReadOnlyList<SchoolYearSummary> years, SchoolYearSummary? active, int? keptYearId) =>
+        years.FirstOrDefault(y => y.Id == keptYearId)
+            ?? active
+            ?? (years.Count > 0 ? years[0] : null);
 
     private void ApplyLoad(IReadOnlyList<SchoolYearSummary> years, SchoolYearSummary? year, List<ClassRow> classes, int? selectedId)
     {

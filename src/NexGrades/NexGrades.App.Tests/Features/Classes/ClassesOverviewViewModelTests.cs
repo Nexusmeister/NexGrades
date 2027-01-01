@@ -388,8 +388,7 @@ public class ClassesOverviewViewModelTests
 
         // The load of the picked year fails as well, so the pick also has to outlast that.
         vm.SelectedYear = YearNamed(vm, "2024/25");
-        await vm.LoadClassesCommand.ExecutionTask!;
-        Assert.True(vm.LoadFailed);
+        await LockTestEnvironment.WaitUntilAsync(() => env.FakeSnackbar.Messages.Count == 2);
         database.Allow(int.MaxValue);
         await vm.LoadClassesCommand.ExecuteAsync(null);
 
