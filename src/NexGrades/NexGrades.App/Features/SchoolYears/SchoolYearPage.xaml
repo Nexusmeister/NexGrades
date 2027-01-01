@@ -46,6 +46,7 @@
                         </Style>
                     </ContentControl.Style>
                 <ui:Button Content="{loc:Text SchoolYears_Readiness_Open}"
+                           VerticalAlignment="Center"
                            Icon="{ui:SymbolIcon Open24}"
                            ToolTip="{loc:Text SchoolYears_Readiness_Open_Tooltip}"
                            AutomationProperties.Name="{loc:Text SchoolYears_Readiness_Open_Tooltip}"

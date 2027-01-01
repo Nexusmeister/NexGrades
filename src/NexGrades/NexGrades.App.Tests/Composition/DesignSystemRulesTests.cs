@@ -55,6 +55,36 @@ public static partial class DesignSystemRulesTests
     }
 
     [Fact]
+    public static void ButtonsBesideALabelledField_SetVerticalAlignment_InAllXamlFiles()
+    {
+        var offenders = new List<string>();
+        var rows = 0;
+
+        foreach (var (path, doc) in XamlSources.Load())
+        {
+            foreach (var panel in doc.Descendants().Where(IsHorizontalPanel))
+            {
+                if (!panel.Elements(_presentation + "HeaderedContentControl").Any())
+                {
+                    continue;
+                }
+
+                rows++;
+                offenders.AddRange(panel.Elements()
+                    .Where(e => e.Name.LocalName == "Button" && e.Attribute("VerticalAlignment") is null)
+                    .Select(e => $"{path}: a button beside a labelled field has no VerticalAlignment and stretches to its height"));
+            }
+        }
+
+        Assert.True(rows > 0, "No row with a labelled field was found, so the rule would pass vacuously.");
+        Assert.True(offenders.Count == 0, string.Join(Environment.NewLine, offenders));
+    }
+
+    private static bool IsHorizontalPanel(XElement element) =>
+        element.Name == _presentation + "WrapPanel"
+        || (element.Name == _presentation + "StackPanel" && (string?)element.Attribute("Orientation") == "Horizontal");
+
+    [Fact]
     public static void XamlSources_HaveNoHexColours()
     {
         var offenders = FindHexColourOffenders(XamlSources.Load());

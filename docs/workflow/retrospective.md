@@ -46,6 +46,12 @@ of paying for the same mistake again.
 - **Lessons:** read the code for suspected defects first, then probe several in one run, each in its own app session.
   Write the expected result from the domain pages before looking at the app; six defects came out of that.
 - **Repeat check:** PR #368 (App tests cannot run in the Linux container and are left to CI).
+### 2026-12-31: PR #372 (issue #364) Classes page: stretched action buttons
+
+- **Cost and friction:** none. The look can only be checked on Windows.
+- **Lessons:** a button beside a taller element needs a `VerticalAlignment`; a XAML source test now checks rows with a
+  labelled field.
+- **Repeat check:** none.
 
 ### 2026-12-31: PR #373 (issue #369) Student page: a failed notes load is logged
 
