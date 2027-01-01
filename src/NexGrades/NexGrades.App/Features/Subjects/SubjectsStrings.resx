@@ -7,6 +7,7 @@
   <data name="Subjects_Overview_Title" xml:space="preserve"><value>Subjects</value></data>
   <data name="Subjects_Overview_Add" xml:space="preserve"><value>Add subject</value></data>
   <data name="Subjects_Overview_Empty" xml:space="preserve"><value>No subjects yet. Use Add subject to create one.</value></data>
+  <data name="Subjects_Overview_LoadFailed" xml:space="preserve"><value>The subjects could not be loaded.</value></data>
   <data name="Subjects_Overview_Id_Header" xml:space="preserve"><value>Id</value></data>
   <data name="Subjects_Overview_Name_Header" xml:space="preserve"><value>Name</value></data>
   <data name="Subjects_Overview_Code_Header" xml:space="preserve"><value>Code</value></data>

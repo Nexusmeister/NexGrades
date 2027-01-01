@@ -20,7 +20,7 @@ namespace NexGrades.App.Features.Classes;
 /// <param name="navigator">Opens the class form and hands it the id of the class to edit.</param>
 /// <param name="dbContextFactory">Creates the short-lived context used to load the classes.</param>
 /// <param name="schoolYearService">Lists the school years offered in the year selector.</param>
-/// <param name="snackbarService">Reports when no class is selected for editing.</param>
+/// <param name="snackbarService">Reports when no class is selected for editing, or a load fails.</param>
 /// <param name="logger">Records a failed load, without any record content.</param>
 public partial class ClassesOverviewViewModel(
     PageNavigator navigator,
@@ -33,11 +33,15 @@ public partial class ClassesOverviewViewModel(
     private bool _isApplyingLoad;
 
     /// <summary>
-    /// True once the first load has finished, successfully or not, so the page shows its empty-state text only
-    /// after the list is known to be empty rather than while it is still loading.
+    /// True once a load has succeeded, so the page shows its empty-state text only after the list is known to be
+    /// empty rather than while it is still loading or after a failed load.
     /// </summary>
     [ObservableProperty]
     private bool _hasLoaded;
+
+    /// <summary>True when the last load failed, so the list may be missing or out of date.</summary>
+    [ObservableProperty]
+    private bool _loadFailed;
 
     [ObservableProperty]
     private ObservableCollection<ClassRow> _classes = [];
@@ -149,9 +153,12 @@ public partial class ClassesOverviewViewModel(
         {
             LogLoadFailed(ex);
 
+            // A superseded run is only logged; the newer one reports for itself.
             if (version == _loadVersion)
             {
-                HasLoaded = true;
+                HasLoaded = false;
+                LoadFailed = true;
+                snackbarService.Show(TextResources.Text("Common_Error"), TextResources.Text("Classes_Overview_LoadFailed"), ControlAppearance.Caution, new SymbolIcon(SymbolRegular.ErrorCircle24), TimeSpan.FromSeconds(5));
             }
         }
     }
@@ -171,6 +178,7 @@ public partial class ClassesOverviewViewModel(
 
         Classes = classes.ToObservableCollection();
         SelectedClass = classes.FirstOrDefault(c => c.Id == selectedId);
+        LoadFailed = false;
         HasLoaded = true;
     }
 

@@ -8,6 +8,7 @@
   <data name="Students_Overview_Add" xml:space="preserve"><value>Add student</value></data>
   <data name="Students_Overview_Edit" xml:space="preserve"><value>Edit student</value></data>
   <data name="Students_Overview_Empty" xml:space="preserve"><value>No students yet. Use Add student to create one.</value></data>
+  <data name="Students_Overview_LoadFailed" xml:space="preserve"><value>The students could not be loaded.</value></data>
   <data name="Students_Overview_Id_Header" xml:space="preserve"><value>Id</value></data>
   <data name="Students_Overview_LastName_Header" xml:space="preserve"><value>Last name</value></data>
   <data name="Students_Overview_FirstName_Header" xml:space="preserve"><value>First name</value></data>

@@ -584,4 +584,168 @@ public class SchoolYearViewModelTests
 
         Assert.Equal(EndYearStep.NextYear, viewModel.CurrentStep);
     });
+
+    private static async Task AddClassAsync(LockTestEnvironment env)
+    {
+        await using var context = new AppDbContext(env.Options);
+        var activeId = await context.SchoolYears.Where(sy => sy.Status == SchoolYearStatus.Active).Select(sy => sy.Id).SingleAsync();
+        context.ClassInstances.Add(new ClassInstance
+        {
+            Name = "Test 5A",
+            SchoolYearId = activeId,
+            ClassGroup = new ClassGroup { CohortLabel = "Test cohort", FoundedInSchoolYearId = activeId },
+            Status = ClassInstanceStatus.Active,
+        });
+        await context.SaveChangesAsync();
+    }
+
+    private static void AssertLogged(
+        CapturingLogger<SchoolYearViewModel> logger, LogLevel level, string outcome, string action)
+    {
+        var entry = Assert.Single(logger.Entries);
+        Assert.Equal(level, entry.Level);
+        Assert.Equal($"A school year action {outcome}: {action}.", entry.Message);
+        Assert.NotNull(entry.Exception);
+    }
+
+    [Fact]
+    public Task StartCommand_SaysSoAndLeavesTheFieldsEmpty_WhenTheProposalFails() => StaTestRunner.RunAsync(async () =>
+    {
+        using var env = new LockTestEnvironment(Now);
+        await SeedActiveAsync(env);
+        var database = new FlakyContextFactory(env.Factory, int.MaxValue);
+        var logger = new CapturingLogger<SchoolYearViewModel>();
+        var viewModel = Create(env, database: database, logger: logger).ViewModel;
+        await viewModel.OnNavigatedToAsync();
+
+        // The active year, its successor and the class states are read first; proposing the next year then fails.
+        database.Allow(3);
+        await viewModel.StartCommand.ExecuteAsync(null);
+
+        AssertLogged(logger, LogLevel.Warning, "failed", "ProposeNextYear");
+        Assert.Equal([TextResources.Text("SchoolYears_NextYear_ProposeFailed")], env.FakeSnackbar.Messages);
+        Assert.Equal(EndYearStep.NextYear, viewModel.CurrentStep);
+        Assert.Equal(string.Empty, viewModel.NextYearLabel);
+        Assert.False(viewModel.IsBusy);
+    });
+
+    [Fact]
+    public Task StartCommand_DoesNotReportAllClear_WhenTheReadinessReadFails() => StaTestRunner.RunAsync(async () =>
+    {
+        using var env = new LockTestEnvironment(Now);
+        await SeedActiveAndPlannedAsync(env);
+        var database = new FlakyContextFactory(env.Factory, int.MaxValue);
+        var logger = new CapturingLogger<SchoolYearViewModel>();
+        var viewModel = Create(env, database: database, logger: logger).ViewModel;
+        await viewModel.OnNavigatedToAsync();
+
+        // The active year, its successor and the class states are read first; the readiness check then fails.
+        database.Allow(3);
+        await viewModel.StartCommand.ExecuteAsync(null);
+
+        AssertLogged(logger, LogLevel.Warning, "failed", "ReadCloseReadiness");
+        Assert.Equal([TextResources.Text("SchoolYears_Readiness_LoadFailed")], env.FakeSnackbar.Messages);
+        Assert.Equal(EndYearStep.Readiness, viewModel.CurrentStep);
+        Assert.True(viewModel.ReadinessLoadFailed);
+        Assert.False(viewModel.ContinueToConfirmCommand.CanExecute(null));
+
+        database.Allow(int.MaxValue);
+        await viewModel.BackCommand.ExecuteAsync(null);
+        await viewModel.ContinueToReadinessCommand.ExecuteAsync(null);
+
+        Assert.False(viewModel.ReadinessLoadFailed);
+        Assert.True(viewModel.ContinueToConfirmCommand.CanExecute(null));
+    });
+
+    [Theory]
+    [InlineData(true, "failed")]
+    [InlineData(false, "was rejected")]
+    public Task CreateNextYearCommand_LogsTheOutcome_WhenNothingIsCreated(bool databaseFails, string outcome) => StaTestRunner.RunAsync(async () =>
+    {
+        using var env = new LockTestEnvironment(Now);
+        await SeedActiveAsync(env);
+        var database = new FlakyContextFactory(env.Factory, int.MaxValue);
+        var logger = new CapturingLogger<SchoolYearViewModel>();
+        var viewModel = Create(env, database: database, logger: logger).ViewModel;
+        await viewModel.OnNavigatedToAsync();
+        await viewModel.StartCommand.ExecuteAsync(null);
+
+        if (databaseFails)
+        {
+            database.Allow(0);
+        }
+        else
+        {
+            // The label of the active year is already in use.
+            viewModel.NextYearLabel = "2025/26";
+        }
+
+        await viewModel.CreateNextYearCommand.ExecuteAsync(null);
+
+        AssertLogged(logger, databaseFails ? LogLevel.Warning : LogLevel.Information, outcome, "CreateNextYear");
+        Assert.Equal([TextResources.Text("SchoolYears_NextYear_CreateFailed")], env.FakeSnackbar.Messages);
+    });
+
+    [Fact]
+    public Task SaveNextYearCommand_LogsOnlyInformation_WhenTheSaveIsRejected() => StaTestRunner.RunAsync(async () =>
+    {
+        using var env = new LockTestEnvironment(Now);
+        await SeedActiveAndPlannedAsync(env);
+        var logger = new CapturingLogger<SchoolYearViewModel>();
+        var viewModel = Create(env, logger: logger).ViewModel;
+        await viewModel.OnNavigatedToAsync();
+        viewModel.NextYearLabel = "2025/26";
+
+        await viewModel.SaveNextYearCommand.ExecuteAsync(null);
+
+        AssertLogged(logger, LogLevel.Information, "was rejected", "SaveNextYear");
+        Assert.Equal([TextResources.Text("SchoolYears_NextYear_SaveFailed")], env.FakeSnackbar.Messages);
+    });
+
+    [Theory]
+    [InlineData(ClassYearEndChoice.Archive, "ArchiveClass")]
+    [InlineData(ClassYearEndChoice.RollForward, "RollForwardClass")]
+    public Task ApplyClassChoicesCommand_LogsOnlyInformation_WhenAClassIsRejected(ClassYearEndChoice choice, string action) =>
+        StaTestRunner.RunAsync(async () =>
+        {
+            using var env = new LockTestEnvironment(Now);
+            await SeedActiveAndPlannedAsync(env);
+            await AddClassAsync(env);
+            var logger = new CapturingLogger<SchoolYearViewModel>();
+            var viewModel = Create(env, ContentDialogResult.Primary, logger: logger).ViewModel;
+            await viewModel.OnNavigatedToAsync();
+            Assert.Single(viewModel.Classes).Choice = choice;
+
+            // Somebody else archived the class meanwhile, so the Domain rejects the choice.
+            await using (var context = new AppDbContext(env.Options))
+            {
+                var instance = await context.ClassInstances.SingleAsync();
+                instance.Status = ClassInstanceStatus.Archived;
+                await context.SaveChangesAsync();
+            }
+
+            await viewModel.ApplyClassChoicesCommand.ExecuteAsync(null);
+
+            AssertLogged(logger, LogLevel.Information, "was rejected", action);
+            Assert.Equal(TextResources.Text("SchoolYears_Classes_SomeFailed"), env.FakeSnackbar.Messages[0]);
+        });
+
+    [Fact]
+    public Task RunCloseCommand_LogsOnlyInformation_WhenTheCloseIsRejected() => StaTestRunner.RunAsync(async () =>
+    {
+        using var env = new LockTestEnvironment(Now);
+        await SeedActiveAndPlannedAsync(env);
+        var logger = new CapturingLogger<SchoolYearViewModel>();
+        var viewModel = Create(env, ContentDialogResult.Primary, logger: logger).ViewModel;
+        await viewModel.OnNavigatedToAsync();
+        await viewModel.StartCommand.ExecuteAsync(null);
+        viewModel.ContinueToConfirmCommand.Execute(null);
+
+        // A class that appeared after the check blocks the close.
+        await AddClassAsync(env);
+        await viewModel.RunCloseCommand.ExecuteAsync(null);
+
+        AssertLogged(logger, LogLevel.Information, "was rejected", "CloseYear");
+        Assert.Equal([TextResources.Text("SchoolYears_Close_Failed")], env.FakeSnackbar.Messages);
+    });
 }

@@ -2,8 +2,10 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using NexGrades.App.Core.YearLock;
+using NexGrades.App.Localization;
 using NexGrades.App.Tests.TestSupport;
 using NexGrades.Data;
+using NexGrades.Domain.Exceptions;
 using NexGrades.Domain.SchoolYears;
 
 namespace NexGrades.App.Tests.Core.YearLock;
@@ -150,6 +152,75 @@ public class YearLockViewModelTests
         Assert.Equal("Reading the lock state of a school year failed.", entry.Message);
         Assert.IsType<InvalidOperationException>(entry.Exception);
         Assert.Equal(["Error"], env.FakeSnackbar.Titles);
+    });
+
+    private static YearLockViewModel CreateViewModel(
+        LockTestEnvironment env, SchoolYearLockState initial, UnlockRequest? answer, ILogger<YearLockViewModel> logger) =>
+        new(env.Monitor, new FakeUnlockDialog(answer), env.Snackbar, env.Clock, initial, logger);
+
+    [Fact]
+    public Task UnlockCommand_LogsOnlyInformation_WhenTheUnlockIsRejected() => StaTestRunner.RunAsync(async () =>
+    {
+        using var env = new LockTestEnvironment(Now);
+        await env.SeedClosedYearAsync("2025/26", new DateTime(2025, 8, 1));
+        var state = (await env.Monitor.LoadClosedYearsAsync()).Single();
+        var logger = new CapturingLogger<YearLockViewModel>();
+
+        // An expiry in the past is rejected by the Domain.
+        var viewModel = CreateViewModel(env, state, new UnlockRequest(Now.AddHours(-1), "correction"), logger);
+
+        await viewModel.UnlockCommand.ExecuteAsync(null);
+
+        var entry = Assert.Single(logger.Entries);
+        Assert.Equal(LogLevel.Information, entry.Level);
+        Assert.Equal("A lock state change of a school year was rejected: Unlock.", entry.Message);
+        Assert.IsType<InvariantViolationException>(entry.Exception);
+        Assert.Equal([TextResources.Text("Core_YearLock_Unlock_Failed")], env.FakeSnackbar.Messages);
+    });
+
+    [Fact]
+    public Task RelockCommand_LogsOnlyInformation_WhenTheRelockIsRejected() => StaTestRunner.RunAsync(async () =>
+    {
+        using var env = new LockTestEnvironment(Now);
+        await env.SeedClosedYearAsync("2025/26", new DateTime(2025, 8, 1), Now.AddMinutes(5), "correction");
+        var state = (await env.Monitor.LoadClosedYearsAsync()).Single();
+        var logger = new CapturingLogger<YearLockViewModel>();
+
+        // A year that does not exist is rejected by the Domain.
+        var viewModel = CreateViewModel(env, state with { SchoolYearId = state.SchoolYearId + 1 }, null, logger);
+
+        await viewModel.RelockCommand.ExecuteAsync(null);
+
+        var entry = Assert.Single(logger.Entries);
+        Assert.Equal(LogLevel.Information, entry.Level);
+        Assert.Equal("A lock state change of a school year was rejected: Relock.", entry.Message);
+        Assert.Equal([TextResources.Text("Core_YearLock_Relock_Failed")], env.FakeSnackbar.Messages);
+    });
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public Task LockCommands_LogAWarning_WhenTheChangeCannotBeSaved(bool unlock) => StaTestRunner.RunAsync(async () =>
+    {
+        using var env = new LockTestEnvironment(Now);
+        await env.SeedClosedYearAsync("2025/26", new DateTime(2025, 8, 1), unlock ? null : Now.AddMinutes(5), unlock ? null : "correction");
+        var state = (await env.Monitor.LoadClosedYearsAsync()).Single();
+        await using (var context = new AppDbContext(env.Options))
+        {
+            await context.Database.ExecuteSqlRawAsync(
+                "CREATE TRIGGER fail_update BEFORE UPDATE ON SchoolYears BEGIN SELECT RAISE(ABORT, 'refused'); END;");
+        }
+
+        var logger = new CapturingLogger<YearLockViewModel>();
+        var viewModel = CreateViewModel(env, state, new UnlockRequest(Now.AddHours(1), "correction"), logger);
+
+        await (unlock ? viewModel.UnlockCommand : viewModel.RelockCommand).ExecuteAsync(null);
+
+        var entry = Assert.Single(logger.Entries);
+        Assert.Equal(LogLevel.Warning, entry.Level);
+        Assert.Equal(
+            $"Saving a lock state change of a school year failed: {(unlock ? "Unlock" : "Relock")}.", entry.Message);
+        Assert.IsType<DbUpdateException>(entry.Exception);
     });
 
     private sealed class NoopDisposable : IDisposable

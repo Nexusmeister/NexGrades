@@ -205,6 +205,18 @@ database override does not move them.
 
 See [0003: Application logging](../decisions/0003-application-logging.md).
 
+### Failures a page reports
+
+A view model that tells the user about a failure also logs it, with a fixed message and no record content:
+
+- a rejected business rule at Information, because it is an expected answer and not a fault;
+- a failed read or save at Warning;
+- a failed export at Error. A file that cannot be written is logged at Warning with the exception type only, because
+  the exception text names the file, and the file name carries the class name.
+
+A failed load also stays visible on the page, so that an empty list or an "everything is ready" text is not mistaken
+for an answer.
+
 ## Telemetry
 
 To see logs, metrics and traces live, run the AppHost and open the Aspire dashboard at the URL it prints.

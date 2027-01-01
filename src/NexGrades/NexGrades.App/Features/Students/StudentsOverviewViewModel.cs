@@ -21,10 +21,10 @@ namespace NexGrades.App.Features.Students;
 /// </summary>
 /// <param name="navigator">Opens the student form and hands it the id of the student to edit.</param>
 /// <param name="dbContextFactory">Creates the short-lived context used to load the students.</param>
-/// <param name="snackbarService">Reports when no student is selected for editing, or the class check fails.</param>
+/// <param name="snackbarService">Reports when no student is selected for editing, or a load or the class check fails.</param>
 /// <param name="classService">Tells whether the active year has a class to add a student to.</param>
 /// <param name="contentDialogService">Shows the dialog that offers to create a class first.</param>
-/// <param name="logger">Records a failed class check, without record content.</param>
+/// <param name="logger">Records a failed load or class check, without record content.</param>
 public partial class StudentsOverviewViewModel(
     PageNavigator navigator,
     IDbContextFactory<AppDbContext> dbContextFactory,
@@ -34,11 +34,15 @@ public partial class StudentsOverviewViewModel(
     ILogger<StudentsOverviewViewModel> logger) : ViewModel
 {
     /// <summary>
-    /// True once the first load has finished, successfully or not, so the page shows its empty-state text only
-    /// after the list is known to be empty rather than while it is still loading.
+    /// True once a load has succeeded, so the page shows its empty-state text only after the list is known to be
+    /// empty rather than while it is still loading or after a failed load.
     /// </summary>
     [ObservableProperty]
     private bool _hasLoaded;
+
+    /// <summary>True when the last load failed, so the list may be missing or out of date.</summary>
+    [ObservableProperty]
+    private bool _loadFailed;
 
     [ObservableProperty]
     private ObservableCollection<StudentRow> _students = [];
@@ -115,11 +119,16 @@ public partial class StudentsOverviewViewModel(
         {
             await LoadCoreAsync(cancellationToken);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (OperationCanceledException)
         {
-            // A failed load still ends the loading state; the exception goes on to the command as before.
-            HasLoaded = true;
-            throw;
+            // A cancelled load has nothing to report.
+        }
+        catch (Exception ex)
+        {
+            LogLoadFailed(ex);
+            HasLoaded = false;
+            LoadFailed = true;
+            snackbarService.Show(TextResources.Text("Common_Error"), TextResources.Text("Students_Overview_LoadFailed"), ControlAppearance.Caution, new SymbolIcon(SymbolRegular.ErrorCircle24), TimeSpan.FromSeconds(5));
         }
     }
 
@@ -143,6 +152,10 @@ public partial class StudentsOverviewViewModel(
             .ToListAsync(cancellationToken);
 
         Students = students.ToObservableCollection();
+        LoadFailed = false;
         HasLoaded = true;
     }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Loading the student list failed.")]
+    private partial void LogLoadFailed(Exception exception);
 }

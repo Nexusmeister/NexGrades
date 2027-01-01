@@ -37,6 +37,14 @@ of paying for the same mistake again.
 
 ## Entries
 
+### 2027-01-01: PR #411 (issue #370) Report and log the remaining view model failures
+
+- **Cost and friction:** App tests cannot run on Linux, so they were checked by CI only. A failed readiness read
+  turned out to show the "all clear" text with Continue enabled, which the issue did not name.
+- **Lessons:**
+  - When adding a failure path, check every text and command that reads the empty result as an answer.
+- **Repeat check:** none.
+
 ### 2027-01-01: PR #409 (issue #381) Fail the tests when a new migration rebuilds a table
 
 - **Cost and friction:** one retry when showing the failure: a changed maximum length produces no SQL on SQLite, so
