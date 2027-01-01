@@ -37,6 +37,16 @@ of paying for the same mistake again.
 
 ## Entries
 
+### 2027-01-01: PR #401 (issue #400) Nested categories S4: the subject template
+
+- **Cost and friction:** one agent did every role (nested agents are not available). The sync of `dev` into the
+  integration branch conflicted in the UI test harness, which both sides had extended. Sharing the S3 editor needed a
+  template mode, because templates allow equal names and keep a typed weight on archiving, which an existing view-model
+  test pins. XAML ids must be unique and literal, so the two pages share data templates, not a user control.
+- **Lessons:** when a second page reuses an editor, read the first page's tests and the second's together before
+  changing either: they name the behaviour that differs.
+- **Repeat check:** none.
+
 ### 2027-01-01: PR #395 (issue #380, part 2 of 2) Nested categories S3: the editor
 
 - **Cost and friction:** the App tests run only on Windows, so the editor logic was compiled into a throwaway Linux test
