@@ -14,6 +14,7 @@ the real pages.
 | `OnboardingTests` | The first-start onboarding opens on an empty grade book and can be closed. |
 | `CoreFlowTests` | A class, a subject and a student can be created through the forms and are listed afterwards. |
 | `NestedCategoriesTests` | A category with grades is divided into subcategories on three levels. The grades stay in it, and the averages on the student page and the grade sheet are the hand-calculated ones. |
+| `NestedTemplateTests` | A new subject gets subcategories, which are still there when it is opened again; a class that gets the subject has them too. |
 | `Grades/` | Grades, assessments, final grades and exemption on the grade sheet and the student page; see the [scenarios](#scenarios-of-a-school-year) G1 to G24. |
 
 Every test also fails when the app ends during the test, when its log has no `starting on` line, or when it has an

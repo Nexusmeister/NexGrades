@@ -110,7 +110,7 @@ text as well as the English:
 | `Ng.Radius.Control` | 4 | The corner radius of an item surface |
 | `Ng.Size.RowHeight` | 32 | The minimum height of a data grid row and a grade cell |
 | `Ng.Size.FormMaxWidth` | 480 | The widest form (`Ng.FormPanel`) |
-| `Ng.Size.CategoryFormMaxWidth`, `NestedCategoryFormMaxWidth` | 504, 624 | The widest form on a class's grade categories page, without and with subcategories |
+| `Ng.Size.CategoryFormMaxWidth`, `NestedCategoryFormMaxWidth` | 504, 624 | The widest form of the grade category editor, without and with subcategories |
 | `Ng.Size.TileWidth` | 320 | The width of a tile card (`Ng.Card.Tile`) |
 | `Ng.Size.MultilineMinHeight`, `MultilineMaxHeight` | 72, 120 | The height range of a multi-line text box |
 | `Ng.FontFamily` | Segoe UI Variable Text, Segoe UI | The font face, used by `Ng.PageRoot`. The file's comment says it matches the WPF-UI content font. |
@@ -326,7 +326,7 @@ One icon stands for one meaning across the app. The table lists the icons in use
 | Void (reversible) | `DismissCircle24` | Void grade and assessment; `DismissCircle16` in the grade sheet |
 | Restore | `ArrowUndo24` | Restore grade, note and assessment; `ArrowUndo16` in the grade sheet |
 | Archive | `Archive24` | Archive note |
-| Add a subcategory | `TextBulletListTree24` | The rows of a class's grade categories |
+| Add a subcategory | `TextBulletListTree24` | The rows of the grade category editor |
 | Remove a level | `TextIndentDecrease24` | A grade category with one subcategory |
 | Back | `ArrowLeft24` | Back buttons |
 | Teacher's final grade override | `Pin24` on the student page, `Pin16` in the grade sheet | The override marker |
@@ -374,7 +374,7 @@ check the rules below (see [Tests and checks](#tests-and-checks)).
   `ClassStudentRow`, `StudentRow`, `NoteRow`, `GradeSheetRow`, `GradeSheetColumn`, `StudentSubjectRow`,
   `StudentBucketRow`, `StudentGradeRow`, `SubjectRow`, `SubjectInstanceRow`, `SelectableItem`, `ClassChoiceRow` and
   `ReadinessItemRow`. `BucketTemplateRow` also has one name per control (`NameAutomationName`,
-  `WeightAutomationName`, and so on), because its row holds several buttons. While a class's grade categories have
+  `WeightAutomationName`, and so on), because its row holds several buttons. While the edited grade categories have
   subcategories, the names of the row and of its controls say the path and the level, such as "Oral > Poem, level 2".
   Only the name box leaves out the path, because it reads its own text.
   The grade sheet's cells are the exception. Each cell outside the student column is named

@@ -53,7 +53,7 @@ after the class's own year, in one transaction:
 - Active enrollments are carried over, through the same one-enrollment-per-year check that
   `EnrollmentService` uses. See [Students and enrollment](students-and-enrollment.md).
 - Each assigned subject instance is copied. Its buckets are copied from the subject's current active `BucketTemplate`
-  rows, in sort order, not from the old snapshot. Archived templates are skipped. Participation overrides are copied
+  rows, with their subcategories, not from the old snapshot. Archived templates are skipped. Participation overrides are copied
   for the students who carried over. A subject that was unassigned from the class is not carried forward. See
   [Subjects, buckets and participation](subjects-buckets-and-participation.md).
 
