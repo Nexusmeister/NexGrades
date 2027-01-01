@@ -147,7 +147,7 @@ public sealed class SubjectAssignmentService(IDbContextFactory<AppDbContext> con
 
             var classInstance = await context.ClassInstances.AsNoTracking()
                 .Where(ci => ci.Id == classInstanceId)
-                .Select(ci => new { ci.Status, YearStatus = ci.SchoolYear.Status })
+                .Select(ci => new { ci.Status, ci.Name, ci.GradeLevelOverride, YearStatus = ci.SchoolYear.Status })
                 .FirstOrDefaultAsync(cancellationToken)
                 ?? throw new InvariantViolationException($"Class instance {classInstanceId} does not exist.");
             var canChangeSubjects = classInstance.Status == ClassInstanceStatus.Active
@@ -169,9 +169,26 @@ public sealed class SubjectAssignmentService(IDbContextFactory<AppDbContext> con
                 .ToList();
 
             var assignedSubjectIds = assignedRows.Select(si => si.SubjectId).ToHashSet();
+            var levelUnknown = GradeLevels.Resolve(classInstance.GradeLevelOverride, classInstance.Name) is null;
+
+            // An unassigned subject that comes back keeps its categories, so no layout is chosen for it.
+            var keptSubjectIds = levelUnknown
+                ? (await context.SubjectInstances.AsNoTracking()
+                    .Where(si => si.ClassInstanceId == classInstanceId && si.GradeBuckets.Count != 0)
+                    .Select(si => si.SubjectId)
+                    .ToListAsync(cancellationToken)).ToHashSet()
+                : [];
             var assignable = (await context.Subjects.AsNoTracking()
-                    .Select(s => new AssignableSubject(s.Id, s.Name, s.ShortCode))
+                    .Select(s => new
+                    {
+                        s.Id,
+                        s.Name,
+                        s.ShortCode,
+                        HasLevelLayout = s.BucketTemplates.Any(t => t.GradeLevel != null && t.ArchivedOn == null),
+                    })
                     .ToListAsync(cancellationToken))
+                .Select(s => new AssignableSubject(
+                    s.Id, s.Name, s.ShortCode, s.HasLevelLayout, levelUnknown && s.HasLevelLayout && !keptSubjectIds.Contains(s.Id)))
                 .Where(s => !assignedSubjectIds.Contains(s.SubjectId))
                 .OrderBy(s => s.Name, StringComparer.CurrentCulture)
                 .ThenBy(s => s.SubjectId)
@@ -204,18 +221,27 @@ public sealed class SubjectAssignmentService(IDbContextFactory<AppDbContext> con
                 return new SubjectClassChoices(false, []);
             }
 
+            // A layout of a grade level is in use while it has an active template.
+            var hasLevelLayout = await context.BucketTemplates.AsNoTracking()
+                .AnyAsync(t => t.SubjectId == subjectId && t.GradeLevel != null && t.ArchivedOn == null, cancellationToken);
             var rows = await context.ClassInstances.AsNoTracking()
                 .Where(ci => ci.Status == ClassInstanceStatus.Active && ci.SchoolYear.Status == SchoolYearStatus.Active)
                 .Select(ci => new
                 {
                     ci.Id,
                     ci.Name,
+                    ci.GradeLevelOverride,
                     IsAssigned = ci.SubjectInstances.Any(si => si.SubjectId == subjectId && si.UnassignedOn == null),
+                    KeepsCategories = ci.SubjectInstances.Any(si => si.SubjectId == subjectId && si.GradeBuckets.Count != 0),
                 })
                 .ToListAsync(cancellationToken);
 
             var classes = rows
-                .Select(r => new ClassChoice(r.Id, r.Name, r.IsAssigned))
+                .Select(r => new ClassChoice(
+                    r.Id,
+                    r.Name,
+                    r.IsAssigned,
+                    hasLevelLayout && !r.KeepsCategories && GradeLevels.Resolve(r.GradeLevelOverride, r.Name) is null))
                 .OrderBy(c => c.Name, StringComparer.CurrentCulture)
                 .ThenBy(c => c.ClassInstanceId)
                 .ToList();

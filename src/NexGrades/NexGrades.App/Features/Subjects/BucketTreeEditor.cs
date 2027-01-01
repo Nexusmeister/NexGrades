@@ -92,6 +92,28 @@ public sealed partial class BucketTreeEditor(bool editsTemplates = false) : Obse
         OnRowsChanged();
     }
 
+    /// <summary>
+    /// Replaces all rows with a copy of the active rows of <paramref name="source"/>, as typed there. The copies are new
+    /// categories, so the layout that is copied from does not change with them.
+    /// </summary>
+    /// <param name="source">The layout to copy.</param>
+    public void LoadCopy(BucketTreeEditor source)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+
+        Clear();
+        var copies = new Dictionary<BucketTemplateRow, BucketTemplateRow>();
+        foreach (var row in source.Rows)
+        {
+            var copy = InsertNew(Rows.Count, row.Parent is null ? null : copies[row.Parent]);
+            copy.Name = row.Name;
+            copy.WeightText = row.WeightText;
+            copies[row] = copy;
+        }
+
+        OnRowsChanged();
+    }
+
     private void Clear()
     {
         foreach (var row in AllRows())

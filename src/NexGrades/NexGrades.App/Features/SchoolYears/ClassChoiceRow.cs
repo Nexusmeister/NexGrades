@@ -1,6 +1,8 @@
+using System.Collections.ObjectModel;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
+using NexGrades.App.Features.Classes;
 using NexGrades.App.Localization;
 using NexGrades.Data.Entities;
 using NexGrades.Domain.Classes;
@@ -39,6 +41,12 @@ public sealed partial class ClassChoiceRow : ObservableObject
     [ObservableProperty]
     private bool _hasFailed;
 
+    [ObservableProperty]
+    private GradeLevelOption? _selectedGradeLevel;
+
+    private bool _isGradeLevelChosen;
+    private bool _isApplying;
+
     /// <summary>Creates a row from the state of a class; the name box starts with the suggested name.</summary>
     /// <param name="state">The class state to show.</param>
     public ClassChoiceRow(ClassRolloverState state)
@@ -48,6 +56,7 @@ public sealed partial class ClassChoiceRow : ObservableObject
         ClassInstanceId = state.ClassInstanceId;
         Name = state.Name;
         NewName = state.SuggestedName;
+        GradeLevelChoices = GradeLevelOptions.Create(NewName);
         Apply(state);
     }
 
@@ -63,10 +72,33 @@ public sealed partial class ClassChoiceRow : ObservableObject
     public string Name { get; }
 
     /// <summary>
-    /// The grade level to store on the class of the next year, or <see langword="null"/> when its name decides. Not shown;
-    /// it keeps a level that was stored for a class whose name does not say one.
+    /// The choices of the grade level of the class in the next year: "Automatic", worded after <see cref="NewName"/>, and
+    /// the levels.
     /// </summary>
-    public int? GradeLevelOverride { get; private set; }
+    public ObservableCollection<GradeLevelOption> GradeLevelChoices { get; }
+
+    /// <summary>
+    /// The grade level to store on the class of the next year, or <see langword="null"/> when its name decides. It starts
+    /// with the suggestion, which is one above the stored level of the class, until the teacher chooses another.
+    /// </summary>
+    public int? GradeLevelOverride => SelectedGradeLevel?.Level;
+
+    partial void OnNewNameChanged(string value)
+    {
+        // The choices do not exist yet while the constructor sets the suggested name.
+        if (GradeLevelChoices is not null)
+        {
+            GradeLevelOptions.UpdateAutomatic(GradeLevelChoices, value);
+        }
+    }
+
+    partial void OnSelectedGradeLevelChanged(GradeLevelOption? value)
+    {
+        if (!_isApplying && value is not null)
+        {
+            _isGradeLevelChosen = true;
+        }
+    }
 
     /// <summary>Screen reader name of the row: the class name.</summary>
     public string AutomationName => Name;
@@ -157,7 +189,10 @@ public sealed partial class ClassChoiceRow : ObservableObject
     [SuppressMessage("Performance", "CA1822:Mark members as static", Justification = "Bound from XAML, which needs an instance property.")]
     public string FailedText => TextResources.Text("SchoolYears_Class_Failed");
 
-    /// <summary>Refreshes the stored facts from <paramref name="state"/> and keeps the unsaved choice and name.</summary>
+    /// <summary>
+    /// Refreshes the stored facts from <paramref name="state"/> and keeps the unsaved choice and name. The suggested grade
+    /// level is refreshed until the teacher has chosen one.
+    /// </summary>
     /// <param name="state">The freshly loaded state of the same class.</param>
     public void Apply(ClassRolloverState state)
     {
@@ -166,6 +201,11 @@ public sealed partial class ClassChoiceRow : ObservableObject
         Status = state.Status;
         CarryOverStudentCount = state.CarryOverStudentCount;
         SuccessorName = state.SuccessorName;
-        GradeLevelOverride = state.SuggestedGradeLevelOverride;
+        if (!_isGradeLevelChosen)
+        {
+            _isApplying = true;
+            SelectedGradeLevel = GradeLevelOptions.Find(GradeLevelChoices, state.SuggestedGradeLevelOverride);
+            _isApplying = false;
+        }
     }
 }

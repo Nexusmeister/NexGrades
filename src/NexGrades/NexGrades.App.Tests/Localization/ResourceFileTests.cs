@@ -35,6 +35,7 @@ public static partial class ResourceFileTests
         "Grades_GradeSheet_PageTitle_Format",
         "Grades_Row_StudentName_Format",
         "Onboarding_Done_StudentName_Format",
+        "Subjects_DetailPage_Layouts_Issue_Format", // Punctuation between two texts that are already translated.
     ];
 
     private static readonly CultureInfo _german = CultureInfo.GetCultureInfo("de");

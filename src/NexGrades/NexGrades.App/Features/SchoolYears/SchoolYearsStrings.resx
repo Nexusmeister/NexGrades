@@ -94,4 +94,5 @@
   <data name="SchoolYears_Close_Result_Format" xml:space="preserve"><value>{0} is closed. {1} is now the active school year.</value><comment>{0} is the label of the closed school year, {1} is the label of the new active school year.</comment></data>
   <data name="SchoolYears_Close_Success" xml:space="preserve"><value>The school year has been closed.</value></data>
   <data name="SchoolYears_Close_Failed" xml:space="preserve"><value>The school year could not be ended. Review the steps and try again.</value></data>
+  <data name="SchoolYears_Class_GradeLevel_Header" xml:space="preserve"><value>Grade level in the new school year</value></data>
 </root>
