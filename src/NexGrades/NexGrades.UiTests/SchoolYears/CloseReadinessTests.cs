@@ -58,8 +58,9 @@ public class CloseReadinessTests
             GradeBen(app, plan);
             app.Navigate("Nav.SchoolYear");
             app.WaitForEntries(YearEndSteps.Warnings, [weights, .. otherSubject]);
-            app.Screenshot("year-end-findings-again");
-            flow.OpenFinding(YearEndSteps.Warnings, weights);
+
+            // Not through the finding: after coming back, UI Automation no longer shows what is in the entries (#419).
+            new ClassSteps(app).OpenInYear(plan.YearLabel, SheetPlan.ClassName);
             CorrectWeights(app);
             app.Navigate("Nav.SchoolYear");
             app.WaitForEntries(YearEndSteps.Warnings, otherSubject);

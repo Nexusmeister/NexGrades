@@ -92,7 +92,7 @@ outside. **Blocked** names the issue of the defect that keeps the test out; add 
 | Y3 | changes the planned year | It is saved; unsaved edits ask first | automated: `NextYearTests` |
 | Y4 | rolls a class forward under a new name | The old class keeps its name and grades; the new one has the students still enrolled, the subjects with the current templates and no grades | automated: `RolloverTests` |
 | Y5 | archives a class instead | No class in the next year; students and grades stay | automated: `RolloverTests` |
-| Y6 | checks what is unfinished | An undecided class blocks; missing grades and weights that do not total 100 only warn; each finding opens the place to fix it | automated: `CloseReadinessTests`, the undecided class in `RolloverTests` |
+| Y6 | checks what is unfinished | An undecided class blocks; missing grades and weights that do not total 100 only warn; each finding opens the place to fix it | automated: `CloseReadinessTests`, the undecided class in `RolloverTests`. The second finding in a row is fixed by way of the Classes page until [#419](https://github.com/Nexusmeister/NexGrades/issues/419) is fixed |
 | Y7 | stops halfway and continues after a restart | The flow resumes at the first unfinished step; nothing is done twice | automated: `RolloverTests` |
 | Y8 | closes the year | The old year is Closed and the next one Active, in one step; its averages and final grades stay, also after a restart; the classes of the new year are shown | automated: `YearEndFlowTests` |
 | Y9 | ends the year late, after the new one has begun, and enters a grade for the first day of the new year | It is saved: the students are in the class from that day | **blocked** by [#415](https://github.com/Nexusmeister/NexGrades/issues/415) |

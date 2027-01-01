@@ -51,10 +51,6 @@ internal sealed class YearEndSteps(AppSession app)
     public void TypeNextName(string className, string name) =>
         app.TypeInEntry(Classes, className, Variant.Text("SchoolYears_Class_NewName_A11y"), name);
 
-    /// <summary>Checks the name that is typed for a class and not applied yet.</summary>
-    public void ExpectNextName(string className, string name) =>
-        Assert.Equal(name, app.ValueInEntry(Classes, className, Variant.Text("SchoolYears_Class_NewName_A11y")));
-
     public void ChooseArchive(string className, bool endCohort)
     {
         app.ChooseInEntry(Classes, className, Variant.Text("SchoolYears_Class_Archive_A11y"));

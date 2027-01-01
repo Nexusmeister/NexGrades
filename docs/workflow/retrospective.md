@@ -37,12 +37,15 @@ of paying for the same mistake again.
 
 ## Entries
 
-### 2027-01-01: PR #407 (issue #374) UI tests: unblocked grade scenarios and review minors
+### 2027-01-01: PR #PRNUM (issue #374) UI tests of the end of a school year and of a closed one
 
-- **Cost and friction:** none; green in the first CI run.
-- **Lessons:** when a defect gets its fix, its blocked scenario and the review minors fit into one small PR before the
-  next part starts.
-- **Repeat check:** none.
+- **Cost and friction:** four of the first seventeen tests failed because of the tests themselves: a row name without the
+  date it ends with, an empty list taken for a hidden one, an assertion that ran a second time in the opposite state. One
+  check of "cannot be changed" passed only because it did not find the row at all. Found on the way: #412, #413, #415,
+  #417 and #419, three of them only visible in screenshots or in the UI Automation tree.
+- **Lessons:** a check that something is *not* offered first proves that the thing it looks at is there. Look at the
+  screenshots of a green run too, in both themes.
+- **Repeat check:** the first lesson is like #403 (a UI test too weak to fail); seen red once would have shown it.
 
 ### 2027-01-01: PR #414 (issue #412) Show the buttons of the lock bar and the update notice
 
@@ -53,6 +56,21 @@ of paying for the same mistake again.
 - **Lessons:** a control that has to be seen is tested in the visual tree or through UI Automation, never in the logical
   tree. Before content goes into a library control, check that its template shows it. Before a severity is stated,
   search the app for a second way to the same action.
+- **Repeat check:** none.
+
+### 2027-01-01: PR #409 (issue #381) Fail the tests when a new migration rebuilds a table
+
+- **Cost and friction:** one retry when showing the failure: a changed maximum length produces no SQL on SQLite, so
+  the first temporary migration rebuilt nothing. No CI fix rounds.
+- **Lessons:**
+  - To show that a migration check fails, change the column type or add a foreign key, not a length limit.
+- **Repeat check:** none.
+
+### 2027-01-01: PR #407 (issue #374) UI tests: unblocked grade scenarios and review minors
+
+- **Cost and friction:** none; green in the first CI run.
+- **Lessons:** when a defect gets its fix, its blocked scenario and the review minors fit into one small PR before the
+  next part starts.
 - **Repeat check:** none.
 
 ### 2027-01-01: PR #403 (issue #397) Wrap the final grade and long texts on the student page

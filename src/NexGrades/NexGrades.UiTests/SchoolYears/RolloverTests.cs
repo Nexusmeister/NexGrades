@@ -47,11 +47,12 @@ public class RolloverTests
             app.WaitForTextInEntry(YearEndSteps.Classes, SheetPlan.ClassName, variant.Format("SchoolYears_Class_CarryOver_Many_Format", 2));
             flow.ChooseRollForward(SheetPlan.ClassName, "8x-Test");
 
-            // A choice and a name that are not applied yet survive a visit to another page.
+            // A choice and a name that are not applied yet survive a visit to another page. That they are applied then
+            // shows it, because UI Automation no longer shows what is in the entry (#419).
             flow.TypeNextName(SheetPlan.ClassName, OwnName);
             app.Navigate("Nav.Home");
             app.Navigate("Nav.SchoolYear");
-            flow.ExpectNextName(SheetPlan.ClassName, OwnName);
+            app.WaitForEntries(YearEndSteps.Classes, SheetPlan.ClassName);
             flow.Apply();
 
             var classes = new ClassSteps(app);
