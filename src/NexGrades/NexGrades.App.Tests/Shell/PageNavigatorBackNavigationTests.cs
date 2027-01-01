@@ -8,6 +8,7 @@ using Wpf.Ui;
 using Wpf.Ui.Abstractions;
 using Wpf.Ui.Abstractions.Controls;
 using Wpf.Ui.Appearance;
+using Wpf.Ui.Controls;
 using Wpf.Ui.Markup;
 
 namespace NexGrades.App.Tests.Shell;
@@ -222,6 +223,39 @@ public sealed class PageNavigatorBackNavigationTests
             }
 
             Assert.Equal<object?[]>([58, 57, 56, 55, 54], [.. host.Received]);
+        });
+    }
+
+    /// <summary>A sidebar page opened from another one, as the year-end reminder on the Home page does (#378).</summary>
+    [Fact]
+    public void Navigate_MarksOnlyTheOpenSidebarPage_AndKeepsTheBackHistory()
+    {
+        RunOnStaThread(() =>
+        {
+            using var host = new Host();
+            var detail = new NavigationViewItem("Synthetic detail", typeof(DetailPage));
+            var sub = new NavigationViewItem("Synthetic sub", typeof(SubPage));
+            _ = host.Navigation.MenuItems.Add(detail);
+            _ = host.Navigation.MenuItems.Add(sub);
+            Assert.True(host.Service.Navigate(typeof(DetailPage)));
+
+            Assert.True(host.Navigator.Navigate<SubPage>(7));
+            AssertActive(sub);
+
+            Assert.True(host.Service.GoBack());
+            AssertActive(detail);
+
+            Assert.True(host.Navigator.Navigate<SubPage>(8));
+            Assert.True(host.Service.Navigate(typeof(DetailPage)));
+            AssertActive(detail);
+
+            host.Received.Clear();
+            Assert.True(host.Service.GoBack());
+            AssertActive(sub);
+            Assert.Equal<object?[]>([8], [.. host.Received]);
+
+            void AssertActive(NavigationViewItem expected) =>
+                Assert.Equal((ReferenceEquals(expected, detail), ReferenceEquals(expected, sub)), (detail.IsActive, sub.IsActive));
         });
     }
 

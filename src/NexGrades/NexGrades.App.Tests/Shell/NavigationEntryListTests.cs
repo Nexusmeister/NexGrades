@@ -180,7 +180,7 @@ public sealed class NavigationEntryListTests
         sidebar.AssertSelected(sidebar.First);
     });
 
-    /// <summary>The Home page opens the School year page this way. WPF-UI then marks both entries as active.</summary>
+    /// <summary>WPF-UI marks both entries as active then, which is why no sidebar page is opened like this.</summary>
     [Fact]
     public void Selection_IsTheOpenPage_WhenAnOverviewOpensAnother() => Run(sidebar =>
     {

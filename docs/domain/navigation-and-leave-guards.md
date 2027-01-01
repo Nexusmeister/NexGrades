@@ -75,6 +75,11 @@ update is therefore installed on exit. A refused close keeps the window open. Se
 (`NavigationParameters`), then navigates. The view model receives it once, in `OnNavigatedToAsync(object?)`. The
 parameter is `null` when the page is opened without one, such as an Add flow.
 
+A page that has its own sidebar entry is opened with `PageNavigator.Navigate<TPage>(parameter)` instead, as the
+year-end reminder on the Home page opens the School year page. It passes the parameter the same way, asks the same
+leave check and can be returned from with Back. `NavigateWithHierarchy` is only for pages without an entry: WPF-UI 4.3.0
+marks both entries as active when one sidebar page is opened below another, and the sidebar then highlights both.
+
 Each stored value is versioned. If the navigation is vetoed, the value is discarded, and the re-issued navigation
 stores it again. After a navigation that happened, a deferred cleanup removes the value if the view model did not
 take it. The cleanup removes only the value its own call stored, so a newer value for the same page stays.

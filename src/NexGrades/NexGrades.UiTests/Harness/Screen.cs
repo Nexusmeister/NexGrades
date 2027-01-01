@@ -3,6 +3,7 @@ using System.IO;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
+using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
 namespace NexGrades.UiTests.Harness;
@@ -38,6 +39,17 @@ internal static class Screen
 
             previous = current;
         }
+    }
+
+    /// <summary>The colours of <paramref name="area"/> as it is on the screen right now.</summary>
+    public static IEnumerable<Color> Pixels(NativeMethods.Rect area)
+    {
+        using var stream = new MemoryStream(Capture(area));
+        var frame = BitmapFrame.Create(stream, BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
+        var bitmap = new FormatConvertedBitmap(frame, PixelFormats.Bgra32, null, 0);
+        var bytes = new byte[bitmap.PixelWidth * bitmap.PixelHeight * 4];
+        bitmap.CopyPixels(bytes, bitmap.PixelWidth * 4, 0);
+        return [.. bytes.Chunk(4).Select(pixel => Color.FromRgb(pixel[2], pixel[1], pixel[0]))];
     }
 
     private static byte[] Capture(NativeMethods.Rect area)

@@ -43,6 +43,10 @@ of paying for the same mistake again.
   the same, an invalid or a refused grade still lost them.
 - **Lessons:** for input that gets lost, check every way to end the edit (Enter, Tab, click) and every outcome of the
   save (changed, unchanged, invalid, refused), not only the one in the issue.
+### 2027-01-01: PR #396 (issue #378) One highlighted sidebar entry
+
+- **Cost and friction:** none. The UI test was pushed alone first, to see in CI that it fails without the fix.
+- **Lessons:** what UI Automation does not tell (a highlight) can be read from the screen; prove such a test red once.
 - **Repeat check:** none.
 
 ### 2027-01-01: PR #393 (issues #384, #386) Grade sheet: category and edit form of assessments
