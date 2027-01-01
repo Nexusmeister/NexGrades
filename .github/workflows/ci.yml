@@ -106,8 +106,18 @@ jobs:
   # Drives the built app through UI Automation (docs/domain/ui-tests.md). A job of its own, so that `test` stays
   # headless. The release jobs deliberately do not need it until it has proven stable.
   ui-test:
+    name: ui-test (${{ matrix.part }})
     runs-on: windows-latest
     timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      # The filters must stay complementary, so that every test runs in exactly one part.
+      matrix:
+        include:
+          - part: grades
+            filter: FullyQualifiedName~.Grades.
+          - part: other
+            filter: FullyQualifiedName!~.Grades.
     defaults:
       run:
         working-directory: ./src/NexGrades
@@ -126,9 +136,11 @@ jobs:
       # `dotnet test` succeeds when it runs nothing, for example when the variable above is lost, so count the tests.
       - name: UI tests
         shell: pwsh
+        env:
+          TEST_FILTER: ${{ matrix.filter }}
         run: |
           $results = Join-Path $env:RUNNER_TEMP 'ui-test-results'
-          dotnet test NexGrades.UiTests --logger "console;verbosity=normal" --logger "trx;LogFileName=ui.trx" --results-directory $results -warnaserror
+          dotnet test NexGrades.UiTests --filter $env:TEST_FILTER --logger "console;verbosity=normal" --logger "trx;LogFileName=ui.trx" --results-directory $results -warnaserror
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $trx = Join-Path $results 'ui.trx'
           if (-not (Test-Path -LiteralPath $trx)) { throw 'No UI test ran: there is no result file.' }
@@ -154,7 +166,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: ui-test-results
+          name: ui-test-results-${{ matrix.part }}
           path: ui-artifacts
           retention-days: 5
           if-no-files-found: error

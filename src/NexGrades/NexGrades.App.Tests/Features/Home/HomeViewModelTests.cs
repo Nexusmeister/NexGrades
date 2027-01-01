@@ -24,7 +24,7 @@ public class HomeViewModelTests
         public string GetUserName() => "Ada";
     }
 
-    /// <summary>Records the page types passed to <c>NavigateWithHierarchy</c> and reports success.</summary>
+    /// <summary>Records the page types passed to <c>Navigate</c> and reports success.</summary>
     public class RecordingNavigationService : DispatchProxy
     {
         public IList<Type> Visited { get; } = [];
@@ -38,7 +38,7 @@ public class HomeViewModelTests
 
         protected override object? Invoke(MethodInfo? targetMethod, object?[]? args)
         {
-            if (targetMethod is { Name: nameof(INavigationService.NavigateWithHierarchy) } && args is [Type page, ..])
+            if (targetMethod is { Name: nameof(INavigationService.Navigate) } && args is [Type page, ..])
             {
                 Visited.Add(page);
                 return true;

@@ -5,7 +5,10 @@ using NexGrades.App.Tests.TestSupport;
 
 namespace NexGrades.App.Tests.Shell;
 
-/// <summary>What UI Automation is told about the window while a dialog is shown, read through the automation peer.</summary>
+/// <summary>
+/// What UI Automation is told about the window while a dialog is shown, read through the automation peer. The test never
+/// resets the peer's cached children itself, so it also shows that a change of the dialog does.
+/// </summary>
 public sealed class DialogShieldTests
 {
     [Fact]
@@ -19,14 +22,12 @@ public sealed class DialogShieldTests
         Assert.False(DialogShield.IsBehindDialog(button));
 
         shield.Dialog = new object();
-        peer.ResetChildrenCache();
 
         Assert.Null(peer.GetChildren());
         Assert.True(DialogShield.IsBehindDialog(button));
         Assert.True(button.IsEnabled);
 
         shield.Dialog = null;
-        peer.ResetChildrenCache();
 
         Assert.Single(peer.GetChildren());
         Assert.False(DialogShield.IsBehindDialog(button));

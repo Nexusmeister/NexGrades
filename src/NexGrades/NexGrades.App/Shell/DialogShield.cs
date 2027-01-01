@@ -48,7 +48,8 @@ internal sealed class DialogShield : Grid
     /// <inheritdoc />
     protected override AutomationPeer OnCreateAutomationPeer() => new DialogShieldAutomationPeer(this);
 
-    // Tells the clients that the tree has changed.
+    // Reads the children again at once and tells the clients that the tree has changed. InvalidatePeer would not do:
+    // WPF reads the cached children of a valid peer again only for some control types.
     private static void OnDialogChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) =>
-        UIElementAutomationPeer.FromElement((DialogShield)d)?.InvalidatePeer();
+        UIElementAutomationPeer.FromElement((DialogShield)d)?.ResetChildrenCache();
 }

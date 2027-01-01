@@ -43,7 +43,32 @@ of paying for the same mistake again.
   activated, and no enabled state changes. WPF refuses a call on a held element only when it is disabled.
 - **Lessons:** read the WPF-UI source for a built-in switch first (`IsDisableSiblingsEnabled`), then check it against
   what must not change.
+- **Review:** the refresh of the peer relied on its control type, and the test reset the cache itself, so it could not
+  show that; the Back refusal was tested only where the leave prompt already swallows Back.
 - **Repeat check:** "read the WPF-UI source first" also in PR #379.
+
+### 2027-01-01: PR #396 (issue #378) One highlighted sidebar entry
+
+- **Cost and friction:** none. The UI test was pushed alone first, to see in CI that it fails without the fix.
+- **Lessons:** what UI Automation does not tell (a highlight) can be read from the screen; prove such a test red once.
+- **Repeat check:** none.
+
+### 2027-01-01: PR #393 (issues #384, #386) Grade sheet: category and edit form of assessments
+
+- **Cost and friction:** none.
+- **Lessons:** replacing the items of a combo box clears a two-way bound selection, so read the old selection first.
+  A view-model test passes either way; the test needs the real control.
+- **Repeat check:** #391 (only a test with the real control shows it).
+### 2027-01-01: PR #389 (issue #374) UI tests for grades
+
+- **Cost and friction:** the UI tests run only in CI, so every look at the app cost a run of five to eight minutes.
+  The first run timed out: the check of the click target trusted `AutomationElement.FromPoint`, which also returns
+  clipped elements that are not visible. Suspected defects were confirmed with temporary probe tests that print what
+  they saw, in three runs; one crash hid the results of the probes after it until each probe started its own app.
+  `dev` moved three times while the final runs were collected, and each merge needed new runs.
+- **Lessons:** read the code for suspected defects first, then probe several in one run, each in its own app session.
+  Write the expected result from the domain pages before looking at the app; six defects came out of that.
+- **Repeat check:** PR #368 (App tests cannot run in the Linux container and are left to CI).
 
 ### 2027-01-01: PR #391 (issue #383) Crash when a grade cell is emptied with voided grades shown
 
