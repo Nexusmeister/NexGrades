@@ -8,6 +8,7 @@
   <data name="Classes_Overview_Add" xml:space="preserve"><value>Klasse hinzufügen</value></data>
   <data name="Classes_Overview_Edit" xml:space="preserve"><value>Klasse bearbeiten</value></data>
   <data name="Classes_Overview_Empty" xml:space="preserve"><value>In diesem Schuljahr gibt es keine Klassen.</value></data>
+  <data name="Classes_Overview_LoadFailed" xml:space="preserve"><value>Die Klassen konnten nicht geladen werden.</value></data>
   <data name="Classes_Grid_Name_Header" xml:space="preserve"><value>Name</value></data>
   <data name="Classes_Overview_Cohort_Header" xml:space="preserve"><value>Klassenverband</value></data>
   <data name="Classes_Overview_Students_Header" xml:space="preserve"><value>Schülerinnen und Schüler</value></data>

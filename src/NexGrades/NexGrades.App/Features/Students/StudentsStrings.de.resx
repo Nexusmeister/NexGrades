@@ -8,6 +8,7 @@
   <data name="Students_Overview_Add" xml:space="preserve"><value>Schülerin / Schüler hinzufügen</value></data>
   <data name="Students_Overview_Edit" xml:space="preserve"><value>Schülerin / Schüler bearbeiten</value></data>
   <data name="Students_Overview_Empty" xml:space="preserve"><value>Noch keine Schülerinnen und Schüler vorhanden. Verwenden Sie „Schülerin / Schüler hinzufügen“, um einen Eintrag anzulegen.</value></data>
+  <data name="Students_Overview_LoadFailed" xml:space="preserve"><value>Die Schülerinnen und Schüler konnten nicht geladen werden.</value></data>
   <data name="Students_Overview_Id_Header" xml:space="preserve"><value>Id</value></data>
   <data name="Students_Overview_LastName_Header" xml:space="preserve"><value>Nachname</value></data>
   <data name="Students_Overview_FirstName_Header" xml:space="preserve"><value>Vorname</value></data>

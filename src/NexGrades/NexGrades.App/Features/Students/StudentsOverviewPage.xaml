@@ -63,6 +63,10 @@
                         Content="{loc:Text Students_Overview_Empty}"
                         Tag="{Binding ViewModel.Students}"
                         Style="{StaticResource Ng.EmptyState.WhenNoItemsAfterLoad}" />
+        <ContentControl Grid.Row="2"
+                        Content="{loc:Text Students_Overview_LoadFailed}"
+                        Style="{StaticResource Ng.EmptyState}"
+                        Visibility="{Binding ViewModel.LoadFailed, Converter={StaticResource BooleanToVisibilityConverter}}" />
 
         <ui:DataGrid Grid.Row="3"
                      Style="{StaticResource Ng.DataGrid}"

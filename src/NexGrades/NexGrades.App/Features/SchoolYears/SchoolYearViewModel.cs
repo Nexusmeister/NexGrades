@@ -34,7 +34,7 @@ namespace NexGrades.App.Features.SchoolYears;
 /// <param name="rolloverService">Reports the state of each class and rolls forward or archives it.</param>
 /// <param name="yearCloseService">Reports readiness and closes the year.</param>
 /// <param name="closedYears">The "Closed school years" section, reloaded on each visit and after a close.</param>
-/// <param name="logger">Records a failed load, without record content.</param>
+/// <param name="logger">Records a failed load, a failed change and a rejected one, without record content.</param>
 public sealed partial class SchoolYearViewModel(
     PageNavigator navigator,
     INavigationService navigation,
@@ -51,6 +51,18 @@ public sealed partial class SchoolYearViewModel(
     public ClosedYearsViewModel ClosedYears { get; } = closedYears;
 
     private readonly LeaveGuard _leaveGuard = new(contentDialogService);
+
+    /// <summary>What the page was doing when a call failed, so the log says which one without naming any record.</summary>
+    private enum SchoolYearAction
+    {
+        ProposeNextYear,
+        ReadCloseReadiness,
+        CreateNextYear,
+        SaveNextYear,
+        RollForwardClass,
+        ArchiveClass,
+        CloseYear,
+    }
 
     private SchoolYearSummary? _activeYear;
     private SchoolYearSummary? _nextYear;
@@ -115,6 +127,14 @@ public sealed partial class SchoolYearViewModel(
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(ContinueToConfirmCommand))]
     private bool _areWarningsAcknowledged;
+
+    /// <summary>
+    /// True when the last read of the close readiness failed. The lists are then empty because nothing is known, so
+    /// the step must not say that everything is ready and cannot be left forwards.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(ContinueToConfirmCommand))]
+    private bool _readinessLoadFailed;
 
     [ObservableProperty]
     private string _summaryText = string.Empty;
@@ -210,6 +230,7 @@ public sealed partial class SchoolYearViewModel(
         BlockingItems = [];
         WarningItems = [];
         AreWarningsAcknowledged = false;
+        ReadinessLoadFailed = false;
         NextYearLabel = string.Empty;
         NextYearStart = null;
         NextYearEnd = null;
@@ -309,7 +330,22 @@ public sealed partial class SchoolYearViewModel(
 
     private async Task LoadReadinessAsync(int schoolYearId)
     {
-        var readiness = await yearCloseService.GetCloseReadinessAsync(schoolYearId);
+        CloseReadiness readiness;
+        try
+        {
+            readiness = await yearCloseService.GetCloseReadinessAsync(schoolYearId);
+        }
+        catch
+        {
+            // Lists of an earlier read would pass for the current state.
+            BlockingItems = [];
+            WarningItems = [];
+            AreWarningsAcknowledged = false;
+            ReadinessLoadFailed = true;
+            throw;
+        }
+
+        ReadinessLoadFailed = false;
         BlockingItems = [.. readiness.BlockingIssues.Select(ToRow)];
         WarningItems = [.. readiness.Warnings.Select(ToRow)];
         AreWarningsAcknowledged = false;
@@ -357,13 +393,16 @@ public sealed partial class SchoolYearViewModel(
             return;
         }
 
-        await RunGuardedAsync(async () =>
-        {
-            var draft = await schoolYearService.ProposeNextYearAsync(_activeYear.Id);
-            NextYearLabel = draft.Label;
-            NextYearStart = draft.StartDate;
-            NextYearEnd = draft.EndDate;
-        });
+        await RunGuardedAsync(
+            async () =>
+            {
+                var draft = await schoolYearService.ProposeNextYearAsync(_activeYear.Id);
+                NextYearLabel = draft.Label;
+                NextYearStart = draft.StartDate;
+                NextYearEnd = draft.EndDate;
+            },
+            SchoolYearAction.ProposeNextYear,
+            TextResources.Text("SchoolYears_NextYear_ProposeFailed"));
     }
 
     private async Task EnterReadinessStepAsync()
@@ -374,7 +413,10 @@ public sealed partial class SchoolYearViewModel(
             return;
         }
 
-        await RunGuardedAsync(() => LoadReadinessAsync(_activeYear.Id));
+        await RunGuardedAsync(
+            () => LoadReadinessAsync(_activeYear.Id),
+            SchoolYearAction.ReadCloseReadiness,
+            TextResources.Text("SchoolYears_Readiness_LoadFailed"));
     }
 
     private bool CanCreateNextYear() => !IsBusy && !IsNextYearCreated && NextYearValidationMessage is null;
@@ -390,6 +432,7 @@ public sealed partial class SchoolYearViewModel(
 
         var created = await RunGuardedAsync(
             async () => _ = await schoolYearService.CreateNextYearAsync(_activeYear.Id, new SchoolYearDraft(NextYearLabel, start, end)),
+            SchoolYearAction.CreateNextYear,
             TextResources.Text("SchoolYears_NextYear_CreateFailed"));
         if (!created)
         {
@@ -414,6 +457,7 @@ public sealed partial class SchoolYearViewModel(
 
         var saved = await RunGuardedAsync(
             async () => _ = await schoolYearService.UpdatePlannedYearAsync(nextYear.Id, new SchoolYearDraft(NextYearLabel, start, end)),
+            SchoolYearAction.SaveNextYear,
             TextResources.Text("SchoolYears_NextYear_SaveFailed"));
         if (!saved)
         {
@@ -534,8 +578,9 @@ public sealed partial class SchoolYearViewModel(
 
             return true;
         }
-        catch (Exception ex) when (ex is InvariantViolationException or ClosedYearException or DbUpdateException)
+        catch (Exception ex) when (ex is InvariantViolationException or DbUpdateException or DbException or InvalidOperationException)
         {
+            LogFailure(ex, row.Choice == ClassYearEndChoice.RollForward ? SchoolYearAction.RollForwardClass : SchoolYearAction.ArchiveClass);
             return false;
         }
     }
@@ -592,7 +637,7 @@ public sealed partial class SchoolYearViewModel(
     }
 
     private bool CanContinueToConfirm() =>
-        !IsBusy && !HasBlockingItems && (!HasWarningItems || AreWarningsAcknowledged);
+        !IsBusy && !ReadinessLoadFailed && !HasBlockingItems && (!HasWarningItems || AreWarningsAcknowledged);
 
     /// <summary>Moves from the readiness check to the final confirmation.</summary>
     [RelayCommand(CanExecute = nameof(CanContinueToConfirm))]
@@ -621,7 +666,10 @@ public sealed partial class SchoolYearViewModel(
             return;
         }
 
-        var closed = await RunGuardedAsync(() => yearCloseService.CloseAndActivateNextYearAsync(active.Id, next.Id));
+        var closed = await RunGuardedAsync(
+            () => yearCloseService.CloseAndActivateNextYearAsync(active.Id, next.Id),
+            SchoolYearAction.CloseYear,
+            TextResources.Text("SchoolYears_Close_Failed"));
         if (!closed)
         {
             await ReloadAsync();
@@ -671,18 +719,22 @@ public sealed partial class SchoolYearViewModel(
         _ = navigation.Navigate(typeof(ClassesOverviewPage));
     }
 
-    /// <summary>Runs a Domain call that can reject the request; a rejection becomes a generic snackbar message.</summary>
-    private async Task<bool> RunGuardedAsync(Func<Task> action, string? errorMessage = null)
+    /// <summary>
+    /// Runs a Domain call that can reject the request or fail; either is logged and shown as
+    /// <paramref name="errorMessage"/>.
+    /// </summary>
+    private async Task<bool> RunGuardedAsync(Func<Task> call, SchoolYearAction action, string errorMessage)
     {
         IsBusy = true;
         try
         {
-            await action();
+            await call();
             return true;
         }
-        catch (Exception ex) when (ex is InvariantViolationException or ClosedYearException or DbUpdateException)
+        catch (Exception ex) when (ex is InvariantViolationException or DbUpdateException or DbException or InvalidOperationException)
         {
-            ShowError(errorMessage ?? TextResources.Text("SchoolYears_Close_Failed"));
+            LogFailure(ex, action);
+            ShowError(errorMessage);
             return false;
         }
         finally
@@ -710,6 +762,25 @@ public sealed partial class SchoolYearViewModel(
 
     private void ShowSuccess(string message) =>
         snackbar.Show(TextResources.Text("Common_Success"), message, ControlAppearance.Success, new SymbolIcon(SymbolRegular.CheckmarkCircle24), TimeSpan.FromSeconds(5));
+
+    /// <summary>A rejected business rule is an expected answer, not a fault, so it is only information.</summary>
+    private void LogFailure(Exception exception, SchoolYearAction action)
+    {
+        if (exception is InvariantViolationException)
+        {
+            LogActionRejected(exception, action);
+        }
+        else
+        {
+            LogActionFailed(exception, action);
+        }
+    }
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "A school year action was rejected: {Action}.")]
+    private partial void LogActionRejected(Exception exception, SchoolYearAction action);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "A school year action failed: {Action}.")]
+    private partial void LogActionFailed(Exception exception, SchoolYearAction action);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Loading the school year page failed.")]
     private partial void LogLoadFailed(Exception exception);
