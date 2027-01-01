@@ -49,6 +49,11 @@ public class YearLockBarTests
             app.Press(VirtualKey.Space);
             bar.WaitUntilLocked();
             Assert.Equal((null, null), Stored(app, plan));
+
+            // The text wraps in a small window and leaves the button its room.
+            app.Resize(900, 600);
+            app.Screenshot("class-year-locked-small");
+            ExpectButton(app, UnlockButton, variant.Text("Core_YearLock_Unlock_A11y"));
         });
     }
 

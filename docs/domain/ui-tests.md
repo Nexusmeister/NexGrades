@@ -14,6 +14,7 @@ the real pages.
 | `OnboardingTests` | The first-start onboarding opens on an empty grade book and can be closed. |
 | `CoreFlowTests` | A class, a subject and a student can be created through the forms and are listed afterwards. |
 | `Grades/` | Grades, assessments, final grades and exemption on the grade sheet and the student page; see the [scenarios](#scenarios-of-a-school-year) G1 to G24. |
+| `SchoolYears/` | The bar of a closed school year unlocks it with a reason and locks it again, by keyboard, in light and dark, English and German. |
 
 Every test also fails when the app ends during the test, when its log has no `starting on` line, or when it has an
 `[ERR]` or `[FTL]` line or a `[WRN]` line of a `NexGrades.` category. A test that makes the app refuse something names

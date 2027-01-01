@@ -60,22 +60,27 @@
                 <RowDefinition Height="*"/>
             </Grid.RowDefinitions>
 
-            <!-- Update notice: closing only hides it; it opens again when another update is ready. -->
-            <ui:InfoBar Grid.Row="0"
-                        Margin="16,0,16,8"
-                        Severity="Informational"
-                        IsClosable="True"
-                        IsOpen="{Binding ViewModel.UpdateNotice.IsOpen, Mode=TwoWay}"
-                        Message="{Binding ViewModel.UpdateNotice.Message}"
-                        AutomationProperties.AutomationId="Shell.UpdateNotice"
-                        AutomationProperties.Name="{loc:Text Shell_UpdateNotice_A11y}">
-                <ui:Button AutomationProperties.AutomationId="Shell.UpdateNotice.Restart"
+            <!-- Update notice: closing only hides it; it opens again when another update is ready. The button is beside the
+                 InfoBar, because the WPF-UI template does not show its Content. -->
+            <DockPanel Grid.Row="0"
+                       Margin="16,0,16,8"
+                       Visibility="{Binding ViewModel.UpdateNotice.IsOpen, Converter={StaticResource BooleanToVisibilityConverter}}">
+                <ui:Button DockPanel.Dock="Right"
+                           VerticalAlignment="Center"
+                           AutomationProperties.AutomationId="Shell.UpdateNotice.Restart"
                            Content="{loc:Text Shell_UpdateNotice_Restart}"
                            Appearance="Primary"
                            AutomationProperties.Name="{loc:Text Shell_UpdateNotice_Restart}"
                            ToolTip="{loc:Text Shell_UpdateNotice_Restart_Tooltip}"
                            Command="{Binding ViewModel.UpdateNotice.RestartNowCommand}"/>
-            </ui:InfoBar>
+                <ui:InfoBar Margin="{StaticResource Ng.Margin.InlineGap}"
+                            Severity="Informational"
+                            IsClosable="True"
+                            IsOpen="{Binding ViewModel.UpdateNotice.IsOpen, Mode=TwoWay}"
+                            Message="{Binding ViewModel.UpdateNotice.Message}"
+                            AutomationProperties.AutomationId="Shell.UpdateNotice"
+                            AutomationProperties.Name="{loc:Text Shell_UpdateNotice_A11y}"/>
+            </DockPanel>
 
             <shell:GuardedNavigationView
                 x:Name="RootNavigation"
