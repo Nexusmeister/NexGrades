@@ -2,10 +2,8 @@ using System.Globalization;
 using System.Text;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Media;
 using NexGrades.App.Tests.TestSupport;
 using Wpf.Ui.Appearance;
-using Wpf.Ui.Controls;
 using Wpf.Ui.Markup;
 
 namespace NexGrades.App.Tests.Shell;
@@ -23,63 +21,42 @@ public sealed class ProbeTests
                 _ = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
             }
 
-            foreach (var theme in new[] { ApplicationTheme.Dark, ApplicationTheme.Light })
-            {
-                var host = new StackPanel();
-                host.Resources.MergedDictionaries.Add(new ThemesDictionary { Theme = theme });
-                host.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("pack://application:,,,/NexGrades.App;component/Shell/ShellControlStyles.xaml") });
-                foreach (var appearance in new[] { ControlAppearance.Secondary, ControlAppearance.Transparent })
-                {
-                    var button = new Wpf.Ui.Controls.Button { Content = "Text", Icon = new SymbolIcon(SymbolRegular.Edit24), Appearance = appearance };
-                    host.Children.Add(button);
-                    host.Measure(new Size(500, 500));
-                    host.Arrange(new Rect(0, 0, 500, 500));
-                    host.UpdateLayout();
-                    report.Append(CultureInfo.InvariantCulture, $"[{theme} {appearance} fg={button.Foreground} src={DependencyPropertyHelper.GetValueSource(button, Control.ForegroundProperty).BaseValueSource} key={host.FindResource("ButtonForeground")}");
-                    Walk(button, report);
-                    report.Append("] ");
-                }
-            }
-
-            var merged = Application.Current!.Resources.MergedDictionaries;
-            merged.Clear();
-            merged.Add(new ThemesDictionary { Theme = ApplicationTheme.Dark });
-            merged.Add(new ResourceDictionary { Source = new Uri("pack://application:,,,/NexGrades.App;component/Shell/ShellControlStyles.xaml") });
-            foreach (var theme in new[] { ApplicationTheme.Dark, ApplicationTheme.Light, ApplicationTheme.Dark })
-            {
-                ApplicationThemeManager.Apply(theme);
-                var host = new StackPanel();
-                foreach (var appearance in new[] { ControlAppearance.Secondary, ControlAppearance.Transparent })
-                {
-                    var button = new Wpf.Ui.Controls.Button { Content = "Text", Appearance = appearance };
-                    host.Children.Add(button);
-                    host.Measure(new Size(500, 500));
-                    host.Arrange(new Rect(0, 0, 500, 500));
-                    host.UpdateLayout();
-                    report.Append(CultureInfo.InvariantCulture, $"[app {theme} {appearance} fg={button.Foreground} src={DependencyPropertyHelper.GetValueSource(button, Control.ForegroundProperty).BaseValueSource} key={Application.Current.FindResource("ButtonForeground")}");
-                    Walk(button, report);
-                    report.Append("] ");
-                }
-            }
+            Run("controlsOnly", [new ThemesDictionary { Theme = ApplicationTheme.Dark }, new ControlsDictionary()], report);
+            Run("shell", [new ThemesDictionary { Theme = ApplicationTheme.Dark }, new ResourceDictionary { Source = new Uri("pack://application:,,,/NexGrades.App;component/Shell/ShellControlStyles.xaml") }], report);
         });
         Assert.Fail(report.ToString());
     }
 
-    private static void Walk(DependencyObject root, StringBuilder report)
+    private static void Run(string name, ResourceDictionary[] dictionaries, StringBuilder report)
     {
-        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+        var window = new Window { Left = -2000, Top = -2000, Width = 300, Height = 200, ShowActivated = false, ShowInTaskbar = false };
+        foreach (var dictionary in dictionaries)
         {
-            var child = VisualTreeHelper.GetChild(root, i);
-            if (child is System.Windows.Controls.TextBlock text)
-            {
-                report.Append(CultureInfo.InvariantCulture, $" {child.GetType().Name}:{text.Foreground}/{DependencyPropertyHelper.GetValueSource(text, System.Windows.Controls.TextBlock.ForegroundProperty).BaseValueSource}");
-            }
-            else if (child is IconElement icon)
-            {
-                report.Append(CultureInfo.InvariantCulture, $" {child.GetType().Name}:{icon.Foreground}");
-            }
-
-            Walk(child, report);
+            window.Resources.MergedDictionaries.Add(dictionary);
         }
+
+        var button = new Wpf.Ui.Controls.Button { Content = "Text" };
+        window.Content = button;
+        window.Show();
+        window.UpdateLayout();
+        report.Append(CultureInfo.InvariantCulture, $"[{name} fg={button.Foreground} {Source(button, Control.ForegroundProperty)} bg={button.Background} {Source(button, Control.BackgroundProperty)} tmpl={Source(button, Control.TemplateProperty)} pad={Source(button, Control.PaddingProperty)} font={Source(button, Control.FontSizeProperty)}");
+        for (var style = window.FindResource(typeof(Wpf.Ui.Controls.Button)) as Style; style is not null; style = style.BasedOn)
+        {
+            report.Append(" STYLE:");
+            foreach (var setter in style.Setters.OfType<Setter>())
+            {
+                var value = setter.Value is DynamicResourceExtension dynamic ? $"Dyn({dynamic.ResourceKey})" : setter.Value?.GetType().Name;
+                report.Append(CultureInfo.InvariantCulture, $" {setter.Property.OwnerType.Name}.{setter.Property.Name}={value}");
+            }
+        }
+
+        report.Append("] ");
+        window.Close();
+    }
+
+    private static string Source(DependencyObject target, DependencyProperty property)
+    {
+        var source = DependencyPropertyHelper.GetValueSource(target, property);
+        return $"({source.BaseValueSource}{(source.IsExpression ? " expr" : string.Empty)})";
     }
 }
