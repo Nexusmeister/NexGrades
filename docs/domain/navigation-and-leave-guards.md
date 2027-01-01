@@ -33,6 +33,9 @@ A `DataGrid` cell that is still being edited is not yet in the view model. A pag
 leave, so the typed value reaches the view model and is then judged as unsaved input. `GradeSheetPage` commits the
 grid's edit row this way. If the grid rejects the value, the callback returns `false` and the user stays on the page.
 
+The grade sheet also calls it before an action that reloads the sheet, because such an action can be started without
+moving the keyboard focus, for example by a screen reader.
+
 ## What is guarded
 
 - **Sidebar:** the shell's `Navigating` handler in `MainWindow.xaml.cs` calls `PageNavigator.ShouldCancelNavigating`.

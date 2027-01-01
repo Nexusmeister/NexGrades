@@ -464,9 +464,11 @@ public class GradeServiceAssessmentTests
         var student = await seed.AddStudentAsync("Test", "Alpha");
         var gradeId = await seed.AddGradeAsync(student, 2.0m, Day);
 
-        await CreateService(db).VoidGradeAsync(gradeId);
+        var returned = await CreateService(db).VoidGradeAsync(gradeId);
 
         var stored = await LoadGradeAsync(db, gradeId);
+        Assert.Equal(gradeId, returned.Id);
+        Assert.Equal(Now, returned.VoidedOn);
         Assert.Equal(Now, stored.VoidedOn);
         Assert.Equal(2.0m, stored.Value);
     }
