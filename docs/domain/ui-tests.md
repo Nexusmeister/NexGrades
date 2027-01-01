@@ -54,7 +54,7 @@ outside. **Blocked** names the issue of the defect that keeps the test out; add 
 | G4 | types something that is no grade, or presses Escape | The cell is marked and keeps the text, the saved grade still counts; Escape restores the saved grade | automated: `GradeEntryTests` |
 | G5 | leaves the sheet with a marked cell | The app asks; "Keep editing" keeps the text, "Discard" the saved grade | automated: `GradeEntryTests` |
 | G6 | leaves the sheet while a cell is still being edited | A valid grade is saved; for anything else the app asks | automated: `GradeEntryTests` |
-| G7 | empties a cell, or voids a grade in the details | The grade no longer counts; "Show voided grades" shows it, read-only | automated: `GradeVoidingTests`; emptying a cell while voided grades are shown is **blocked** by [#383](https://github.com/Nexusmeister/NexGrades/issues/383) |
+| G7 | empties a cell, or voids a grade in the details | The grade no longer counts; "Show voided grades" shows it, read-only | automated: `GradeVoidingTests`; emptying a cell while voided grades are shown is open, since [#383](https://github.com/Nexusmeister/NexGrades/issues/383) is fixed |
 | G8 | restores a voided grade | It counts again | automated: `GradeVoidingTests` |
 | G9 | restores a voided grade after grading the same assessment again | Refused: one active grade per student and assessment | automated: `StudentGradesTests` |
 | G10 | adds an assessment to a category | A new, empty column in that category; its grades count there | automated: `AssessmentTests` |
