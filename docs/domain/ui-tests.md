@@ -18,7 +18,7 @@ the real pages.
 
 Every test also fails when the app ends during the test, when its log has no `starting on` line, or when it has an
 `[ERR]` or `[FTL]` line or a `[WRN]` line of a `NexGrades.` category. A test that makes the app refuse something names
-the warning it expects with `ExpectWarning`.
+the warning it expects with `ExpectWarning`, once per refusal.
 
 ## Scenarios of a school year
 
@@ -55,7 +55,7 @@ outside. **Blocked** names the issue of the defect that keeps the test out; add 
 | G4 | types something that is no grade, or presses Escape | The cell is marked and keeps the text, the saved grade still counts; Escape restores the saved grade | automated: `GradeEntryTests` |
 | G5 | leaves the sheet with a marked cell | The app asks; "Keep editing" keeps the text, "Discard" the saved grade | automated: `GradeEntryTests` |
 | G6 | leaves the sheet while a cell is still being edited | A valid grade is saved; for anything else the app asks | automated: `GradeEntryTests` |
-| G7 | empties a cell, or voids a grade in the details | The grade no longer counts; "Show voided grades" shows it, read-only | automated: `GradeVoidingTests`; emptying a cell while voided grades are shown is open, since [#383](https://github.com/Nexusmeister/NexGrades/issues/383) is fixed |
+| G7 | empties a cell, or voids a grade in the details | The grade no longer counts; "Show voided grades" shows it, read-only | automated: `GradeVoidingTests`, with voided grades hidden and shown |
 | G8 | restores a voided grade | It counts again | automated: `GradeVoidingTests` |
 | G9 | restores a voided grade after grading the same assessment again | Refused: one active grade per student and assessment | automated: `StudentGradesTests` |
 | G10 | adds an assessment to a category | A new, empty column in that category; its grades count there | automated: `AssessmentTests` |
@@ -63,16 +63,16 @@ outside. **Blocked** names the issue of the defect that keeps the test out; add 
 | G12 | voids an assessment | The app asks; then its grades no longer count and the column is hidden | automated: `AssessmentTests` |
 | G13 | restores an assessment | Its grades count again, except those voided themselves | automated: `AssessmentTests` |
 | G14 | dates an assessment outside the school year | It is refused | automated: `AssessmentTests` |
-| G15 | leaves the sheet with a title typed into the form for a new assessment or for changing one | The app asks | open, since [#385](https://github.com/Nexusmeister/NexGrades/issues/385) is fixed |
+| G15 | leaves the sheet with a title typed into the form for a new assessment or for changing one, or opens the form of another assessment | The app asks; "Keep editing" keeps the title | automated: `AssessmentFormTests` |
 | G16 | types a final grade over the proposal | The override counts and says what was proposed; the proposal still follows the grades; "2-" is refused | automated: `FinalGradeTests` |
 | G17 | empties the final grade | The proposal counts again | automated: `FinalGradeTests` |
 | G18 | exempts a student from a subject, or records that a student left | The app offers a way to do it | **blocked** by [#387](https://github.com/Nexusmeister/NexGrades/issues/387) |
 | G19 | looks at an exempt student | No averages, no proposal, no final grade, no input; the grades from before are listed on the student page | automated with an exemption from the database: `ExemptStudentTests` |
 | G20 | adds, changes, voids and restores a single grade on the student page | Same averages as on the grade sheet, which lists it under "other grades" | automated: `StudentGradesTests` |
 | G21 | enters a grade for a day before the student joined, or on or after the day the student left | The cell takes no input; the day of joining counts, and a student who left can still get a final grade | automated with a leaving date from the database: `GradeEntryTests` |
-| G22 | changes date, label and comment of a grade | They are stored; "Discard" brings the saved ones back; a date changed by hand does not follow the assessment | automated: `GradeDetailsTests`; whether selecting another cell may drop unsaved details is for the owner to decide |
-| G23 | adds two assessments to the same category in a row | Both are in that category | **blocked** by [#384](https://github.com/Nexusmeister/NexGrades/issues/384) |
-| G24 | voids an assessment while its form is open | The form closes | **blocked** by [#386](https://github.com/Nexusmeister/NexGrades/issues/386) |
+| G22 | changes date, label and comment of a grade | They are stored; "Discard" brings the saved ones back; entering a grade in the same cell saves them too; a date changed by hand does not follow the assessment | automated: `GradeDetailsTests`. That selecting another cell drops unsaved details is kept as documented and open for the owner ([#385](https://github.com/Nexusmeister/NexGrades/issues/385), case 4), so no test covers it |
+| G23 | adds two assessments to the same category in a row | Both are in that category | automated: `AssessmentFormTests` |
+| G24 | voids an assessment while its form is open | The form closes | automated: `AssessmentFormTests` |
 
 ### During the year: notes and exports
 
@@ -185,6 +185,8 @@ gh api repos/<owner>/<repo>/actions/jobs/<job-id>/logs \
   sheet in a few lines. Take every date from the school year (`GradeBook.FirstDay`), so that a test passes on any day.
 - Calculate expected averages by hand from the rules and write the calculation into the test. Never copy them from the
   app.
+- Check what is stored as well as what is shown: `Read` queries the database while the app runs. Do it after the page has
+  shown the result, or use `WaitForStored`.
 - Put what a teacher does on a page into a class in `Pages/`, such as `GradeSheetSteps`, so that a test reads like its
   scenario.
 - Find elements by their literal [automation id](design-system.md#accessibility). If one is missing, add it in the
