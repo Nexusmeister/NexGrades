@@ -229,11 +229,11 @@
         <StackPanel Grid.Row="1" Grid.RowSpan="3"
                     Margin="0,16,0,0"
                     Visibility="{Binding ViewModel.HasActiveYear, Converter={StaticResource InverseBooleanToVisibilityConverter}}">
-            <ui:InfoBar IsOpen="True"
-                        IsClosable="False"
-                        Severity="Informational"
-                        Title="{loc:Text SchoolYears_NoActiveYear_Title}"
-                        Message="{loc:Text SchoolYears_NoActiveYear_Message}"/>
+            <ds:AccessibleInfoBar IsOpen="True"
+                                  IsClosable="False"
+                                  Severity="Informational"
+                                  Title="{loc:Text SchoolYears_NoActiveYear_Title}"
+                                  Message="{loc:Text SchoolYears_NoActiveYear_Message}"/>
         </StackPanel>
 
         <!-- Step header. -->
@@ -289,13 +289,13 @@
                                       Text="{Binding ViewModel.ActiveYearStart, StringFormat={loc:Text SchoolYears_Overview_Starts_Format}}"/>
                         <ui:TextBlock FontTypography="Body" Margin="0,4,0,0"
                                       Text="{Binding ViewModel.ActiveYearEnd, StringFormat={loc:Text SchoolYears_Overview_Ends_Format}}"/>
-                        <ui:InfoBar Margin="0,16,0,0"
-                                    IsOpen="True"
-                                    IsClosable="False"
-                                    Severity="Informational"
-                                    Title="{loc:Text SchoolYears_Overview_NotOver_Title}"
-                                    Message="{loc:Text SchoolYears_Overview_NotOver_Message}"
-                                    Visibility="{Binding ViewModel.IsBeforeEndDate, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+                        <ds:AccessibleInfoBar Margin="0,16,0,0"
+                                              IsOpen="True"
+                                              IsClosable="False"
+                                              Severity="Informational"
+                                              Title="{loc:Text SchoolYears_Overview_NotOver_Title}"
+                                              Message="{loc:Text SchoolYears_Overview_NotOver_Message}"
+                                              Visibility="{Binding ViewModel.IsBeforeEndDate, Converter={StaticResource BooleanToVisibilityConverter}}"/>
                     </StackPanel>
                 </ui:Card>
 
@@ -390,25 +390,25 @@
                 <!-- Readiness -->
                 <ui:Card Style="{StaticResource Ng.Card}" Visibility="{Binding ViewModel.IsReadinessStep, Converter={StaticResource BooleanToVisibilityConverter}}">
                     <StackPanel>
-                        <ui:InfoBar IsOpen="True"
-                                    IsClosable="False"
-                                    Severity="Error"
-                                    Title="{loc:Text SchoolYears_Readiness_Blocking_Title}"
-                                    Message="{loc:Text SchoolYears_Readiness_Blocking_Message}"
-                                    Visibility="{Binding ViewModel.HasBlockingItems, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+                        <ds:AccessibleInfoBar IsOpen="True"
+                                              IsClosable="False"
+                                              Severity="Error"
+                                              Title="{loc:Text SchoolYears_Readiness_Blocking_Title}"
+                                              Message="{loc:Text SchoolYears_Readiness_Blocking_Message}"
+                                              Visibility="{Binding ViewModel.HasBlockingItems, Converter={StaticResource BooleanToVisibilityConverter}}"/>
                         <ItemsControl ItemContainerStyle="{StaticResource Ng.ItemsControlItem.AutomationName}" Margin="0,8,0,0"
                                       AutomationProperties.AutomationId="SchoolYear.Readiness.BlockingList"
                                       AutomationProperties.Name="{loc:Text SchoolYears_Readiness_Blocking_Title}"
                                       ItemsSource="{Binding ViewModel.BlockingItems}"
                                       ItemTemplate="{StaticResource ReadinessItemTemplate}"/>
 
-                        <ui:InfoBar Margin="0,16,0,0"
-                                    IsOpen="True"
-                                    IsClosable="False"
-                                    Severity="Warning"
-                                    Title="{loc:Text SchoolYears_Readiness_Warning_Title}"
-                                    Message="{loc:Text SchoolYears_Readiness_Warning_Message}"
-                                    Visibility="{Binding ViewModel.HasWarningItems, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+                        <ds:AccessibleInfoBar Margin="0,16,0,0"
+                                              IsOpen="True"
+                                              IsClosable="False"
+                                              Severity="Warning"
+                                              Title="{loc:Text SchoolYears_Readiness_Warning_Title}"
+                                              Message="{loc:Text SchoolYears_Readiness_Warning_Message}"
+                                              Visibility="{Binding ViewModel.HasWarningItems, Converter={StaticResource BooleanToVisibilityConverter}}"/>
                         <ItemsControl ItemContainerStyle="{StaticResource Ng.ItemsControlItem.AutomationName}" Margin="0,8,0,0"
                                       AutomationProperties.AutomationId="SchoolYear.Readiness.WarningList"
                                       AutomationProperties.Name="{loc:Text SchoolYears_Readiness_Warning_Title}"
@@ -460,12 +460,12 @@
                         <ui:TextBlock FontTypography="Body"
                                       TextWrapping="Wrap"
                                       Text="{Binding ViewModel.SummaryText}"/>
-                        <ui:InfoBar Margin="0,16,0,0"
-                                    IsOpen="True"
-                                    IsClosable="False"
-                                    Severity="Warning"
-                                    Title="{loc:Text SchoolYears_Confirm_Title}"
-                                    Message="{loc:Text SchoolYears_Confirm_Message}"/>
+                        <ds:AccessibleInfoBar Margin="0,16,0,0"
+                                              IsOpen="True"
+                                              IsClosable="False"
+                                              Severity="Warning"
+                                              Title="{loc:Text SchoolYears_Confirm_Title}"
+                                              Message="{loc:Text SchoolYears_Confirm_Message}"/>
                     </StackPanel>
                 </ui:Card>
 

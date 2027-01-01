@@ -163,7 +163,7 @@ All colours are theme brushes, used through `DynamicResource`. No XAML file in t
 | Error | `SystemFillColorCriticalBrush` | A 2-pixel border and an `ErrorCircle16` symbol on an invalid grade cell. The cell tooltip gives the reason. |
 | Caution | `SystemFillColorCautionBrush` | The "Exempt" badge on the student page. `Ng.Icon.Caution` colours a `Warning24` icon in front of a failed close on the school year page. |
 | Success | `SystemFillColorSuccessBrush` | `Ng.Icon.Success` colours a `CheckmarkCircle24` icon: the "done" state and the "nothing is blocking the close" line on the school year page |
-| Closed or unlocked year | A `ui:InfoBar` in `YearLockBar` | A lock icon and text |
+| Closed or unlocked year | A `ds:AccessibleInfoBar` in `YearLockBar` | A lock icon and text |
 | Keyboard focus | `AccentFillColorDefaultBrush` | A 2-pixel border on a grade cell |
 | Selected grade cell | `ControlFillColorSecondaryBrush` | The cell fill |
 | Grid row, hovered or selected | WPF-UI's themed row style: transparent, with the `ListViewItemBackgroundPointerOver` fill on hover and on selection, and an accent pill when selected | `Ng.DataGridRow` is based on WPF-UI's `DefaultDataGridRowStyle` and sets only the row margin to 0. Neither `Ng.DataGridRow` nor `Ng.DataGrid` sets a selection brush. A new row style must use the same base, never the system `DataGridRow` style, which paints rows white with light text in dark mode. The grade sheet (`GradeSheetPage`) uses `Ng.DataGrid` with `SelectionUnit="Cell"`, so its rows inherit `Ng.DataGridRow` but are never selected and only the row hover fill applies there. |
@@ -348,10 +348,12 @@ the student page have.
 - **Loading.** Use an indeterminate `ui:ProgressRing` with an `AutomationProperties.Name` that says what loads, for
   example "Loading grades". It sits next to the action bar or in the content. The loading state does not yet
   disable the action bar on every page (see [Known gaps](#known-gaps)).
-- **Problem that stays on the page.** Use a `ui:InfoBar` at the top of the content. The closed-year banner in
-  `YearLockBar` is one. The grade sheet shows an informational `InfoBar` when no sheet is available. Put a button
-  beside the `InfoBar`, as `YearLockBar` does, never inside it: the WPF-UI template does not show its `Content`.
-  `XamlSourceRulesTests` checks this.
+- **Problem that stays on the page.** Use a `ds:AccessibleInfoBar` at the top of the content, never `ui:InfoBar` (see
+  [Accessibility](#accessibility)). The closed-year banner in `YearLockBar` is one. The grade sheet shows an
+  informational one when no sheet is available. Put a button beside the bar, as `YearLockBar` does, never inside it:
+  the WPF-UI template does not show its `Content`. Put the bar first, with the button after it in a `Grid` column, so
+  the tab and screen-reader order tells what the button is for before it offers it. `XamlSourceRulesTests` checks the
+  element and its content.
 - **Validation.** When Save is disabled, a `Caption` `Secondary` text next to the field says why, as on the student
   and class pages.
 - **Result of an action.** A snackbar, shown through `ISnackbarService`, as the view models do. See
@@ -372,6 +374,12 @@ check the rules below (see [Tests and checks](#tests-and-checks)).
   Sidebar entries and the Back button refuse it themselves, and WPF-UI suppresses commands from behind a dialog,
   such as the back gestures, so the page cannot change under a dialog.
 
+- **Information bars say their text.** WPF-UI's `ui:InfoBar` has no automation peer, and WPF leaves the texts of its
+  template out of the control view, which screen readers use. Every bar is therefore a `ds:AccessibleInfoBar`: a
+  status bar named after its title and message (`Common_InfoBar_Name_Format`). A bar without a title is introduced by
+  its `AutomationProperties.Name`, if it has one. A closed bar is not offered. The bar is a polite live region
+  (`LiveSetting`) and reports a change when it appears or its text changes while a screen reader listens, for example
+  when a school year is unlocked or locked on the open page.
 - **Every list is named.** Each `DataGrid`, `ListView` and `ListBox` has an `AutomationProperties.Name` that is a
   `{loc:Text}` key or a binding. A literal name fails `AccessibilityRulesTests`.
 - **Every row is named after its record.** A row or cell gets its name from a computed `AutomationName` property on
@@ -429,7 +437,8 @@ check the rules below (see [Tests and checks](#tests-and-checks)).
 | Check | What it enforces |
 |---|---|
 | `XamlLoadTests` (`NexGrades.App.Tests/Composition`) | Creates every page and the shared views on an STA thread, under en-US and de-DE, with every resource read. A view that uses an unmerged key, a missing `{loc:Text}` key, or a `DynamicResource` in `BasedOn`, fails. Keys used only inside item, data or cell templates are not instantiated by the test, so it does not load them; `ResourceKeyUsageTests` still checks that they exist. |
-| `XamlSourceRulesTests` (`NexGrades.App.Tests/Composition`) | Scans every App XAML file. It fails for a style that sets `Visibility` on a `ui:TextBlock`, for a literal text attribute (`Content`, `Text`, `ToolTip` and the like) or a `StringFormat` with literal text, and for a page title that equals its class name or looks like an identifier. It fails if no `ui:TextBlock` or no `{loc:Text}` is found, so the rule cannot pass without checking anything. It also fails for a file with an `IsDefault` or `IsCancel` button that has a `TextBox` whose `Text` binding lacks `UpdateSourceTrigger=PropertyChanged` (Enter and Escape would act on a stale value), and for a `ui:InfoBar` with content, which its template does not show. |
+| `XamlSourceRulesTests` (`NexGrades.App.Tests/Composition`) | Scans every App XAML file. It fails for a style that sets `Visibility` on a `ui:TextBlock`, for a literal text attribute (`Content`, `Text`, `ToolTip` and the like) or a `StringFormat` with literal text, and for a page title that equals its class name or looks like an identifier. It fails if no `ui:TextBlock` or no `{loc:Text}` is found, so the rule cannot pass without checking anything. It also fails for a file with an `IsDefault` or `IsCancel` button that has a `TextBox` whose `Text` binding lacks `UpdateSourceTrigger=PropertyChanged` (Enter and Escape would act on a stale value), and for an `InfoBar` with content, which its template does not show. It fails for a `ui:InfoBar` and for a `ds:AccessibleInfoBar` without a title and a message, which say nothing to a screen reader. |
+| `AccessibleInfoBarTests` (`NexGrades.App.Tests/Composition`) | Checks the name, control type and live setting a `ds:AccessibleInfoBar` reports, that a closed bar is not reported, and that it takes the style of `ui:InfoBar`. |
 | `ResourceKeyUsageTests` (`NexGrades.App.Tests/Localization`) | Scans the App's XAML and C# sources. It fails for a key that a source refers to but the neutral resx of its area does not have (a typo), for a key in a neutral resx that no source uses, and for literal UI text in the C# properties and `Show` arguments it lists. See [UI text and localization](ui-text-and-localization.md#tests). |
 | `DesignSystemRulesTests` (`NexGrades.App.Tests/Composition`) | Scans every App XAML file outside `obj` and `bin`. It fails for three rules: a view (`Page`, `UserControl`, `ContentDialog` or `FluentWindow` root) that does not merge `DesignSystem.xaml` in its resources; a `Margin` or `Padding`, as an attribute, a setter or a `Thickness` resource, whose value is not a multiple of 4; and a hex colour in any attribute value or text. A markup extension such as `{StaticResource ...}` is not checked for spacing. Its test `NgDataGridRowStyle_IsBasedOn_WpfUiDefaultDataGridRowStyle` fails when `Ng.DataGridRow` is not based on `DefaultDataGridRowStyle`. |
 | `AccessibilityRulesTests` (`NexGrades.App.Tests/Composition`) | Scans every App XAML file. It fails for a `DataGrid`, `ListView` or `ListBox` without a `{loc:Text}` or bound `AutomationProperties.Name`, and for an automation id that is not a literal of the shape in [Accessibility](#accessibility), is repeated in its file, or sits inside a `DataTemplate`. It fails if it finds fewer than 7 list controls or 40 ids, so it cannot pass without checking anything. It also requires the six navigation ids. |
