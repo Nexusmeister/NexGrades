@@ -40,7 +40,8 @@ not voided themselves.
 Each cell saves by itself when the grid commits it. The save runs **inside** the `DataGrid`'s commit, because SQLite
 answers synchronously. A save must therefore never reload the sheet: replacing the rows or columns at that moment ends
 the app with an `ArgumentOutOfRangeException` (issue #383). It updates its cell and the averages of its row instead.
-With "Show voided grades" on, an emptied cell shows the voided grade in place.
+With "Show voided grades" on, an emptied cell shows the grade just voided in place. A reload shows the newest grade of
+the cell when all are voided, which is the same one unless an older voided grade was restored before.
 
 A cell saves as soon as the user moves on, also to another cell of the same row. Date, label and comment typed in the
 details of that grade but not saved yet are saved together with the new grade, because moving on selects another cell.

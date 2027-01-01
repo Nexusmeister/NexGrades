@@ -63,6 +63,7 @@ public sealed partial class GradeSheetViewModel(
 
     /// <summary>The grid columns; bind them to <see cref="DataGridColumnsBehavior"/>.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(AssessmentColumns))]
     private ObservableCollection<GradeSheetColumn> _columns = [];
 
     /// <summary>The sheet's buckets that take grades (those without subcategories), for choosing where a new assessment goes.</summary>
@@ -152,6 +153,9 @@ public sealed partial class GradeSheetViewModel(
     [ObservableProperty]
     private DateTime? _editAssessmentDate;
 
+    /// <summary>The columns that are assessments, for the list of assessments below the sheet.</summary>
+    public IReadOnlyList<GradeSheetColumn> AssessmentColumns => [.. Columns.Where(c => c.Kind == GradeSheetColumnKind.Assessment)];
+
     /// <summary>True when no sheet is shown: the page was opened without a known subject instance.</summary>
     public bool IsEmptyState => !HasSheet;
 
@@ -171,8 +175,24 @@ public sealed partial class GradeSheetViewModel(
     /// <summary>True when the assessment edit form is open.</summary>
     public bool IsEditingAssessment => EditingAssessment is not null;
 
-    /// <summary>True when a cell holds text that is not saved, or the detail panel has unsaved edits.</summary>
+    /// <summary>True when the edit form differs from the assessment it was opened for.</summary>
+    public bool IsEditAssessmentDirty =>
+        EditingAssessment is { } column
+        && (EditAssessmentTitle.Trim() != column.AssessmentTitle
+            || EditAssessmentDate?.Date != column.AssessmentDate?.ToDateTime(TimeOnly.MinValue));
+
+    /// <summary>
+    /// True when leaving the page would lose input: in the sheet, in the edit form of an assessment, or a title typed
+    /// for a new assessment. The category and date of a new assessment alone are no input; they keep their last value.
+    /// </summary>
     public bool HasUnsavedInput =>
+        HasUnsavedSheetInput || IsEditAssessmentDirty || !string.IsNullOrWhiteSpace(NewAssessmentTitle);
+
+    /// <summary>
+    /// True when a reload of the sheet would lose input: a cell holds text that is not saved, or the detail panel has
+    /// unsaved edits. The assessment forms survive a reload.
+    /// </summary>
+    private bool HasUnsavedSheetInput =>
         IsDetailDirty || Rows.Any(r => r.Cells.Any(c => c.HasError || c.HasUnsavedText) || r.FinalGrade.HasError || r.FinalGrade.HasUnsavedText);
 
     /// <summary>
@@ -211,12 +231,7 @@ public sealed partial class GradeSheetViewModel(
             return true;
         }
 
-        return await ConfirmAsync(
-            TextResources.Text("Core_DiscardChanges_Title"),
-            TextResources.Text("Grades_GradeSheet_Leave_Message"),
-            TextResources.Text("Common_Discard"),
-            TextResources.Text("Common_KeepEditing"),
-            cancellationToken);
+        return await ConfirmDiscardAsync(TextResources.Text("Grades_GradeSheet_Leave_Message"), cancellationToken);
     }
 
     /// <summary>Goes back, asking first when there is unsaved input.</summary>
@@ -269,8 +284,13 @@ public sealed partial class GradeSheetViewModel(
     [RelayCommand(CanExecute = nameof(CanVoidGrade))]
     private async Task VoidGradeAsync(CancellationToken cancellationToken = default)
     {
-        // With "show voided" on the sheet reloads afterwards, which would discard typed input, so ask first. This can
-        // save an open cell editor, so the grade is read only then.
+        // A cell editor that is still open is saved first, so the grade is read only then.
+        if (CommitPendingInput?.Invoke() == false)
+        {
+            return;
+        }
+
+        // With "show voided" on the sheet reloads afterwards, which would discard typed input, so ask first.
         if (ShowVoidedGrades && !await ConfirmDiscardForReloadAsync(cancellationToken))
         {
             return;
@@ -365,12 +385,23 @@ public sealed partial class GradeSheetViewModel(
         }
     }
 
-    /// <summary>Opens the edit form for an assessment column, prefilled with its title and date.</summary>
+    /// <summary>
+    /// Opens the edit form for an assessment column, prefilled with its title and date. Asks first when the form holds
+    /// unsaved changes of another assessment; changes of the same one just stay.
+    /// </summary>
     /// <param name="column">The assessment column.</param>
+    /// <param name="cancellationToken">Cancels the question.</param>
     [RelayCommand(CanExecute = nameof(CanBeginEditAssessment))]
-    private void BeginEditAssessment(GradeSheetColumn? column)
+    private async Task BeginEditAssessmentAsync(GradeSheetColumn? column, CancellationToken cancellationToken = default)
     {
         if (column is not { AssessmentId: not null, IsVoided: false })
+        {
+            return;
+        }
+
+        if (IsEditAssessmentDirty
+            && (EditingAssessment?.AssessmentId == column.AssessmentId
+                || !await ConfirmDiscardAsync(TextResources.Text("Grades_EditAssessment_Replace_Message"), cancellationToken)))
         {
             return;
         }
@@ -431,7 +462,7 @@ public sealed partial class GradeSheetViewModel(
         // One dialog: voiding reloads the sheet, so unsaved input is part of the same question instead of a second one.
         var confirmed = await ConfirmAsync(
             TextResources.Text("Grades_Assessment_Void"),
-            HasUnsavedInput
+            HasUnsavedSheetInput || (IsEditAssessmentDirty && EditingAssessment?.AssessmentId == id)
                 ? TextResources.Text("Grades_Assessment_Void_Confirm_MessageUnsaved")
                 : TextResources.Text("Grades_Assessment_Void_Confirm_Message"),
             TextResources.Text("Grades_Assessment_Void_Confirm_Primary"),
@@ -449,6 +480,12 @@ public sealed partial class GradeSheetViewModel(
 
         if (voided)
         {
+            // A voided assessment cannot be edited, so its open form could only fail.
+            if (EditingAssessment?.AssessmentId == id)
+            {
+                EditingAssessment = null;
+            }
+
             ShowSuccess(TextResources.Text("Grades_Assessment_Void_Success"));
 
             // The void dialog already warned about unsaved input, so reload without asking a second time.
@@ -511,6 +548,18 @@ public sealed partial class GradeSheetViewModel(
 
     partial void OnIsBusyChanged(bool value) => NotifyWriteCommands();
 
+    /// <summary>
+    /// Saves a cell editor that is still open while the toggle has its old value. An emptied cell shows its voided grade
+    /// only when the toggle is on, and the toggle goes back when the user declines the reload.
+    /// </summary>
+    partial void OnShowVoidedGradesChanging(bool value)
+    {
+        if (!_suppressVoidedReload && _subjectInstanceId is not null)
+        {
+            CommitPendingInput?.Invoke();
+        }
+    }
+
     partial void OnShowVoidedGradesChanged(bool value)
     {
         if (!_suppressVoidedReload && _subjectInstanceId is not null)
@@ -569,17 +618,8 @@ public sealed partial class GradeSheetViewModel(
             return false;
         }
 
-        if (!HasUnsavedInput)
-        {
-            return true;
-        }
-
-        return await ConfirmAsync(
-            TextResources.Text("Core_DiscardChanges_Title"),
-            TextResources.Text("Grades_GradeSheet_Reload_Message"),
-            TextResources.Text("Common_Discard"),
-            TextResources.Text("Common_KeepEditing"),
-            cancellationToken);
+        return !HasUnsavedSheetInput
+            || await ConfirmDiscardAsync(TextResources.Text("Grades_GradeSheet_Reload_Message"), cancellationToken);
     }
 
     /// <summary>
@@ -752,6 +792,8 @@ public sealed partial class GradeSheetViewModel(
     /// <summary>Shows a loaded sheet: header, columns and rows.</summary>
     private void ApplySheet(GradeSheet sheet)
     {
+        // Read first: replacing the buckets makes the combo box drop its selection, and its binding then clears this.
+        var chosenBucket = NewAssessmentBucket;
         _sheetBuckets = sheet.Buckets;
         Buckets = [.. sheet.Buckets.Where(b => b.IsLeaf)];
         SubjectName = sheet.SubjectName;
@@ -767,7 +809,7 @@ public sealed partial class GradeSheetViewModel(
         Rows = [.. sheet.Students.Select(s => new GradeSheetRow(s, _sheetBuckets, sheet.IsWritable, OnCellTextCommitted, OnFinalCellTextCommitted))];
         HasSheet = true;
 
-        NewAssessmentBucket = Buckets.FirstOrDefault(b => NewAssessmentBucket is null || b.Id == NewAssessmentBucket.Id);
+        NewAssessmentBucket = Buckets.FirstOrDefault(b => chosenBucket is null || b.Id == chosenBucket.Id);
     }
 
     private void OnCellTextCommitted(GradeCellViewModel cell) => _ = SaveSerializedAsync(
@@ -821,8 +863,9 @@ public sealed partial class GradeSheetViewModel(
 
     /// <summary>
     /// Saves one cell after its edit ended. Empty to empty records nothing; a new token records a grade, a
-    /// changed one updates it keeping date, label and comment, and an emptied cell voids it. A token that is not
-    /// on the scale is never sent; the cell keeps its text and the error mark.
+    /// changed one updates it keeping date, label and comment, and an emptied cell voids it. Details typed for the same
+    /// grade but not saved yet are saved with it, because committing a cell usually selects the next one, which would
+    /// drop them. A token that is not on the scale is never sent; the cell keeps its text and the error mark.
     /// </summary>
     private async Task SaveCellAsync(GradeCellViewModel cell)
     {
@@ -855,12 +898,20 @@ public sealed partial class GradeSheetViewModel(
             return;
         }
 
+        var existing = cell.HasActiveGrade ? cell.Grade : null;
+        var (recordedOn, label, comment) = (existing?.RecordedOn ?? default, existing?.Label, existing?.Comment);
+        if (SelectedCell == cell && IsDetailDirty)
+        {
+            recordedOn = DetailDate is { } typedDate ? DateOnly.FromDateTime(typedDate) : recordedOn;
+            (label, comment) = (DetailLabel, DetailComment);
+        }
+
         await SaveCellChangeAsync(
             cell,
             async () =>
             {
-                var saved = cell.Grade is { VoidedOn: null } existing && cell.HasActiveGrade
-                    ? await gradeService.UpdateGradeAsync(existing.Id, value, existing.RecordedOn, existing.Label, existing.Comment)
+                var saved = existing is not null
+                    ? await gradeService.UpdateGradeAsync(existing.Id, value, recordedOn, label, comment)
                     : await gradeService.RecordAssessmentGradeAsync(cell.AssessmentId, cell.StudentId, value);
                 cell.ApplyGrade(ToSheetGrade(saved), text);
             },
@@ -1049,6 +1100,14 @@ public sealed partial class GradeSheetViewModel(
             grade.Label,
             grade.Comment,
             grade.VoidedOn);
+
+    private Task<bool> ConfirmDiscardAsync(string message, CancellationToken cancellationToken) =>
+        ConfirmAsync(
+            TextResources.Text("Core_DiscardChanges_Title"),
+            message,
+            TextResources.Text("Common_Discard"),
+            TextResources.Text("Common_KeepEditing"),
+            cancellationToken);
 
     private async Task<bool> ConfirmAsync(
         string title, string content, string primary, string close, CancellationToken cancellationToken)

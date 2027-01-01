@@ -236,6 +236,10 @@ public static class DataGridColumnsBehavior
             cell = row.Cells[column.CellIndex];
         }
 
+        // Within a row the grid keeps a finished cell edit until the row is left. Save it now, while its cell is still the
+        // selected one, so the details typed for that grade are saved with it.
+        grid.CommitEdit(DataGridEditingUnit.Row, exitEditingMode: true);
+
         if (!ReferenceEquals(GetSelectedCell(grid), cell))
         {
             SetSelectedCell(grid, cell);
