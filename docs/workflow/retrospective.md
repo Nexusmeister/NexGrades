@@ -37,7 +37,7 @@ of paying for the same mistake again.
 
 ## Entries
 
-### 2027-01-01: PR #TBD (issue #380, part 1 of 2) Nested categories S3: editing nested buckets in the Domain
+### 2027-01-01: PR #390 (issue #380, part 1 of 2) Nested categories S3: editing nested buckets in the Domain
 
 - **Cost and friction:** one agent did every role (nested agents are not available). The run stopped once at a usage
   limit and went on from the commit. S3 was split: the Domain part is reviewable on its own, and the editor follows.
