@@ -37,6 +37,14 @@ of paying for the same mistake again.
 
 ## Entries
 
+### 2027-01-01: PR #398 (issue #392) UI Automation and open dialogs
+
+- **Cost and friction:** the issue asks for two things that do not fit together: nothing behind a dialog can be
+  activated, and no enabled state changes. WPF refuses a call on a held element only when it is disabled.
+- **Lessons:** read the WPF-UI source for a built-in switch first (`IsDisableSiblingsEnabled`), then check it against
+  what must not change.
+- **Repeat check:** "read the WPF-UI source first" also in PR #379.
+
 ### 2026-12-31: PR #379 (issues #362 and #328) Sidebar entries for UI Automation clients
 
 - **Cost and friction:** one red CI round. A new keyboard test assumed that the arrow keys move between sidebar entries;
