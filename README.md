@@ -34,7 +34,8 @@ server.
 - On a class page, correct the day a student joined the class. The date must lie within the school year and before
   the day the student left.
 - When you close a year, choose for each class either **Roll forward**, with the class name for the next year, or
-  **Archive**.
+  **Archive**. A student who moves up with a class joins on the first day of the new year; correct the date on the
+  class page for a student who joined later.
 - Keep a grade sheet per subject with assessments. Add, edit, void and restore assessments, and show voided grades.
 - On a student's **Grades** tab, add single grades (without an assessment) and assessment grades, correct them, and
   void and restore them.
