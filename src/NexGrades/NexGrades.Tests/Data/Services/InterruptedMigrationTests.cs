@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.IO.MemoryMappedFiles;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -119,6 +120,63 @@ public sealed class InterruptedMigrationTests : IDisposable
         Assert.Equal(before, await ReadAllRowsAsync(_path));
     }
 
+    /// <summary>
+    /// Two starts of the app after a kill, as real processes with pooled connections. Neither may keep the database
+    /// open while it waits for the other, or both take the stale lock for a live one. It depends on the timing which of
+    /// them enters the gate first, so several pairs run;
+    /// <see cref="RunAsync_HasNoOpenConnection_WhileItWaitsForAnotherInstance"/> covers the cause without timing.
+    /// </summary>
+    [Fact]
+    public async Task RunAsync_LetsBothStartsSucceed_WhenTwoProcessesStartAtTheSameTimeAfterAKill()
+    {
+        const int Pairs = 10;
+        await SeedEarlierDatabaseAsync();
+        var before = await ReadAllRowsAsync(_path);
+        await InsertLockRowAsync();
+        var results = new List<string>();
+        for (var pair = 0; pair < Pairs; pair++)
+        {
+            var path = Path.Combine(_folder, $"pair-{pair}.db");
+            File.Copy(_path, path);
+            using var first = await MigrationProcess.StartLikeTheAppAsync(path);
+            using var second = await MigrationProcess.StartLikeTheAppAsync(path);
+
+            await Task.WhenAll(first.ContinueAsync(), second.ContinueAsync());
+            var ends = await Task.WhenAll(first.WaitForEndAsync(), second.WaitForEndAsync());
+
+            var steps = ends.Sum(e => e.Output.Count(line => line == MigrationProcessProgram.PreMigrationStepLine));
+            results.Add($"exit codes {ends[0].ExitCode} and {ends[1].ExitCode}, {steps} pre-migration steps");
+            if (ends.All(e => e.ExitCode == 0))
+            {
+                Assert.Empty(await ReadPendingAsync(path));
+                Assert.Equal(before, await ReadAllRowsAsync(path));
+            }
+        }
+
+        var summary = string.Join("; ", results.CountBy(r => r).Select(r => $"{r.Value} x {r.Key}"));
+        Assert.True(summary == $"{Pairs} x exit codes 0 and 0, 1 pre-migration steps", summary);
+    }
+
+    [Fact]
+    public async Task RunAsync_HasNoOpenConnection_WhileItWaitsForAnotherInstance()
+    {
+        await SeedEarlierDatabaseAsync();
+        await InsertLockRowAsync();
+        using var waiting = await MigrationProcess.StartLikeTheAppAsync(_path);
+        using (MigrationGate.Enter(_path))
+        {
+            await waiting.ContinueAsync();
+            await waiting.WaitForLineAsync("Checking database migrations");
+
+            // What this instance, which holds the gate, would do next.
+            Assert.Equal(EfMigrationLockState.StaleRemoved, await EfMigrationLock.ReleaseIfStaleAsync(SqliteTestDatabase.ConnectionStringFor(_path), _path, CancellationToken.None));
+        }
+
+        var (exitCode, output) = await waiting.WaitForEndAsync();
+        Assert.Equal(0, exitCode);
+        Assert.Contains("Database migrations applied", output);
+    }
+
     [Fact]
     public async Task RunAsync_Starts_WhenTheProcessWasKilledAfterTheLastMigration()
     {
@@ -163,6 +221,18 @@ public sealed class InterruptedMigrationTests : IDisposable
 
         Assert.Contains("duplicate column name", thrown.Message, StringComparison.Ordinal);
         Assert.Equal(before, await ReadAllRowsAsync(_path));
+
+        // The first backup may be recommended only as long as it lacks nothing.
+        var comparer = new DatabaseBackupComparer(NullLogger<DatabaseBackupComparer>.Instance);
+        var halfMigrated = await backups.CreateBackupAsync(Path.Combine(_folder, "backups"), "0.1.0");
+        Assert.Equal(DatabaseBackupComparison.SameRecords, await comparer.CompareAsync(firstBackup, halfMigrated));
+        await using (var connection = await OpenAsync(_path))
+        {
+            _ = await ScalarAsync(connection, "INSERT INTO Grades (Id, GradeBucketId, StudentId, Value, RecordedOn) VALUES (9, 2, 2, '1.3', '2026-03-10')");
+        }
+
+        var withNewGrade = await backups.CreateBackupAsync(Path.Combine(_folder, "backups"), "0.1.0");
+        Assert.Equal(DatabaseBackupComparison.RecordsMayDiffer, await comparer.CompareAsync(firstBackup, withNewGrade));
 
         File.Delete(_path);
         File.Delete(_path + "-wal");
@@ -229,20 +299,76 @@ public sealed class InterruptedMigrationTests : IDisposable
     }
 
     [Fact]
-    public async Task RunAsync_ThrowsLockedAndKeepsTheLock_WhenTheDatabaseIsNotInWalMode()
+    public async Task RunAsync_RemovesTheLockOnWindowsOnly_WhenTheDatabaseIsNotInWalModeAndNobodyHasItOpen()
     {
-        // Without WAL mode an idle owner holds no file lock, so the row cannot be proved stale.
+        await SeedEarlierDatabaseAsync();
+        var before = await ReadAllRowsAsync(_path);
+        await InsertLockRowAsync();
+        await LeaveWalModeAsync();
+
+        if (OperatingSystem.IsWindows())
+        {
+            await RunAsync(_shortTimeout);
+
+            _ = Assert.Single(_logger.Entries, e => e.Message == StaleLockMessage);
+            Assert.Empty(await ReadPendingAsync(_path));
+            Assert.Equal(before, await ReadAllRowsAsync(_path));
+        }
+        else
+        {
+            // No other system can tell whether an idle connection has the file open.
+            _ = await Assert.ThrowsAsync<DatabaseMigrationLockedException>(() => RunAsync(_shortTimeout));
+            Assert.Equal(1, await CountLockRowsAsync());
+        }
+    }
+
+    [Fact]
+    public async Task RunAsync_ThrowsLockedAndKeepsTheLock_WhenTheDatabaseIsNotInWalModeAndAnotherConnectionIsIdle()
+    {
+        // An idle owner holds no file lock in this mode, so only its open file gives it away.
         await SeedEarlierDatabaseAsync();
         await InsertLockRowAsync();
-        await using (var connection = await OpenAsync(_path))
-        {
-            Assert.Equal("delete", await ScalarAsync(connection, "PRAGMA journal_mode = DELETE"));
-        }
+        await LeaveWalModeAsync();
+        await using var idle = await OpenAsync(_path);
+        _ = await ScalarAsync(idle, "SELECT COUNT(*) FROM Students");
 
         _ = await Assert.ThrowsAsync<DatabaseMigrationLockedException>(() => RunAsync(_shortTimeout));
 
         Assert.Equal(1, await CountLockRowsAsync());
         Assert.Equal(0, _hookCalls);
+    }
+
+    [Fact]
+    public async Task RunAsync_ThrowsLockedInTime_WhenAnotherProgramHasLockedTheFile()
+    {
+        await SeedEarlierDatabaseAsync();
+        await using var other = await LockFileAsync();
+
+        var clock = Stopwatch.StartNew();
+        var thrown = await Assert.ThrowsAsync<DatabaseMigrationLockedException>(() => RunAsync(_shortTimeout));
+
+        // SQLite alone would wait for 30 seconds.
+        Assert.InRange(clock.Elapsed, _shortTimeout, TimeSpan.FromSeconds(10));
+        _ = Assert.IsType<SqliteException>(thrown.InnerException);
+        Assert.Equal(0, _hookCalls);
+    }
+
+    [Fact]
+    public async Task RunAsync_WaitsAndThenMigrates_WhenAnotherProgramUnlocksTheFile()
+    {
+        await SeedEarlierDatabaseAsync();
+        Task run;
+        await using (await LockFileAsync())
+        {
+            run = Task.Run(() => RunAsync(_longTimeout));
+            await Task.Delay(_shortTimeout);
+            Assert.False(run.IsCompleted);
+        }
+
+        await run;
+
+        Assert.Equal(1, _hookCalls);
+        Assert.Empty(await ReadPendingAsync(_path));
     }
 
     /// <summary>
@@ -283,14 +409,14 @@ public sealed class InterruptedMigrationTests : IDisposable
         {
             using (MapSharedMemoryFile())
             {
-                Assert.Equal(EfMigrationLockState.Held, await EfMigrationLock.ReleaseIfStaleAsync(connectionString, CancellationToken.None));
+                Assert.Equal(EfMigrationLockState.Held, await EfMigrationLock.ReleaseIfStaleAsync(connectionString, _path, CancellationToken.None));
             }
 
             Assert.Equal(1, await CountLockRowsAsync());
         }
 
-        Assert.Equal(EfMigrationLockState.StaleRemoved, await EfMigrationLock.ReleaseIfStaleAsync(connectionString, CancellationToken.None));
-        Assert.Equal(EfMigrationLockState.Free, await EfMigrationLock.ReleaseIfStaleAsync(connectionString, CancellationToken.None));
+        Assert.Equal(EfMigrationLockState.StaleRemoved, await EfMigrationLock.ReleaseIfStaleAsync(connectionString, _path, CancellationToken.None));
+        Assert.Equal(EfMigrationLockState.Free, await EfMigrationLock.ReleaseIfStaleAsync(connectionString, _path, CancellationToken.None));
     }
 
     [Fact]
@@ -348,15 +474,44 @@ public sealed class InterruptedMigrationTests : IDisposable
     }
 
     [Fact]
-    public async Task RunAsync_ThrowsUnauthorizedAccess_WhenTheGateFileCannotBeWritten()
+    public async Task RunAsync_ThrowsFolderNotWritable_WhenTheGateFileCannotBeWritten()
     {
         // A folder in its place is refused like a file in a folder without write permission.
         await SeedEarlierDatabaseAsync();
         _ = Directory.CreateDirectory(_path + MigrationGate.FileSuffix);
 
-        _ = await Assert.ThrowsAsync<UnauthorizedAccessException>(() => RunAsync(_shortTimeout));
+        var thrown = await Assert.ThrowsAsync<DatabaseFolderNotWritableException>(() => RunAsync(_shortTimeout));
 
+        _ = Assert.IsType<UnauthorizedAccessException>(thrown.InnerException);
         Assert.Equal(0, _hookCalls);
+    }
+
+    [Fact]
+    public async Task RunAsync_ThrowsFolderNotWritableAtOnce_WhenTheGateFailsForAnotherReasonThanAnotherProgram()
+    {
+        // A missing folder is the one such error that every system can produce.
+        var options = OptionsFor(Path.Combine(_folder, "missing", "app.db"));
+        var service = new DatabaseMigrationService(new OptionsFactory(options), _logger) { LockTimeout = _longTimeout };
+
+        var thrown = await Assert.ThrowsAsync<DatabaseFolderNotWritableException>(() => service.RunAsync()).WaitAsync(_longTimeout / 2);
+
+        _ = Assert.IsType<DirectoryNotFoundException>(thrown.InnerException);
+        _ = Assert.Single(_logger.Entries, e => e.Level == LogLevel.Error);
+    }
+
+    [Theory]
+    [InlineData(unchecked((int)0x80070070))] // Windows: ERROR_DISK_FULL
+    [InlineData(unchecked((int)0x80070013))] // Windows: ERROR_WRITE_PROTECT
+    [InlineData(28)] // Linux: ENOSPC
+    public void IsHeldElsewhere_IsFalse_WhenTheDiskRefusedTheFile(int hresult) =>
+        Assert.False(MigrationGate.IsHeldElsewhere(new IOException("Synthetic", hresult)));
+
+    [Fact]
+    public void IsHeldElsewhere_IsTrue_WhenTheGateIsTaken()
+    {
+        using var gate = MigrationGate.Enter(_path);
+
+        Assert.True(MigrationGate.IsHeldElsewhere(Assert.ThrowsAny<IOException>(() => MigrationGate.Enter(_path).Dispose())));
     }
 
     [Fact]
@@ -449,6 +604,21 @@ public sealed class InterruptedMigrationTests : IDisposable
     {
         await using var connection = await OpenAsync(_path);
         _ = await ScalarAsync(connection, "INSERT INTO \"__EFMigrationsLock\" (Id, Timestamp) VALUES (1, '2026-01-01 00:00:00+00:00')");
+    }
+
+    private async Task LeaveWalModeAsync()
+    {
+        await using var connection = await OpenAsync(_path);
+        Assert.Equal("delete", await ScalarAsync(connection, "PRAGMA journal_mode = DELETE"));
+    }
+
+    // A connection that keeps every other one out until it is closed.
+    private async Task<SqliteConnection> LockFileAsync()
+    {
+        var connection = await OpenAsync(_path);
+        _ = await ScalarAsync(connection, "PRAGMA locking_mode = EXCLUSIVE");
+        _ = await ScalarAsync(connection, "BEGIN EXCLUSIVE; COMMIT");
+        return connection;
     }
 
     private MappedFile MapSharedMemoryFile() => new(_path + "-shm");

@@ -9,8 +9,12 @@ namespace NexGrades.App.Tests.Infrastructure;
 public sealed class StartupFailureMessageTests
 {
     private const string BackupPath = @"C:\Users\someone\AppData\Local\NexGrades\backups\app-20261115-103000-v0.1.0.db";
+    private const string EarlierBackupPath = @"C:\Users\someone\AppData\Local\NexGrades\backups\app-20261114-080000-v0.1.0.db";
     private const string LogFolder = @"C:\Users\someone\AppData\Local\NexGrades\logs";
     private const string Secret = "secret-cause-Zebra42";
+
+    private static readonly DateTime _backupDate = new(2026, 11, 15, 10, 30, 0);
+    private static readonly DateTime _earlierBackupDate = new(2026, 11, 14, 8, 0, 0);
 
     [Fact]
     public void BuildMessage_UsesBackupFailedText_WithLogFolder()
@@ -207,30 +211,97 @@ public sealed class StartupFailureMessageTests
     [Theory]
     [InlineData("en-US", "restore this backup")]
     [InlineData("de-DE", "stellen Sie diese Sicherung wieder her")]
-    public void BuildMessage_NamesTheFirstBackupBeforeTheCurrentOne_WhenAnEarlierAttemptDidNotFinish(string culture, string expected)
+    public void BuildMessage_RecommendsTheEarlierBackup_WhenItHoldsAllRecords(string culture, string expected)
     {
-        const string FirstBackup = @"C:\Users\someone\AppData\Local\NexGrades\backups\app-20261114-080000-v0.1.0.db";
         var previous = CultureInfo.CurrentUICulture;
         CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(culture);
         try
         {
-            var failure = new DatabaseMigrationFailedException(BackupPath, new IOException(Secret), FirstBackup);
+            var failure = new DatabaseMigrationFailedException(BackupPath, new IOException(Secret), new EarlierMigrationBackup(EarlierBackupPath, HoldsAllRecords: true));
             var withFolder = StartupFailureHandler.BuildMessage(failure, LogFolder);
             var withoutFolder = StartupFailureHandler.BuildMessage(failure, null);
 
-            Assert.Equal(TextResources.Format("Infrastructure_Startup_MigrationFailedAgain_WithLogFolder_Format", FirstBackup, BackupPath, LogFolder), withFolder);
-            Assert.Equal(TextResources.Format("Infrastructure_Startup_MigrationFailedAgain_Format", FirstBackup, BackupPath), withoutFolder);
+            Assert.Equal(TextResources.Format("Infrastructure_Startup_MigrationFailedAgain_WithLogFolder_Format", _earlierBackupDate, EarlierBackupPath, _backupDate, BackupPath, LogFolder), withFolder);
+            Assert.Equal(TextResources.Format("Infrastructure_Startup_MigrationFailedAgain_Format", _earlierBackupDate, EarlierBackupPath, _backupDate, BackupPath), withoutFolder);
             Assert.All([withFolder, withoutFolder], message =>
             {
-                var first = message.IndexOf(FirstBackup, StringComparison.Ordinal);
-                var instruction = message.IndexOf(expected, StringComparison.Ordinal);
-                Assert.True(first >= 0 && first < instruction && instruction < message.IndexOf(BackupPath, StringComparison.Ordinal));
+                AssertInOrder(message, EarlierBackupPath, expected, BackupPath);
                 Assert.DoesNotContain(Secret, message, StringComparison.Ordinal);
             });
         }
         finally
         {
             CultureInfo.CurrentUICulture = previous;
+        }
+    }
+
+    [Theory]
+    [InlineData("en-US", "restore this backup", "do not delete them")]
+    [InlineData("de-DE", "stellen Sie diese Sicherung wieder her", "löschen Sie sie daher nicht")]
+    public void BuildMessage_GivesTheDateOfBothBackupsAndRecommendsNeither_WhenTheEarlierOneMayLackRecords(string culture, string recommendation, string expected)
+    {
+        var previous = CultureInfo.CurrentUICulture;
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(culture);
+        try
+        {
+            var failure = new DatabaseMigrationFailedException(BackupPath, new IOException(Secret), new EarlierMigrationBackup(EarlierBackupPath, HoldsAllRecords: false));
+            var withFolder = StartupFailureHandler.BuildMessage(failure, LogFolder);
+            var withoutFolder = StartupFailureHandler.BuildMessage(failure, null);
+
+            Assert.Contains(LogFolder, withFolder, StringComparison.Ordinal);
+            Assert.DoesNotContain(LogFolder, withoutFolder, StringComparison.Ordinal);
+            Assert.All([withFolder, withoutFolder], message =>
+            {
+                // Each date stands before the path it belongs to, the newer backup first.
+                AssertInOrder(
+                    message,
+                    expected,
+                    _backupDate.ToString("g", TextResources.FormatCulture),
+                    BackupPath,
+                    _earlierBackupDate.ToString("g", TextResources.FormatCulture),
+                    EarlierBackupPath);
+                Assert.DoesNotContain(recommendation, message, StringComparison.Ordinal);
+                Assert.DoesNotContain(Secret, message, StringComparison.Ordinal);
+            });
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
+    }
+
+    [Theory]
+    [InlineData("en-US", "enough free space")]
+    [InlineData("de-DE", "genügend Speicherplatz")]
+    public void BuildMessage_UsesFolderNotWritableText_WithAndWithoutLogFolder(string culture, string expected)
+    {
+        var previous = CultureInfo.CurrentUICulture;
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(culture);
+        try
+        {
+            var withFolder = StartupFailureHandler.BuildMessage(new DatabaseFolderNotWritableException(new IOException(Secret)), LogFolder);
+            var withoutFolder = StartupFailureHandler.BuildMessage(new DatabaseFolderNotWritableException(new IOException(Secret)), null);
+
+            Assert.Equal(TextResources.Format("Infrastructure_Startup_FolderNotWritable_WithLogFolder_Format", LogFolder), withFolder);
+            Assert.Equal(TextResources.Text("Infrastructure_Startup_FolderNotWritable"), withoutFolder);
+            Assert.Contains(expected, withFolder, StringComparison.Ordinal);
+            Assert.Contains(expected, withoutFolder, StringComparison.Ordinal);
+            Assert.DoesNotContain(Secret, withFolder, StringComparison.Ordinal);
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
+    }
+
+    private static void AssertInOrder(string message, params string[] parts)
+    {
+        var position = 0;
+        foreach (var part in parts)
+        {
+            var found = message.IndexOf(part, position, StringComparison.Ordinal);
+            Assert.True(found >= 0, $"\"{part}\" is missing or out of order in: {message}");
+            position = found + part.Length;
         }
     }
 

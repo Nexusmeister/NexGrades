@@ -8,7 +8,8 @@ namespace NexGrades.Domain.Maintenance;
 /// yet. A migration that rebuilds a table commits in several steps, so a killed one can leave the schema half
 /// changed: every record is still there, but the migration can neither go on nor start again. Each later start then
 /// backs up that half-changed database, and only the backup of the first attempt can be restored and migrated. This
-/// file is what tells them apart.
+/// file is what tells them apart. It can be out of date, because an older version of the app may have used the database
+/// for weeks since, so <see cref="DatabaseBackupComparer"/> decides what the remembered backup is still good for.
 /// </summary>
 /// <param name="logger">Receives fixed messages and exception types; never a path.</param>
 public sealed partial class MigrationBackupMarker(ILogger<MigrationBackupMarker> logger)
@@ -30,7 +31,8 @@ public sealed partial class MigrationBackupMarker(ILogger<MigrationBackupMarker>
     /// <param name="cancellationToken">Cancels the read.</param>
     /// <returns>
     /// The full path of the backup, or <see langword="null"/> when no migration is unfinished, the marker cannot be
-    /// read, or that backup no longer exists.
+    /// read, or that backup no longer exists under a name made by <see cref="DatabaseBackupFileName"/>, which says when
+    /// it was taken.
     /// </returns>
     public async Task<string?> ReadAsync(string databaseFilePath, CancellationToken cancellationToken = default)
     {
@@ -43,7 +45,7 @@ public sealed partial class MigrationBackupMarker(ILogger<MigrationBackupMarker>
             }
 
             var backupPath = (await File.ReadAllTextAsync(markerPath, cancellationToken)).Trim();
-            return File.Exists(backupPath) ? backupPath : null;
+            return DatabaseBackupFileName.TryParse(Path.GetFileName(backupPath), out _) && File.Exists(backupPath) ? backupPath : null;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

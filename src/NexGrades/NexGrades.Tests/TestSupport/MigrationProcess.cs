@@ -15,7 +15,17 @@ internal sealed class MigrationProcess : IDisposable
     private MigrationProcess(Process process) => _process = process;
 
     /// <summary>Starts the process and returns once it is about to run the command that contains <paramref name="commandPart"/>.</summary>
-    public static async Task<MigrationProcess> StartAndPauseBeforeAsync(string databasePath, string commandPart)
+    public static Task<MigrationProcess> StartAndPauseBeforeAsync(string databasePath, string commandPart) =>
+        StartAsync(databasePath, commandPart, MigrationProcessProgram.PausedLine);
+
+    /// <summary>
+    /// Starts a process that runs the migration step of an app start, with pooled connections as in the app, and
+    /// returns once it is ready. It begins with <see cref="ContinueAsync"/>.
+    /// </summary>
+    public static Task<MigrationProcess> StartLikeTheAppAsync(string databasePath) =>
+        StartAsync(databasePath, MigrationProcessProgram.AppStartArgument, MigrationProcessProgram.ReadyLine);
+
+    private static async Task<MigrationProcess> StartAsync(string databasePath, string argument, string expectedLine)
     {
         var start = new ProcessStartInfo(Environment.GetEnvironmentVariable("DOTNET_HOST_PATH") ?? "dotnet")
         {
@@ -26,7 +36,7 @@ internal sealed class MigrationProcess : IDisposable
         };
         start.ArgumentList.Add(typeof(MigrationProcess).Assembly.Location);
         start.ArgumentList.Add(databasePath);
-        start.ArgumentList.Add(commandPart);
+        start.ArgumentList.Add(argument);
 
         var process = Process.Start(start) ?? throw new InvalidOperationException("The migration process did not start.");
         var migration = new MigrationProcess(process);
@@ -34,9 +44,9 @@ internal sealed class MigrationProcess : IDisposable
         {
             using var timeout = new CancellationTokenSource(_timeout);
             var line = await process.StandardOutput.ReadLineAsync(timeout.Token);
-            return line == MigrationProcessProgram.PausedLine
+            return line == expectedLine
                 ? migration
-                : throw new InvalidOperationException($"The migration process did not reach the command: {line}");
+                : throw new InvalidOperationException($"The migration process did not get ready: {line}");
         }
         catch
         {
@@ -59,13 +69,44 @@ internal sealed class MigrationProcess : IDisposable
         await _process.WaitForExitAsync(timeout.Token);
     }
 
+    /// <summary>Lets the process go on, without waiting for it.</summary>
+    public async Task ContinueAsync()
+    {
+        await _process.StandardInput.WriteLineAsync();
+        await _process.StandardInput.FlushAsync();
+    }
+
+    /// <summary>Reads the output up to the first line that starts with <paramref name="start"/>.</summary>
+    public async Task WaitForLineAsync(string start)
+    {
+        using var timeout = new CancellationTokenSource(_timeout);
+        while (await _process.StandardOutput.ReadLineAsync(timeout.Token) is { } line)
+        {
+            if (line.StartsWith(start, StringComparison.Ordinal))
+            {
+                return;
+            }
+        }
+
+        throw new InvalidOperationException($"The migration process ended without the line: {start}");
+    }
+
+    /// <summary>Waits until the process has ended by itself.</summary>
+    /// <returns>The exit code, and every line it wrote that was not read yet.</returns>
+    public async Task<(int ExitCode, string[] Output)> WaitForEndAsync()
+    {
+        using var timeout = new CancellationTokenSource(_timeout);
+        var output = await _process.StandardOutput.ReadToEndAsync(timeout.Token);
+        await _process.WaitForExitAsync(timeout.Token);
+        return (_process.ExitCode, output.Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries));
+    }
+
     /// <summary>Lets the migration go on, and waits until the process has ended by itself.</summary>
     /// <returns>The exit code; 0 means that the migration succeeded.</returns>
     public async Task<int> ContinueToEndAsync()
     {
         using var timeout = new CancellationTokenSource(_timeout);
-        await _process.StandardInput.WriteLineAsync();
-        await _process.StandardInput.FlushAsync(timeout.Token);
+        await ContinueAsync();
         await _process.WaitForExitAsync(timeout.Token);
         return _process.ExitCode;
     }

@@ -27,6 +27,7 @@ public sealed class StartupDatabaseMigratorResetTests : IDisposable
             new DatabaseMigrationService(factory, NullLogger<DatabaseMigrationService>.Instance),
             _environment.CreateBackupService(),
             new MigrationBackupMarker(NullLogger<MigrationBackupMarker>.Instance),
+            new DatabaseBackupComparer(NullLogger<DatabaseBackupComparer>.Instance),
             new DatabaseBackupLocation(_environment.BackupDirectory),
             new DatabaseLocation($"Data Source={_environment.DatabasePath}", IsOverride: false),
             _settings,

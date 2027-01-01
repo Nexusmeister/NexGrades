@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using System.Runtime.ExceptionServices;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -17,10 +16,11 @@ public partial class DatabaseMigrationService(IDbContextFactory<AppDbContext> db
 {
     private static readonly TimeSpan _lockPollInterval = TimeSpan.FromMilliseconds(250);
     private static readonly TimeSpan _cleanupPollInterval = TimeSpan.FromMilliseconds(25);
+    private const int BusyTimeoutSeconds = 1;
 
     /// <summary>
-    /// How long to wait for another instance that is migrating. No window is open yet, so the wait must end in a
-    /// message before the user takes the app for dead. Tests shorten it.
+    /// How long one start waits in all for other users of the database before it migrates. No window is open yet, so
+    /// the wait must end in a message before the user takes the app for dead. Tests shorten it.
     /// </summary>
     internal TimeSpan LockTimeout { get; init; } = TimeSpan.FromSeconds(15);
 
@@ -30,6 +30,7 @@ public partial class DatabaseMigrationService(IDbContextFactory<AppDbContext> db
     /// </summary>
     /// <exception cref="DatabaseNewerThanAppException">The database has a migration this app does not know; nothing was written.</exception>
     /// <exception cref="DatabaseMigrationLockedException">Another program kept using the database; nothing was written.</exception>
+    /// <exception cref="DatabaseFolderNotWritableException">Migrations are pending, but the folder of the database cannot be written; nothing was written.</exception>
     public Task RunAsync(CancellationToken cancellationToken = default) => RunAsync(null, cancellationToken);
 
     /// <summary>
@@ -48,45 +49,57 @@ public partial class DatabaseMigrationService(IDbContextFactory<AppDbContext> db
     /// <param name="cancellationToken">Cancels the check, the step and the migration.</param>
     /// <exception cref="DatabaseNewerThanAppException">The database has a migration this app does not know.</exception>
     /// <exception cref="DatabaseMigrationLockedException">
-    /// Migrations are pending, but another program kept using the database; the step did not run and nothing was written.
+    /// Another program kept the database locked, or kept using it while migrations are pending; the step did not run
+    /// and nothing was written.
+    /// </exception>
+    /// <exception cref="DatabaseFolderNotWritableException">
+    /// Migrations are pending, but the folder of the database cannot be written; the step did not run.
     /// </exception>
     public Task RunAsync(Func<CancellationToken, Task>? beforeMigratingExistingDatabase, CancellationToken cancellationToken = default) =>
         NexGradesTelemetry.TrackAsync("DatabaseMigrationService.Run", async () =>
         {
             var inPreMigrationStep = false;
+            var waited = Stopwatch.StartNew();
             try
             {
                 await using var db = await dbContext.CreateDbContextAsync(cancellationToken);
-
-                // Reads only. It comes first so that a newer database is neither backed up nor migrated.
-                var (appliedCount, pendingCount) = await CountMigrationsWhenReadableAsync(db, cancellationToken);
-                LogCheckingMigrations(pendingCount);
-                if (pendingCount == 0)
+                try
                 {
-                    LogUpToDate();
-                    return;
+                    // Reads only. It comes first so that a newer database is neither backed up nor migrated.
+                    var (appliedCount, pendingCount) = await CountMigrationsWhenReadableAsync(db, waited, cancellationToken);
+                    LogCheckingMigrations(pendingCount);
+                    if (pendingCount == 0)
+                    {
+                        LogUpToDate();
+                        return;
+                    }
+
+                    using var gate = await WaitForOtherInstancesAsync(db.Database.GetConnectionString(), waited, cancellationToken);
+
+                    // Another instance may have migrated the database, even to a newer version, while this one waited.
+                    (appliedCount, pendingCount) = await CountMigrationsWhenReadableAsync(db, waited, cancellationToken);
+                    if (pendingCount == 0)
+                    {
+                        LogUpToDate();
+                        return;
+                    }
+
+                    if (beforeMigratingExistingDatabase is not null && appliedCount > 0)
+                    {
+                        LogRunningPreMigrationStep();
+                        inPreMigrationStep = true;
+                        await beforeMigratingExistingDatabase(cancellationToken);
+                        inPreMigrationStep = false;
+                    }
+
+                    await db.Database.MigrateAsync(cancellationToken);
+                    LogMigrationsApplied();
                 }
-
-                using var gate = await WaitForOtherInstancesAsync(db.Database.GetConnectionString(), cancellationToken);
-
-                // Another instance may have migrated the database, even to a newer version, while this one waited.
-                (appliedCount, pendingCount) = await CountMigrationsAsync(db, cancellationToken);
-                if (pendingCount == 0)
+                finally
                 {
-                    LogUpToDate();
-                    return;
+                    // A start that failed shows a message and stays alive until the user closes it.
+                    CloseIdleConnections(db);
                 }
-
-                if (beforeMigratingExistingDatabase is not null && appliedCount > 0)
-                {
-                    LogRunningPreMigrationStep();
-                    inPreMigrationStep = true;
-                    await beforeMigratingExistingDatabase(cancellationToken);
-                    inPreMigrationStep = false;
-                }
-
-                await db.Database.MigrateAsync(cancellationToken);
-                LogMigrationsApplied();
             }
             catch (Exception ex) when (!inPreMigrationStep && ex is not DatabaseNewerThanAppException and not DatabaseMigrationLockedException)
             {
@@ -96,25 +109,57 @@ public partial class DatabaseMigrationService(IDbContextFactory<AppDbContext> db
         });
 
     /// <summary>
-    /// The first read of a start. When another instance was killed a moment ago, Windows may still be cleaning up after
-    /// it (see <see cref="SqliteFileState.IsLastUserStillEnding"/>), which must not fail this start. Any other error, and
-    /// this one after <see cref="LockTimeout"/>, is thrown as it is.
+    /// Closes the connections that this process keeps in the pool. To another instance, an open connection looks like a
+    /// user of the database, who may own EF Core's lock, so none may stay open while this instance waits or has stopped.
     /// </summary>
-    private async Task<(int Applied, int Pending)> CountMigrationsWhenReadableAsync(AppDbContext db, CancellationToken cancellationToken)
+    private static void CloseIdleConnections(AppDbContext db)
     {
-        var waited = Stopwatch.StartNew();
-        while (true)
+        if (db.Database.GetDbConnection() is SqliteConnection connection)
         {
-            try
-            {
-                return await CountMigrationsAsync(db, cancellationToken);
-            }
-            catch (SqliteException ex) when (SqliteFileState.IsLastUserStillEnding(ex) && waited.Elapsed < LockTimeout)
-            {
-                LogLastUserStillEnding();
-            }
+            SqliteConnection.ClearPool(connection);
+        }
+    }
 
-            await Task.Delay(_cleanupPollInterval, cancellationToken);
+    /// <summary>
+    /// Counts the migrations as soon as the database can be read, and keeps no connection open afterwards. Another
+    /// program may have locked the file, or another instance may have been killed a moment ago, so that Windows is still
+    /// cleaning up after it (see <see cref="SqliteFileState.IsLastUserStillEnding"/>). Neither may fail this start at
+    /// once. Any other error is thrown as it is.
+    /// </summary>
+    /// <exception cref="DatabaseMigrationLockedException">The file was still locked when the wait ran out.</exception>
+    private async Task<(int Applied, int Pending)> CountMigrationsWhenReadableAsync(AppDbContext db, Stopwatch waited, CancellationToken cancellationToken)
+    {
+        // By default SQLite itself waits 30 seconds for a locked file, longer than this whole wait may take.
+        var commandTimeout = db.Database.GetCommandTimeout();
+        db.Database.SetCommandTimeout(BusyTimeoutSeconds);
+        try
+        {
+            while (true)
+            {
+                try
+                {
+                    return await CountMigrationsAsync(db, cancellationToken);
+                }
+                catch (SqliteException ex) when (SqliteFileState.IsInUse(ex))
+                {
+                    if (waited.Elapsed >= LockTimeout)
+                    {
+                        LogStillLocked();
+                        throw new DatabaseMigrationLockedException(ex);
+                    }
+                }
+                catch (SqliteException ex) when (SqliteFileState.IsLastUserStillEnding(ex) && waited.Elapsed < LockTimeout)
+                {
+                    LogLastUserStillEnding();
+                }
+
+                await Task.Delay(_cleanupPollInterval, cancellationToken);
+            }
+        }
+        finally
+        {
+            db.Database.SetCommandTimeout(commandTimeout);
+            CloseIdleConnections(db);
         }
     }
 
@@ -134,21 +179,20 @@ public partial class DatabaseMigrationService(IDbContextFactory<AppDbContext> db
     }
 
     /// <summary>
-    /// Waits, at most <see cref="LockTimeout"/>, until this instance is the only one that migrates. The gate keeps
+    /// Waits, until <paramref name="waited"/> reaches <see cref="LockTimeout"/>, until this instance is the only one that migrates. The gate keeps
     /// other instances out for as long as it is held. EF Core's own lock is checked as well, because a killed process
     /// leaves it behind and versions from before the gate know only that one.
     /// </summary>
     /// <returns>The gate, or <see langword="null"/> when the database is not a file and so has no other users.</returns>
     /// <exception cref="DatabaseMigrationLockedException">The wait ran out.</exception>
-    /// <exception cref="UnauthorizedAccessException">The gate file could not be written during the whole wait.</exception>
-    private async Task<MigrationGate?> WaitForOtherInstancesAsync(string? connectionString, CancellationToken cancellationToken)
+    /// <exception cref="DatabaseFolderNotWritableException">The gate file could not be created, for a reason other than another instance.</exception>
+    private async Task<MigrationGate?> WaitForOtherInstancesAsync(string? connectionString, Stopwatch waited, CancellationToken cancellationToken)
     {
         if (connectionString is null || SqliteDatabaseFile.GetPath(connectionString) is not { } databasePath)
         {
             return null;
         }
 
-        var waited = Stopwatch.StartNew();
         MigrationGate? gate = null;
         var succeeded = false;
         try
@@ -165,17 +209,21 @@ public partial class DatabaseMigrationService(IDbContextFactory<AppDbContext> db
                         return gate;
                     }
                 }
-                catch (Exception ex) when (gate is null && ex is UnauthorizedAccessException or IOException and not DirectoryNotFoundException)
+                catch (IOException ex) when (gate is null)
                 {
+                    refusal = MigrationGate.IsHeldElsewhere(ex) ? ex : throw new DatabaseFolderNotWritableException(ex);
+                }
+                catch (UnauthorizedAccessException ex) when (gate is null)
+                {
+                    // Windows also answers this while it deletes the file of the process that just held the gate.
                     refusal = ex;
                 }
 
                 if (waited.Elapsed >= LockTimeout)
                 {
-                    // Not a sharing violation: the data folder is not writable, which has its own message.
                     if (refusal is UnauthorizedAccessException)
                     {
-                        ExceptionDispatchInfo.Throw(refusal);
+                        throw new DatabaseFolderNotWritableException(refusal);
                     }
 
                     LogStillLocked();
@@ -202,7 +250,7 @@ public partial class DatabaseMigrationService(IDbContextFactory<AppDbContext> db
             return true;
         }
 
-        var state = await EfMigrationLock.ReleaseIfStaleAsync(connectionString, cancellationToken);
+        var state = await EfMigrationLock.ReleaseIfStaleAsync(connectionString, databasePath, cancellationToken);
         if (state == EfMigrationLockState.StaleRemoved)
         {
             LogStaleLockRemoved();
@@ -223,7 +271,7 @@ public partial class DatabaseMigrationService(IDbContextFactory<AppDbContext> db
     [LoggerMessage(Level = LogLevel.Warning, Message = "Removed the migration lock that an interrupted migration left behind")]
     private partial void LogStaleLockRemoved();
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "The database needs a migration, but another program is still using it")]
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Another program is still using the database")]
     private partial void LogStillLocked();
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Running pre-migration step")]

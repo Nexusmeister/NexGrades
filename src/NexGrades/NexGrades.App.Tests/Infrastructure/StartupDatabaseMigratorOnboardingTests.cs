@@ -40,6 +40,7 @@ public sealed class StartupDatabaseMigratorOnboardingTests : IDisposable
             new DatabaseMigrationService(new OptionsFactory(options), NullLogger<DatabaseMigrationService>.Instance),
             _environment.CreateBackupService(),
             new MigrationBackupMarker(NullLogger<MigrationBackupMarker>.Instance),
+            new DatabaseBackupComparer(NullLogger<DatabaseBackupComparer>.Instance),
             new DatabaseBackupLocation(_environment.BackupDirectory),
             new DatabaseLocation($"Data Source={_environment.DatabasePath}", IsOverride: true),
             _settings,

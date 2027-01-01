@@ -14,7 +14,8 @@ public sealed class MigrationBackupMarkerTests : IDisposable
     public MigrationBackupMarkerTests()
     {
         _databasePath = Path.Combine(_folder, "app.db");
-        _backupPath = Path.Combine(_folder, "Sicherung ä.db");
+        _backupPath = Path.Combine(_folder, "Sicherung ä", "app-20261115-103000-v0.1.0.db");
+        _ = Directory.CreateDirectory(Path.GetDirectoryName(_backupPath)!);
         File.WriteAllText(_backupPath, "x");
     }
 
@@ -40,6 +41,15 @@ public sealed class MigrationBackupMarkerTests : IDisposable
     {
         await CreateMarker().WriteAsync(_databasePath, _backupPath);
         File.Delete(_backupPath);
+
+        Assert.Null(await CreateMarker().ReadAsync(_databasePath));
+    }
+
+    [Fact]
+    public async Task ReadAsync_ReturnsNull_WhenTheNameDoesNotSayWhenTheBackupWasTaken()
+    {
+        await CreateMarker().WriteAsync(_databasePath, _databasePath);
+        await File.WriteAllTextAsync(_databasePath, "x");
 
         Assert.Null(await CreateMarker().ReadAsync(_databasePath));
     }

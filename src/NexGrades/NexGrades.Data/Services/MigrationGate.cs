@@ -29,6 +29,22 @@ internal sealed class MigrationGate : IDisposable
             bufferSize: 1,
             FileOptions.DeleteOnClose));
 
+    /// <summary>
+    /// Whether <see cref="Enter"/> failed because another process holds the gate. Any other error, such as a full disk,
+    /// has nothing to do with another program.
+    /// </summary>
+    /// <param name="exception">What <see cref="Enter"/> threw.</param>
+    public static bool IsHeldElsewhere(IOException exception)
+    {
+        ArgumentNullException.ThrowIfNull(exception);
+
+        // Windows: ERROR_SHARING_VIOLATION and ERROR_LOCK_VIOLATION as an HRESULT. Elsewhere .NET emulates the sharing
+        // with flock, and the HRESULT is the errno: EWOULDBLOCK on Linux and on macOS.
+        return OperatingSystem.IsWindows()
+            ? exception.HResult is unchecked((int)0x80070020) or unchecked((int)0x80070021)
+            : exception.HResult is 11 or 35;
+    }
+
     /// <inheritdoc />
     public void Dispose() => _file.Dispose();
 }

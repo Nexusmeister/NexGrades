@@ -50,7 +50,10 @@ of paying for the same mistake again.
 - **Lessons:** kill or fail a multi-step operation at every step, not at one, before stating what it leaves behind.
   Stop a mutation run when the build fails, so that it never tests an old assembly.
   Log `SqliteExtendedErrorCode`, not only the message, when a SQLite error is to be explained. Turn a timing failure
-  into a test that creates the state on purpose, here by mapping the file.
+  into a test that creates the state on purpose, here by mapping the file. Test several starts at once with real
+  processes and the connection string of the app: the tests ran with `Pooling=False`, and so missed that two starts
+  block each other through pooled connections (found in the review). A file that outlives a failed run is stale by
+  default: check that it still holds before giving advice based on it.
 - **Repeat check:** none.
 
 ### 2027-01-01: PR #396 (issue #378) One highlighted sidebar entry
