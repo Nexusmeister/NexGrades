@@ -38,7 +38,6 @@
   <data name="Grades_EditAssessment_Title_A11y" xml:space="preserve"><value>Titel des Leistungsnachweises</value></data>
   <data name="Grades_EditAssessment_Date_A11y" xml:space="preserve"><value>Datum des Leistungsnachweises</value></data>
   <data name="Grades_EditAssessment_Hint" xml:space="preserve"><value>Geben Sie einen Titel und ein Datum innerhalb des Schuljahres ein.</value></data>
-  <data name="Grades_EditAssessment_Replace_Message" xml:space="preserve"><value>Sie haben den Titel oder das Datum eines Leistungsnachweises geändert, aber nicht gespeichert. Möchten Sie diese Änderungen verwerfen und den anderen Leistungsnachweis bearbeiten?</value></data>
   <data name="Grades_EditAssessment_Save" xml:space="preserve"><value>Leistungsnachweis speichern</value></data>
   <data name="Grades_AddAssessment_Header" xml:space="preserve"><value>Leistungsnachweis hinzufügen</value></data>
   <data name="Grades_AddAssessment_Category_Header" xml:space="preserve"><value>Bewertungsbereich</value></data>
@@ -56,7 +55,7 @@
   <data name="Grades_GradeSheet_NotFound" xml:space="preserve"><value>Diese Notenübersicht konnte nicht gefunden werden.</value></data>
   <data name="Grades_GradeSheet_LoadFailed" xml:space="preserve"><value>Die Notenübersicht konnte nicht geladen werden.</value></data>
   <data name="Grades_GradeSheet_PageTitle_Format" xml:space="preserve"><value>{0}, {1}</value><comment>{0} is the subject name, {1} is the class name.</comment></data>
-  <data name="Grades_GradeSheet_Leave_Message" xml:space="preserve"><value>Sie haben Noten, Details oder Leistungsnachweise, die nicht gespeichert sind. Möchten Sie die Seite verlassen und sie verwerfen?</value></data>
+  <data name="Grades_GradeSheet_Leave_Message" xml:space="preserve"><value>Sie haben Noten oder Details, die nicht gespeichert sind. Möchten Sie die Seite verlassen und sie verwerfen?</value></data>
   <data name="Grades_GradeSheet_Reload_Message" xml:space="preserve"><value>Sie haben Noten oder Details, die nicht gespeichert sind. Beim erneuten Laden der Notenübersicht gehen sie verloren. Möchten Sie fortfahren?</value></data>
   <data name="Grades_GradeSheet_ReloadFailed" xml:space="preserve"><value>Die Notenübersicht konnte nicht neu geladen werden. Sie ist möglicherweise veraltet, bis Sie sie neu laden.</value></data>
   <data name="Grades_GradeSheet_MaybeOutdated" xml:space="preserve"><value>Die Notenübersicht ist möglicherweise veraltet, bis Sie sie neu laden.</value></data>
@@ -76,7 +75,7 @@
   <data name="Grades_Assessment_Change_ClosedYear" xml:space="preserve"><value>Der Leistungsnachweis konnte nicht geändert werden, weil das Schuljahr abgeschlossen ist.</value></data>
   <data name="Grades_Assessment_Change_Success" xml:space="preserve"><value>Der Leistungsnachweis wurde geändert.</value></data>
   <data name="Grades_Assessment_Void_Confirm_Message" xml:space="preserve"><value>Die Noten dieses Leistungsnachweises zählen nicht mehr für Durchschnitte, solange er gestrichen ist. Sie können ihn später wiederherstellen. Möchten Sie den Leistungsnachweis streichen?</value></data>
-  <data name="Grades_Assessment_Void_Confirm_MessageUnsaved" xml:space="preserve"><value>Die Noten dieses Leistungsnachweises zählen nicht mehr für Durchschnitte, solange er gestrichen ist. Sie können ihn später wiederherstellen. Beim Streichen wird die Notenübersicht neu geladen, und nicht gespeicherte Noten, Details oder Änderungen an diesem Leistungsnachweis gehen verloren. Möchten Sie den Leistungsnachweis streichen?</value></data>
+  <data name="Grades_Assessment_Void_Confirm_MessageUnsaved" xml:space="preserve"><value>Die Noten dieses Leistungsnachweises zählen nicht mehr für Durchschnitte, solange er gestrichen ist. Sie können ihn später wiederherstellen. Beim Streichen wird die Notenübersicht neu geladen, und nicht gespeicherte Noten oder Details gehen verloren. Möchten Sie den Leistungsnachweis streichen?</value></data>
   <data name="Grades_Assessment_Void_Confirm_Primary" xml:space="preserve"><value>Streichen</value></data>
   <data name="Grades_Assessment_Void_Failed" xml:space="preserve"><value>Der Leistungsnachweis konnte nicht gestrichen werden.</value></data>
   <data name="Grades_Assessment_Void_ClosedYear" xml:space="preserve"><value>Der Leistungsnachweis konnte nicht gestrichen werden, weil das Schuljahr abgeschlossen ist.</value></data>

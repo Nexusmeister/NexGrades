@@ -38,7 +38,6 @@
   <data name="Grades_EditAssessment_Title_A11y" xml:space="preserve"><value>Assessment title</value></data>
   <data name="Grades_EditAssessment_Date_A11y" xml:space="preserve"><value>Assessment date</value></data>
   <data name="Grades_EditAssessment_Hint" xml:space="preserve"><value>Enter a title, and a date inside the school year.</value></data>
-  <data name="Grades_EditAssessment_Replace_Message" xml:space="preserve"><value>You have changed the title or date of an assessment but not saved it. Discard these changes and edit the other assessment?</value></data>
   <data name="Grades_EditAssessment_Save" xml:space="preserve"><value>Save assessment</value></data>
   <data name="Grades_AddAssessment_Header" xml:space="preserve"><value>Add assessment</value></data>
   <data name="Grades_AddAssessment_Category_Header" xml:space="preserve"><value>Grade category</value></data>
@@ -56,7 +55,7 @@
   <data name="Grades_GradeSheet_NotFound" xml:space="preserve"><value>This grade sheet could not be found.</value></data>
   <data name="Grades_GradeSheet_LoadFailed" xml:space="preserve"><value>The grade sheet could not be loaded.</value></data>
   <data name="Grades_GradeSheet_PageTitle_Format" xml:space="preserve"><value>{0}, {1}</value><comment>{0} is the subject name, {1} is the class name.</comment></data>
-  <data name="Grades_GradeSheet_Leave_Message" xml:space="preserve"><value>You have grades, details or assessments that are not saved. Leave the page and discard them?</value></data>
+  <data name="Grades_GradeSheet_Leave_Message" xml:space="preserve"><value>You have grades or details that are not saved. Leave the page and discard them?</value></data>
   <data name="Grades_GradeSheet_Reload_Message" xml:space="preserve"><value>You have grades or details that are not saved. Reloading the sheet discards them. Continue?</value></data>
   <data name="Grades_GradeSheet_ReloadFailed" xml:space="preserve"><value>The grade sheet could not be reloaded. It may be out of date until you reload it.</value></data>
   <data name="Grades_GradeSheet_MaybeOutdated" xml:space="preserve"><value>The sheet may be out of date until you reload it.</value></data>
@@ -76,7 +75,7 @@
   <data name="Grades_Assessment_Change_ClosedYear" xml:space="preserve"><value>The assessment could not be changed because the school year is closed.</value></data>
   <data name="Grades_Assessment_Change_Success" xml:space="preserve"><value>The assessment has been changed.</value></data>
   <data name="Grades_Assessment_Void_Confirm_Message" xml:space="preserve"><value>The grades of this assessment no longer count towards any average while it is voided. You can restore it later. Void the assessment?</value></data>
-  <data name="Grades_Assessment_Void_Confirm_MessageUnsaved" xml:space="preserve"><value>The grades of this assessment no longer count towards any average while it is voided. You can restore it later. Voiding reloads the sheet and discards the grades, details or changes to this assessment that are not saved. Void the assessment?</value></data>
+  <data name="Grades_Assessment_Void_Confirm_MessageUnsaved" xml:space="preserve"><value>The grades of this assessment no longer count towards any average while it is voided. You can restore it later. Voiding reloads the sheet and discards the grades or details that are not saved. Void the assessment?</value></data>
   <data name="Grades_Assessment_Void_Confirm_Primary" xml:space="preserve"><value>Void</value></data>
   <data name="Grades_Assessment_Void_Failed" xml:space="preserve"><value>The assessment could not be voided.</value></data>
   <data name="Grades_Assessment_Void_ClosedYear" xml:space="preserve"><value>The assessment could not be voided because the school year is closed.</value></data>
