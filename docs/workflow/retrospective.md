@@ -37,6 +37,14 @@ of paying for the same mistake again.
 
 ## Entries
 
+### 2027-01-01: PR #409 (issue #381) Fail the tests when a new migration rebuilds a table
+
+- **Cost and friction:** one retry when showing the failure: a changed maximum length produces no SQL on SQLite, so
+  the first temporary migration rebuilt nothing. No CI fix rounds.
+- **Lessons:**
+  - To show that a migration check fails, change the column type or add a foreign key, not a length limit.
+- **Repeat check:** none.
+
 ### 2027-01-01: PR #403 (issue #397) Wrap the final grade and long texts on the student page
 
 - **Cost and friction:** the reported label had siblings: grade rows and the School year messages had the same
