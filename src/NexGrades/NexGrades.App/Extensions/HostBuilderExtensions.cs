@@ -203,6 +203,8 @@ public static class HostBuilderExtensions
         builder.Services.AddTransient<DatabaseMigrationService>();
         builder.Services.AddSingleton(DatabaseBackupLocation.Resolve(builder.Configuration, location, paths));
         builder.Services.AddTransient<DatabaseBackupService>();
+        builder.Services.AddTransient<MigrationBackupMarker>();
+        builder.Services.AddTransient<DatabaseBackupComparer>();
         builder.Services.AddTransient<DatabaseResetService>();
         builder.Services.AddTransient<DatabaseResetCoordinator>();
         builder.Services.AddSingleton<StartupResetOutcome>();

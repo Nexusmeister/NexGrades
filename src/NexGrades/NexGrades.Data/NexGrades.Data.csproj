@@ -6,4 +6,9 @@
     <PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="NexGrades.Tests" />
+    <InternalsVisibleTo Include="NexGrades.App.Tests" />
+  </ItemGroup>
+
 </Project>
