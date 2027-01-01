@@ -46,6 +46,11 @@ of paying for the same mistake again.
   The first mutation run was worthless, because the build had failed and the old test assembly ran.
 - **Lessons:** kill or fail a multi-step operation at every step, not at one, before stating what it leaves behind.
   Stop a mutation run when the build fails, so that it never tests an old assembly.
+### 2026-12-31: PR #372 (issue #364) Classes page: stretched action buttons
+
+- **Cost and friction:** none. The look can only be checked on Windows.
+- **Lessons:** a button beside a taller element needs a `VerticalAlignment`; a XAML source test now checks rows with a
+  labelled field.
 - **Repeat check:** none.
 
 ### 2026-12-31: PR #373 (issue #369) Student page: a failed notes load is logged

@@ -73,11 +73,13 @@
 
         <WrapPanel Grid.Row="1" Style="{StaticResource Ng.ActionBar}">
             <ui:Button Margin="{StaticResource Ng.Margin.ActionItem}" Appearance="Primary"
+                       VerticalAlignment="Bottom"
                        AutomationProperties.AutomationId="Classes.Add"
                        Content="{loc:Text Classes_Overview_Add}"
                        Icon="{ui:SymbolIcon Add24}"
                        Command="{Binding ViewModel.AddClassCommand}" />
             <ui:Button Margin="{StaticResource Ng.Margin.ActionItem}"
+                       VerticalAlignment="Bottom"
                        AutomationProperties.AutomationId="Classes.Edit"
                        Content="{loc:Text Classes_Overview_Edit}"
                        Icon="{ui:SymbolIcon Edit24}"
@@ -95,7 +97,7 @@
             </HeaderedContentControl>
             <ui:ToggleSwitch Margin="{StaticResource Ng.Margin.ActionItem}"
                              AutomationProperties.AutomationId="Classes.ShowInactive"
-                             VerticalAlignment="Center"
+                             VerticalAlignment="Bottom"
                              Content="{loc:Text Classes_Overview_ShowInactive}"
                              IsChecked="{Binding ViewModel.ShowInactiveClasses, Mode=TwoWay}" />
         </WrapPanel>
