@@ -46,6 +46,17 @@ of paying for the same mistake again.
   (#328) would have had no effect. Before a test pins "behaves as before", measure what it did before.
 - **Repeat check:** the "check the running app before building on it" lesson repeats PR #360.
 
+### 2026-12-31: PR #372 (issue #364) Classes page: stretched action buttons
+
+- **Cost and friction:** none. The look can only be checked on Windows.
+- **Lessons:** a button beside a taller element needs a `VerticalAlignment`; a XAML source test now checks rows with a
+  labelled field.
+- **Repeat check:** none.
+
+### 2026-12-31: PR #373 (issue #369) Student page: a failed notes load is logged
+
+- **Cost and friction:** none.
+- **Lessons:** none.
 ### 2026-12-31: PR #371 (issue #367) School year page: failed loads are logged
 
 - **Cost and friction:** none. One implementing agent without nested roles; `NexGrades.App.Tests` compile on Linux
