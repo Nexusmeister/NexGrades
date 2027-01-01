@@ -42,6 +42,10 @@ answers synchronously. A save must therefore never reload the sheet: replacing t
 the app with an `ArgumentOutOfRangeException` (issue #383). It updates its cell and the averages of its row instead.
 With "Show voided grades" on, an emptied cell shows the voided grade in place.
 
+A cell saves as soon as the user moves on, also to another cell of the same row. Date, label and comment typed in the
+details of that grade but not saved yet are saved together with the new grade, because moving on selects another cell.
+Selecting another cell without entering a grade discards them. Emptying the cell voids the grade with its saved details.
+
 `GradeSheetGridCommitTests` commits cells through the real grid to keep this true.
 
 ## Averages
