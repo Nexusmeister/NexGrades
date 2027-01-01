@@ -73,6 +73,36 @@ public class RolloverTests
         });
     }
 
+    /// <summary>Weights 60 and 40, so Anna has 0.6 * 3.15 + 0.4 * 3 = 3.09 before and after.</summary>
+    [UiFact]
+    public Task Archive_KeepsStudentsAndGrades_AndMakesNoClassInTheNextYearAsync()
+    {
+        var plan = new SheetPlan(60, ["Test A", "Test B"], ["Talk A"], Anna) { LastDay = Today.AddDays(7) };
+        return GradeSheetSteps.RunAsync("archive-class", AppVariant.Default, plan, (app, sheet) =>
+        {
+            var enrollment = app.Read(db => db.Enrollments.Single());
+            var grades = app.Read(db => db.Grades.OrderBy(g => g.Id).Select(g => g.Value).ToList());
+            Assert.Equal(3, grades.Count);
+            var flow = new YearEndSteps(app);
+            flow.Start();
+            flow.CreateNextYear();
+            flow.ChooseArchive(SheetPlan.ClassName, endCohort: true);
+            flow.Apply();
+
+            Assert.Equal(ClassInstanceStatus.Archived, app.Read(db => db.ClassInstances.Single()).Status);
+            var kept = app.Read(db => db.Enrollments.Single());
+            Assert.Equal((enrollment.Id, enrollment.JoinedOn, null), (kept.Id, kept.JoinedOn, kept.LeftOn));
+            Assert.Equal(grades, app.Read(db => db.Grades.Where(g => g.VoidedOn == null).OrderBy(g => g.Id).Select(g => g.Value).ToList()));
+
+            var classes = new ClassSteps(app);
+            classes.OpenInYear(plan.YearLabel, SheetPlan.ClassName);
+            app.WaitForRow("Class.ActiveGrid", classes.StudentRow(Anna, plan.FirstDay));
+            sheet.OpenFromClass();
+            sheet.ExpectResult(Anna, 3.15m, 3.00m, 3.09m, 3);
+            app.Screenshot("archived-class-grade-sheet");
+        });
+    }
+
     private static void ExpectStored(AppSession app)
     {
         Assert.Equal([60m, 40m], Weights(app, OwnName));

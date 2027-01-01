@@ -312,6 +312,13 @@ public class ClassesOverviewViewModelTests
         Assert.Equal(["Old"], Names(vm));
     });
 
+    private static async Task CloseActiveYearAsync(LockTestEnvironment env)
+    {
+        await using var context = new AppDbContext(env.Options);
+        await context.SchoolYears.Where(y => y.Label == "2025/26").ExecuteUpdateAsync(s => s.SetProperty(y => y.Status, SchoolYearStatus.Closed));
+        await context.SchoolYears.Where(y => y.Label == "2026/27").ExecuteUpdateAsync(s => s.SetProperty(y => y.Status, SchoolYearStatus.Active));
+    }
+
     [Fact]
     public Task LoadClassesCommand_ShowsTheNewActiveYear_WhenTheYearWasClosedMeanwhile() => StaTestRunner.RunAsync(async () =>
     {
@@ -320,11 +327,7 @@ public class ClassesOverviewViewModelTests
         await AddPlannedYearAsync(env);
         var vm = Create(env);
         await vm.LoadClassesCommand.ExecuteAsync(null);
-        await using (var context = new AppDbContext(env.Options))
-        {
-            await context.SchoolYears.Where(y => y.Label == "2025/26").ExecuteUpdateAsync(s => s.SetProperty(y => y.Status, SchoolYearStatus.Closed));
-            await context.SchoolYears.Where(y => y.Label == "2026/27").ExecuteUpdateAsync(s => s.SetProperty(y => y.Status, SchoolYearStatus.Active));
-        }
+        await CloseActiveYearAsync(env);
 
         await vm.LoadClassesCommand.ExecuteAsync(null);
         Assert.Equal("2026/27", vm.SelectedYear?.Label);
@@ -334,6 +337,81 @@ public class ClassesOverviewViewModelTests
         await LockTestEnvironment.WaitUntilAsync(() => Names(vm) is ["A-Active"]);
         await vm.LoadClassesCommand.ExecuteAsync(null);
         Assert.Equal("2025/26", vm.SelectedYear?.Label);
+    });
+
+    [Fact]
+    public Task SelectedYear_KeepsThePick_WhenTheFirstLoadAfterAYearCloseIsStillRunning() => StaTestRunner.RunAsync(async () =>
+    {
+        using var env = new LockTestEnvironment(Now);
+        await SeedAsync(env);
+        await AddPlannedYearAsync(env);
+        var gate = new QueryGatedContextFactory(env.Options);
+        var navigator = new PageNavigator(FakeNavigationService.Create(), NullLogger<PageNavigator>.Instance, _ => { });
+        var vm = new ClassesOverviewViewModel(navigator, gate, YearService(env, gate), env.Snackbar, NullLogger<ClassesOverviewViewModel>.Instance);
+        await vm.LoadClassesCommand.ExecuteAsync(null);
+        await CloseActiveYearAsync(env);
+
+        var held = gate.HoldNextQueryAsync(out var release);
+        Task older;
+        try
+        {
+            older = vm.LoadClassesCommand.ExecuteAsync(null);
+            await held.WaitAsync(HeldTimeout);
+            vm.SelectedYear = YearNamed(vm, "2024/25");
+            await LockTestEnvironment.WaitUntilAsync(() => Names(vm) is ["Old"]);
+        }
+        finally
+        {
+            release();
+        }
+
+        await older;
+
+        Assert.Equal("2024/25", vm.SelectedYear?.Label);
+        Assert.Equal(["Old"], Names(vm));
+    });
+
+    [Fact]
+    public Task SelectedYear_KeepsThePick_WhenTheFirstLoadAfterAYearCloseFailed() => StaTestRunner.RunAsync(async () =>
+    {
+        using var env = new LockTestEnvironment(Now);
+        await SeedAsync(env);
+        await AddPlannedYearAsync(env);
+        var database = new FlakyContextFactory(env.Factory, int.MaxValue);
+        var navigator = new PageNavigator(FakeNavigationService.Create(), NullLogger<PageNavigator>.Instance, _ => { });
+        var vm = new ClassesOverviewViewModel(navigator, database, YearService(env, database), env.Snackbar, NullLogger<ClassesOverviewViewModel>.Instance);
+        await vm.LoadClassesCommand.ExecuteAsync(null);
+        await CloseActiveYearAsync(env);
+        database.Allow(0);
+        await vm.LoadClassesCommand.ExecuteAsync(null);
+        Assert.True(vm.LoadFailed);
+
+        // The load of the picked year fails as well, so the pick also has to outlast that.
+        vm.SelectedYear = YearNamed(vm, "2024/25");
+        await vm.LoadClassesCommand.ExecutionTask!;
+        Assert.True(vm.LoadFailed);
+        database.Allow(int.MaxValue);
+        await vm.LoadClassesCommand.ExecuteAsync(null);
+
+        Assert.Equal("2024/25", vm.SelectedYear?.Label);
+        Assert.Equal(["Old"], Names(vm));
+    });
+
+    [Fact]
+    public Task LoadClassesCommand_ShowsTheNewActiveYear_WhenAnotherYearWasPickedAndShownBeforeTheClose() => StaTestRunner.RunAsync(async () =>
+    {
+        using var env = new LockTestEnvironment(Now);
+        await SeedAsync(env);
+        await AddPlannedYearAsync(env);
+        var vm = Create(env);
+        await vm.LoadClassesCommand.ExecuteAsync(null);
+        vm.SelectedYear = YearNamed(vm, "2024/25");
+        await LockTestEnvironment.WaitUntilAsync(() => Names(vm) is ["Old"]);
+        await CloseActiveYearAsync(env);
+
+        await vm.LoadClassesCommand.ExecuteAsync(null);
+
+        Assert.Equal("2026/27", vm.SelectedYear?.Label);
     });
 
     [Fact]

@@ -35,6 +35,9 @@ public partial class ClassesOverviewViewModel(
     // The Active year of the last load, to notice that another one became active.
     private int? _activeYearId;
 
+    // The year the user picked since the last successful load. Until a load has shown it, it outranks a new Active year.
+    private int? _pickedYearId;
+
     /// <summary>
     /// True once a load has succeeded, so the page shows its empty-state text only after the list is known to be
     /// empty rather than while it is still loading or after a failed load.
@@ -58,8 +61,9 @@ public partial class ClassesOverviewViewModel(
 
     /// <summary>
     /// The school year whose classes are listed. The first load picks the Active year (the newest year when none is
-    /// Active); later loads keep the user's choice. Not persisted, so every app start begins at the Active year.
-    /// It is <see langword="null"/> only while there are no years.
+    /// Active). Later loads keep the shown year, unless another year has become Active since the last successful load:
+    /// then they show that one, except when the user has picked a year in the meantime. Not persisted, so every app
+    /// start begins at the Active year. It is <see langword="null"/> only while there are no years.
     /// </summary>
     [ObservableProperty]
     private SchoolYearSummary? _selectedYear;
@@ -85,6 +89,7 @@ public partial class ClassesOverviewViewModel(
             return;
         }
 
+        _pickedYearId = value?.Id;
         LoadClassesCommand.Execute(null);
     }
 
@@ -114,15 +119,17 @@ public partial class ClassesOverviewViewModel(
         var showInactive = ShowInactiveClasses;
         var selectedId = SelectedClass?.Id;
         var requestedYearId = SelectedYear?.Id;
+        var pickedYearId = _pickedYearId;
 
         try
         {
             var years = await schoolYearService.GetYearsAsync(cancellationToken);
 
-            // Keep the shown year while it exists and the Active year is still the same. Otherwise (first load, or a
-            // year was closed meanwhile) take the Active year, else the newest.
+            // Keep the shown year while it exists and the Active year is still the same, or the user has just picked it.
+            // Otherwise (first load, or a year was closed meanwhile) take the Active year, else the newest.
             var active = years.FirstOrDefault(y => y.Status == SchoolYearStatus.Active);
-            var year = (active?.Id == _activeYearId ? years.FirstOrDefault(y => y.Id == requestedYearId) : null)
+            var keepsYear = pickedYearId is not null || active?.Id == _activeYearId;
+            var year = (keepsYear ? years.FirstOrDefault(y => y.Id == requestedYearId) : null)
                 ?? active
                 ?? (years.Count > 0 ? years[0] : null);
 
@@ -148,6 +155,7 @@ public partial class ClassesOverviewViewModel(
             }
 
             _activeYearId = active?.Id;
+            _pickedYearId = null;
             ApplyLoad(years, year, classes, selectedId);
         }
         catch (OperationCanceledException)

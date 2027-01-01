@@ -92,7 +92,7 @@ outside. **Blocked** names the issue of the defect that keeps the test out; add 
 | Y3 | changes the planned year | It is saved; unsaved edits ask first | automated: `NextYearTests` |
 | Y4 | rolls a class forward under a new name | The old class keeps its name and grades; the new one has the students still enrolled, the subjects with the current templates and no grades | automated: `RolloverTests` |
 | Y5 | archives a class instead | No class in the next year; students and grades stay | automated: `RolloverTests` |
-| Y6 | checks what is unfinished | An undecided class blocks; missing grades and weights that do not total 100 only warn; each finding opens the place to fix it | automated: `CloseReadinessTests`, the undecided class in `RolloverTests`. The second finding in a row is fixed by way of the Classes page until [#419](https://github.com/Nexusmeister/NexGrades/issues/419) is fixed |
+| Y6 | checks what is unfinished | An undecided class blocks; missing grades and weights that do not total 100 only warn; each finding opens the place to fix it | each kind of finding automated: `CloseReadinessTests`, the undecided class in `RolloverTests`. "Open" is automated for a student without a grade and an undecided class; open for a subject without grades and for the weights, which the test corrects by way of the Classes page because of [#419](https://github.com/Nexusmeister/NexGrades/issues/419) |
 | Y7 | stops halfway and continues after a restart | The flow resumes at the first unfinished step; nothing is done twice | automated: `RolloverTests` |
 | Y8 | closes the year | The old year is Closed and the next one Active, in one step; its averages and final grades stay; the classes of the new year are shown | automated: `YearEndFlowTests` |
 | Y9 | ends the year late, after the new one has begun, and enters a grade for the first day of the new year | It is saved: the students are in the class from that day | automated: `YearEndFlowTests` |
@@ -102,7 +102,7 @@ outside. **Blocked** names the issue of the defect that keeps the test out; add 
 | Id | The teacher | Expected | Status |
 |---|---|---|---|
 | C1 | opens grades, notes and classes of a closed year | Everything can be read, nothing changed | grades and classes automated: `ClosedYearTests`; notes open |
-| C2 | unlocks the year | A reason of at most 500 characters and an end in the future are needed; then it can be changed, also after a restart | automated: `ClosedYearTests` from the School year page, `YearLockBarTests` from the bar on a page |
+| C2 | unlocks the year | A reason of at most 500 characters and an end in the future are needed; then it can be changed, also after a restart | automated: `ClosedYearTests` from the School year page, where a blank reason and a missing end date are refused, `YearLockBarTests` from the bar on a page. The 500 characters and an end in the past have unit tests only |
 | C3 | locks it again, or the time runs out | It is read-only at once; typed text stays | automated: `YearLockInputTests`; running out of time in `ClosedYearTests`, which moves the end in the database, as the shortest time is one hour |
 | C4 | corrects a grade in an unlocked year | The change is stored with the reason in the audit trail | automated: `ClosedYearTests`, which reads the audit trail from the database, as the app shows none |
 
