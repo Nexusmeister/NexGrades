@@ -510,21 +510,6 @@ public class ClassesOverviewViewModelTests
     });
 
     [Fact]
-    public Task HasLoaded_IsTrue_AfterAFailedFirstLoad() => StaTestRunner.RunAsync(async () =>
-    {
-        using var env = new LockTestEnvironment(Now);
-        await SeedAsync(env);
-        var flaky = new FlakyContextFactory(env.Factory, 0);
-        var navigator = new PageNavigator(FakeNavigationService.Create(), NullLogger<PageNavigator>.Instance, _ => { });
-        var vm = new ClassesOverviewViewModel(navigator, flaky, YearService(env, flaky), env.Snackbar, new CapturingLogger<ClassesOverviewViewModel>());
-
-        await vm.LoadClassesCommand.ExecuteAsync(null);
-
-        Assert.True(vm.HasLoaded);
-        Assert.Empty(vm.Classes);
-    });
-
-    [Fact]
     public Task HasLoaded_IsFalse_WhileTheOnlyLoadIsHeld() => StaTestRunner.RunAsync(async () =>
     {
         using var env = new LockTestEnvironment(Now);
@@ -735,6 +720,7 @@ public class ClassesOverviewViewModelTests
         Assert.Equal([TextResources.Text("Classes_Overview_LoadFailed")], env.FakeSnackbar.Messages);
         Assert.True(vm.LoadFailed);
         Assert.False(vm.HasLoaded);
+        Assert.Empty(vm.Classes);
 
         database.Allow(int.MaxValue);
         await vm.LoadClassesCommand.ExecuteAsync(null);
