@@ -14,6 +14,7 @@
   <data name="Classes_Overview_Students_Header" xml:space="preserve"><value>Schülerinnen und Schüler</value></data>
   <data name="Classes_Overview_Status_Header" xml:space="preserve"><value>Klassenstatus</value></data>
   <data name="Classes_ClassPage_Title" xml:space="preserve"><value>Klasse</value></data>
+  <data name="Classes_ClassPage_LoadFailed" xml:space="preserve"><value>Die Klasse konnte nicht geladen werden. Schließen Sie diese Seite und öffnen Sie sie erneut.</value></data>
   <data name="Classes_ClassPage_Name_Header" xml:space="preserve"><value>Klassenname</value></data>
   <data name="Classes_ClassPage_Name_Placeholder" xml:space="preserve"><value>Klassenname</value></data>
   <data name="Classes_ClassPage_Students_Header" xml:space="preserve"><value>Schülerinnen und Schüler</value></data>
