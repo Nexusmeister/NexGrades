@@ -59,4 +59,47 @@ public class GradeVoidingTests
             sheet.ExpectResult(anna, 3.15m, 3.00m, 3.09m, 3);
         });
     }
+
+    /// <summary>
+    /// The same numbers as above. An emptied cell shows its voided grade at once while the toggle is on, whether the edit
+    /// ends with Enter or with a click on another cell.
+    /// </summary>
+    [UiFact]
+    public Task Clear_KeepsTheVoidedGradeInItsCell_WhileVoidedGradesAreShownAsync()
+    {
+        var anna = new SheetStudent("Anna", "2 4- 3");
+        var ben = new SheetStudent("Ben", "1 1 1");
+        var plan = new SheetPlan(60, ["Test A", "Test B"], ["Talk A"], anna, ben);
+
+        return GradeSheetSteps.RunAsync("grade-void-shown", AppVariant.Default, plan, (app, sheet) =>
+        {
+            var test = sheet.Assessment("Test B");
+            var talk = sheet.Assessment("Talk A");
+            sheet.Open();
+            app.Toggle("GradeSheet.ShowVoided", on: true);
+            sheet.ExpectResult(anna, 3.15m, 3.00m, 3.09m, 3);
+
+            sheet.Clear(anna, test);
+            sheet.ExpectVoided(anna, test, "4-");
+            sheet.ExpectResult(anna, 2.00m, 3.00m, 2.40m, 2);
+
+            sheet.Pick(anna, talk);
+            app.Press(VirtualKey.F2);
+            app.Press(VirtualKey.Delete);
+            sheet.Pick(ben, talk);
+            sheet.ExpectVoided(anna, talk, "3");
+            sheet.ExpectResult(anna, 2.00m, null, 2.00m, 2);
+            app.Screenshot("grade-sheet-cleared");
+
+            sheet.Reopen();
+            sheet.Expect(anna, test, string.Empty);
+            sheet.ExpectResult(anna, 2.00m, null, 2.00m, 2);
+            sheet.ExpectResult(ben, 1.00m, 1.00m, 1.00m, 1);
+            Assert.Equal(["Talk A", "Test B"], app.Read(db => db.Grades
+                .Where(g => g.VoidedOn != null)
+                .Select(g => g.Assessment!.Title)
+                .OrderBy(title => title)
+                .ToList()));
+        });
+    }
 }

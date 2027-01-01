@@ -31,6 +31,8 @@ public class ExemptStudentTests
             sheet.Reopen();
             sheet.Expect(ben, sheet.FinalGrade, string.Empty);
             sheet.ExpectResult(ben, null, null, null, null);
+            Assert.Equal(0, app.Read(db => db.FinalGrades.Count()));
+            Assert.Equal(6, app.Read(db => db.Grades.Count()));
 
             // The student page lists the grades from before the exemption, but without averages and a final grade.
             var student = new StudentGradesSteps(app);
