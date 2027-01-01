@@ -131,6 +131,11 @@ migrations are pending:
   The message says that another program uses the database and asks the user to close the other NexGrades windows or to
   restart the computer. If the other instance finishes in time, this one finds nothing pending and starts.
 
+- **A process that is still ending is waited for.** When a process is killed on Windows, its file locks can go some
+  milliseconds before its mapping of the `-shm` file does. The first connection in between gets an I/O error
+  (`SQLITE_IOERR_TRUNCATE`), although nothing is wrong. The first read of a start and the lock check wait for the end of
+  this, within the same 15 seconds. Only this error code is treated so; any other I/O error fails the start at once.
+
 Without a leftover lock row, other open connections do not matter, so SQLite Web can stay open in development. An
 up-to-date database is never checked: a row left by a process that was killed after its last migration stays until the
 next migration.
@@ -225,6 +230,7 @@ See [Rules by area](../../AGENTS.md#rules-by-area) in `AGENTS.md`.
 - `NexGrades.Data/Services/DatabaseMigrationLockedException.cs`
 - `NexGrades.Data/Services/MigrationGate.cs`
 - `NexGrades.Data/Services/EfMigrationLock.cs`
+- `NexGrades.Data/Services/SqliteFileState.cs`
 - `NexGrades.Domain/Maintenance/MigrationBackupMarker.cs`
 - `NexGrades.App/Shell/AbandonedResetNotice.cs`
 - `NexGrades.Domain/Maintenance/DatabaseResetService.cs`

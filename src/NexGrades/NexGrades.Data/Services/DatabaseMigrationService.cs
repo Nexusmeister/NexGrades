@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Runtime.ExceptionServices;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using NexGrades.Data.Diagnostics;
@@ -15,6 +16,7 @@ namespace NexGrades.Data.Services;
 public partial class DatabaseMigrationService(IDbContextFactory<AppDbContext> dbContext, ILogger<DatabaseMigrationService> logger)
 {
     private static readonly TimeSpan _lockPollInterval = TimeSpan.FromMilliseconds(250);
+    private static readonly TimeSpan _cleanupPollInterval = TimeSpan.FromMilliseconds(25);
 
     /// <summary>
     /// How long to wait for another instance that is migrating. No window is open yet, so the wait must end in a
@@ -57,7 +59,7 @@ public partial class DatabaseMigrationService(IDbContextFactory<AppDbContext> db
                 await using var db = await dbContext.CreateDbContextAsync(cancellationToken);
 
                 // Reads only. It comes first so that a newer database is neither backed up nor migrated.
-                var (appliedCount, pendingCount) = await CountMigrationsAsync(db, cancellationToken);
+                var (appliedCount, pendingCount) = await CountMigrationsWhenReadableAsync(db, cancellationToken);
                 LogCheckingMigrations(pendingCount);
                 if (pendingCount == 0)
                 {
@@ -92,6 +94,29 @@ public partial class DatabaseMigrationService(IDbContextFactory<AppDbContext> db
                 throw;
             }
         });
+
+    /// <summary>
+    /// The first read of a start. When another instance was killed a moment ago, Windows may still be cleaning up after
+    /// it (see <see cref="SqliteFileState.IsLastUserStillEnding"/>), which must not fail this start. Any other error, and
+    /// this one after <see cref="LockTimeout"/>, is thrown as it is.
+    /// </summary>
+    private async Task<(int Applied, int Pending)> CountMigrationsWhenReadableAsync(AppDbContext db, CancellationToken cancellationToken)
+    {
+        var waited = Stopwatch.StartNew();
+        while (true)
+        {
+            try
+            {
+                return await CountMigrationsAsync(db, cancellationToken);
+            }
+            catch (SqliteException ex) when (SqliteFileState.IsLastUserStillEnding(ex) && waited.Elapsed < LockTimeout)
+            {
+                LogLastUserStillEnding();
+            }
+
+            await Task.Delay(_cleanupPollInterval, cancellationToken);
+        }
+    }
 
     /// <summary>Counts the applied and the pending migrations, and refuses a database that has an unknown one.</summary>
     private async Task<(int Applied, int Pending)> CountMigrationsAsync(AppDbContext db, CancellationToken cancellationToken)
@@ -191,6 +216,9 @@ public partial class DatabaseMigrationService(IDbContextFactory<AppDbContext> db
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "The database has {UnknownCount} migrations this version does not know")]
     private partial void LogDatabaseIsNewer(int unknownCount);
+
+    [LoggerMessage(Level = LogLevel.Debug, Message = "The database was just used by a process that is still ending")]
+    private partial void LogLastUserStillEnding();
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Removed the migration lock that an interrupted migration left behind")]
     private partial void LogStaleLockRemoved();

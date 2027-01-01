@@ -9,6 +9,6 @@ internal enum EfMigrationLockState
     /// <summary>There was a lock row that nobody held; it is gone now.</summary>
     StaleRemoved,
 
-    /// <summary>There is a lock row, and somebody holds it or it cannot be proved that nobody does.</summary>
+    /// <summary>Somebody holds the lock, or it cannot be proved, or not yet, that nobody does.</summary>
     Held,
 }

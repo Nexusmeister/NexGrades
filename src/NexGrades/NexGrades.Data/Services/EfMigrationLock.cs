@@ -24,13 +24,10 @@ namespace NexGrades.Data.Services;
 /// </remarks>
 internal static class EfMigrationLock
 {
-    private const int SqliteBusy = 5;
-    private const int SqliteLocked = 6;
-
     /// <summary>Looks for the lock row and removes it when nobody can be holding it.</summary>
     /// <param name="connectionString">The connection string of the database; its connections in this process must be closed.</param>
     /// <param name="cancellationToken">Cancels the check.</param>
-    /// <returns>Whether there was a lock and what became of it.</returns>
+    /// <returns>Whether there was a lock and what became of it. An answer that is not possible yet counts as held.</returns>
     public static async Task<EfMigrationLockState> ReleaseIfStaleAsync(string connectionString, CancellationToken cancellationToken)
     {
         // A pooled connection that is still open in this process would look like another user of the file.
@@ -56,7 +53,7 @@ internal static class EfMigrationLock
                     ? EfMigrationLockState.StaleRemoved
                     : EfMigrationLockState.Held;
         }
-        catch (SqliteException ex) when (ex.SqliteErrorCode is SqliteBusy or SqliteLocked)
+        catch (SqliteException ex) when (SqliteFileState.IsInUse(ex) || SqliteFileState.IsLastUserStillEnding(ex))
         {
             return EfMigrationLockState.Held;
         }
