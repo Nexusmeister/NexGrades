@@ -1,9 +1,11 @@
+using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using NexGrades.Data.Entities;
 using NexGrades.Domain.Auditing;
 using NexGrades.Domain.Classes;
 using NexGrades.Domain.Exceptions;
+using NexGrades.Domain.Grades;
 using NexGrades.Domain.SchoolYears;
 using NexGrades.Domain.Subjects;
 using NexGrades.Tests.TestSupport;
@@ -911,5 +913,117 @@ public class RolloverServiceTests
 
         await Assert.ThrowsAsync<InvariantViolationException>(
             () => CreateService(db).ArchiveClassInstanceAsync(9999, endClassGroup: true));
+    }
+
+    [Theory]
+    [InlineData("2026-07-05T09:15:00")] // ended early, as the reminder on Home suggests
+    [InlineData("2026-08-01T00:00:00")] // on the first day of the new year
+    [InlineData("2026-11-20T14:30:00")] // ended late, in the middle of the new year
+    public async Task RollClassInstanceForwardAsync_SetsJoinedOnToTheFirstDayOfTheTargetYear_WheneverItRuns(string now)
+    {
+        using var db = new SqliteTestDatabase();
+        var years = await SeedYearsAsync(db);
+        await using (var context = db.CreateContext())
+        {
+            // A start with a time of day, to show that the joined date is stored date-only.
+            var target = await context.SchoolYears.SingleAsync(y => y.Id == years.TargetId);
+            target.StartDate = new DateTime(2026, 8, 1, 13, 45, 0);
+            await context.SaveChangesAsync();
+        }
+
+        var (classId, _) = await AddClassAsync(db, years.OldId, "5A");
+        var stayed = await AddStudentAsync(db, classId, "Stayed", new DateTime(2025, 8, 1));
+        var joinedLate = await AddStudentAsync(db, classId, "Later", new DateTime(2026, 3, 9, 10, 0, 0));
+        var left = await AddStudentAsync(db, classId, "Left", new DateTime(2025, 8, 1), new DateTime(2026, 2, 1));
+        var sourceBefore = await ReadEnrollmentDatesAsync(db, classId);
+
+        var service = new RolloverService(db.CreateContextFactory(), new FixedClock(DateTime.Parse(now, CultureInfo.InvariantCulture)));
+        var rolled = await service.RollClassInstanceForwardAsync(classId, years.TargetId, "6A", DefaultName);
+
+        var carried = await ReadEnrollmentDatesAsync(db, rolled.Id);
+        Assert.Equal(
+            [(stayed, new DateTime(2026, 8, 1), null), (joinedLate, new DateTime(2026, 8, 1), (DateTime?)null)],
+            carried);
+        Assert.DoesNotContain(carried, e => e.StudentId == left);
+        Assert.Equal(sourceBefore, await ReadEnrollmentDatesAsync(db, classId));
+    }
+
+    [Fact]
+    public async Task RollClassInstanceForwardAsync_SetsTheSameJoinedOn_WhenAPartlyFinishedRolloverIsResumed()
+    {
+        using var db = new SqliteTestDatabase();
+        var years = await SeedYearsAsync(db);
+        var (firstId, _) = await AddClassAsync(db, years.OldId, "5A");
+        var (secondId, _) = await AddClassAsync(db, years.OldId, "7B");
+        await AddStudentAsync(db, firstId, "First", new DateTime(2025, 8, 1));
+        await AddStudentAsync(db, secondId, "Second", new DateTime(2025, 8, 1));
+        var first = await new RolloverService(db.CreateContextFactory(), new FixedClock(new DateTime(2026, 7, 10)))
+            .RollClassInstanceForwardAsync(firstId, years.TargetId, "6A", DefaultName);
+        var resumed = new RolloverService(db.CreateContextFactory(), new FixedClock(new DateTime(2026, 9, 20)));
+        var states = await resumed.GetClassRolloverStatesAsync(years.OldId, years.TargetId);
+
+        var second = await resumed.RollClassInstanceForwardAsync(secondId, years.TargetId, "8B", DefaultName);
+
+        Assert.Equal([1, 1], states.Select(s => s.CarryOverStudentCount));
+        Assert.Equal(new DateTime(2026, 8, 1), Assert.Single(await ReadEnrollmentDatesAsync(db, first.Id)).JoinedOn);
+        Assert.Equal(new DateTime(2026, 8, 1), Assert.Single(await ReadEnrollmentDatesAsync(db, second.Id)).JoinedOn);
+    }
+
+    [Theory]
+    [InlineData("2026-07-05")]
+    [InlineData("2026-09-15")]
+    public async Task RollClassInstanceForwardAsync_LetsTheStudentBeGraded_FromTheFirstDayOfTheNewYear(string rolloverDay)
+    {
+        using var db = new SqliteTestDatabase();
+        var years = await SeedYearsAsync(db);
+        var (classId, _) = await AddClassAsync(db, years.OldId, "5A");
+        var studentId = await AddStudentAsync(db, classId, "Test", new DateTime(2025, 8, 1));
+        await AddSubjectAsync(db, classId, "Mathematik");
+        var clock = new FixedClock(DateTime.Parse(rolloverDay, CultureInfo.InvariantCulture));
+        var rolled = await new RolloverService(db.CreateContextFactory(), clock)
+            .RollClassInstanceForwardAsync(classId, years.TargetId, "6A", DefaultName);
+        await new YearCloseService(db.CreateContextFactory(), clock, NullLogger<YearCloseService>.Instance)
+            .CloseAndActivateNextYearAsync(years.OldId, years.TargetId);
+        int bucketId;
+        await using (var context = db.CreateContext())
+        {
+            bucketId = (await context.GradeBuckets.SingleAsync(b => b.SubjectInstance.ClassInstanceId == rolled.Id)).Id;
+        }
+
+        var grades = new GradeService(db.CreateContextFactory(), clock);
+        var grade = await grades.RecordGradeAsync(bucketId, studentId, 2.0m, new DateOnly(2026, 8, 1));
+
+        Assert.NotEqual(0, grade.Id);
+        await Assert.ThrowsAsync<InvariantViolationException>(
+            () => grades.RecordGradeAsync(bucketId, studentId, 2.0m, new DateOnly(2026, 7, 31)));
+    }
+
+    [Fact]
+    public async Task RollClassInstanceForwardAsync_CarriesStudentsAgain_BeforeTheirYearHasStarted()
+    {
+        // A year that was ended early is Active before its first day, so its joined dates are still ahead.
+        using var db = new SqliteTestDatabase();
+        var years = await SeedYearsAsync(db, SchoolYearStatus.Active);
+        var (classId, _) = await AddClassAsync(db, years.OldId, "5A");
+        await AddStudentAsync(db, classId, "Test", new DateTime(2025, 8, 1));
+
+        var early = new RolloverService(db.CreateContextFactory(), new FixedClock(new DateTime(2025, 7, 20)));
+
+        var states = await early.GetClassRolloverStatesAsync(years.OldId, years.TargetId);
+        var rolled = await early.RollClassInstanceForwardAsync(classId, years.TargetId, "6A", DefaultName);
+
+        Assert.Equal(1, Assert.Single(states).CarryOverStudentCount);
+        Assert.Single(await ReadEnrollmentDatesAsync(db, rolled.Id));
+    }
+
+    private static async Task<List<(int StudentId, DateTime JoinedOn, DateTime? LeftOn)>> ReadEnrollmentDatesAsync(
+        SqliteTestDatabase db, int classId)
+    {
+        await using var context = db.CreateContext();
+        var enrollments = await context.Enrollments.AsNoTracking()
+            .Where(e => e.ClassInstanceId == classId)
+            .OrderBy(e => e.StudentId)
+            .ToListAsync();
+        return [.. enrollments.Select(e => (e.StudentId, e.JoinedOn, e.LeftOn))];
     }
 }

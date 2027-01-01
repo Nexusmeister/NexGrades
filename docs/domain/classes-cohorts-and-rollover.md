@@ -51,7 +51,10 @@ after the class's own year, in one transaction:
 - The old instance becomes `RolledForward`. Nothing else about it changes.
 - A new instance of the same cohort and teacher is created in the target year, with the new name. The new name is at most 20 characters, unless it is the old name unchanged.
 - Active enrollments are carried over, through the same one-enrollment-per-year check that
-  `EnrollmentService` uses. See [Students and enrollment](students-and-enrollment.md).
+  `EnrollmentService` uses. Each new enrollment joins on the first day of the target year, whenever the rollover runs
+  (see [Joined date after a rollover](students-and-enrollment.md#joined-date-after-a-rollover)). "Active" means joined
+  and not left as of today, or as of the first day of the class's own year when that is still ahead, which happens when
+  the year before was ended early. The old enrollments do not change.
 - Each assigned subject instance is copied. Its buckets are copied from the subject's current active `BucketTemplate`
   rows, in sort order, not from the old snapshot. Archived templates are skipped. Participation overrides are copied
   for the students who carried over. A subject that was unassigned from the class is not carried forward. See
