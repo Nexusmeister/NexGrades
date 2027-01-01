@@ -37,7 +37,7 @@ of paying for the same mistake again.
 
 ## Entries
 
-### 2027-01-01: PR #TBD (issue #399) Show where the data is instead of a folder choice with no effect
+### 2027-01-01: PR #402 (issue #399) Show where the data is instead of a folder choice with no effect
 
 - **Cost and friction:** none so far; one build round for a using directive that became unused.
 - **Lessons:** when a view model loses its last observable property, drop the toolkit using with it.
