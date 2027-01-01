@@ -116,8 +116,10 @@ jobs:
         include:
           - part: grades
             filter: FullyQualifiedName~.Grades.
+          - part: categories
+            filter: FullyQualifiedName~.Nested|FullyQualifiedName~.GradeLevelTests
           - part: other
-            filter: FullyQualifiedName!~.Grades.
+            filter: FullyQualifiedName!~.Grades.&FullyQualifiedName!~.Nested&FullyQualifiedName!~.GradeLevelTests
     defaults:
       run:
         working-directory: ./src/NexGrades

@@ -157,16 +157,17 @@ box shows), `.log` (the app's log lines of that start) and `.tree.txt` (the UI A
 ## In CI
 
 The `ui-test` job of `ci.yml` runs the tests on `windows-latest` on every push and pull request, and uploads the
-screenshots and failure files as the artifacts `ui-test-results-grades` and `ui-test-results-other` (kept for 5 days).
+screenshots and failure files as the artifacts `ui-test-results-<part>` (kept for 5 days).
 
 The release jobs **do not** need this job: UI automation depends on timing, a desktop session and the runner image,
 and until it has proven stable a flaky run must not block a beta or a stable release. Revisit this after a few weeks
 of runs on `dev` without a failure that had no real cause. A failing job still shows as a failed check on a pull
 request.
 
-The job runs in two parts side by side, so that each stays well under its limit of 10 minutes: `grades` runs the
-tests in `Grades/`, `other` all the rest. The filters are complementary, so no test can fall out of both. When the tests
-of one part need more than 5 minutes, split that part again in the same way.
+The job runs in three parts side by side, so that each stays well under its limit of 10 minutes: `grades` runs the
+tests in `Grades/`, `categories` the tests of nested categories and grade levels (`Nested*`, `GradeLevelTests`), and
+`other` all the rest. The filters are complementary, so no test can fall out of all of them. When the tests of one part
+need more than 5 minutes, split that part again in the same way.
 
 A run started by hand (**Run workflow**, or `gh workflow run ci.yml --ref <branch>`) also prints one overview image of
 all screenshots into the log of each part, for readers who cannot download artifacts. Save the lines between the
