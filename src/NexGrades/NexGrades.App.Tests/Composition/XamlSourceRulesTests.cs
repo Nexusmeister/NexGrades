@@ -125,6 +125,67 @@ public partial class XamlSourceRulesTests
         Assert.Empty(FindUiTextBlockVisibilityOffenders([("plain.xaml", doc)]));
     }
 
+    /// <summary>
+    /// A horizontal <c>StackPanel</c> offers unlimited width, so a text in it that is meant to wrap is cut off instead.
+    /// </summary>
+    [Fact]
+    public void WrappingText_IsNotInAHorizontalStackPanel_InAnyXamlFile()
+    {
+        var offenders = FindUnwrappableTexts(LoadXamlFiles());
+
+        Assert.True(offenders.Count == 0, string.Join(Environment.NewLine, offenders));
+    }
+
+    [Fact]
+    public void FindUnwrappableTexts_Flags_WrappingTextBelowAHorizontalStackPanel()
+    {
+        var doc = Parse("""<StackPanel Orientation="Horizontal"><StackPanel><ui:TextBlock TextWrapping="Wrap"/></StackPanel></StackPanel>""");
+
+        Assert.Single(FindUnwrappableTexts([("bad.xaml", doc)]));
+    }
+
+    [Fact]
+    public void FindUnwrappableTexts_Allows_AVerticalStackPanelAndAFixedWidth()
+    {
+        var doc = Parse("""
+            <StackPanel><TextBlock TextWrapping="Wrap"/></StackPanel>
+            <StackPanel Orientation="Horizontal"><StackPanel Width="200"><TextBlock TextWrapping="Wrap"/></StackPanel></StackPanel>
+            """);
+
+        Assert.Empty(FindUnwrappableTexts([("ok.xaml", doc)]));
+    }
+
+    /// <summary>The messages of the School year page that are a sentence or more in German (#397).</summary>
+    [Theory]
+    [InlineData("FailedText}")]
+    [InlineData("DoneText}")]
+    [InlineData("SchoolYears_Readiness_AllClear}")]
+    [InlineData("ViewModel.ResultText}")]
+    public void SchoolYearPageMessage_Wraps(string text)
+    {
+        var page = Assert.Single(LoadXamlFiles(), f => f.Path.EndsWith("SchoolYearPage.xaml", StringComparison.Ordinal));
+        var message = Assert.Single(
+            page.Document.Descendants(),
+            e => string.Equals(e.Name.LocalName, "TextBlock", StringComparison.Ordinal) && ((string?)e.Attribute("Text"))?.EndsWith(text, StringComparison.Ordinal) == true);
+
+        Assert.Equal("Wrap", (string?)message.Attribute("TextWrapping"));
+        Assert.DoesNotContain(message.Ancestors(), IsHorizontalStackPanel);
+    }
+
+    private static bool IsHorizontalStackPanel(XElement element) =>
+        string.Equals(element.Name.LocalName, "StackPanel", StringComparison.Ordinal)
+        && string.Equals((string?)element.Attribute("Orientation"), "Horizontal", StringComparison.Ordinal);
+
+    private static List<string> FindUnwrappableTexts(IReadOnlyList<(string Path, XDocument Document)> files) =>
+    [
+        .. from file in files
+           from text in file.Document.Descendants()
+           where string.Equals(text.Name.LocalName, "TextBlock", StringComparison.Ordinal) && ((string?)text.Attribute("TextWrapping"))?.StartsWith("Wrap", StringComparison.Ordinal) == true
+           where text.AncestorsAndSelf().TakeWhile(e => !IsHorizontalStackPanel(e)).All(e => e.Attribute("Width") is null)
+           where text.Ancestors().Any(IsHorizontalStackPanel)
+           select $"{file.Path}: wrapping text '{(string?)text.Attribute("Text")}' is in a horizontal StackPanel",
+    ];
+
     [Fact]
     public void PageTitle_IsNotAnIdentifier_InAnyPage()
     {

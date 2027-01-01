@@ -119,30 +119,31 @@
                                   ToolTip="{loc:Text SchoolYears_Class_End_Tooltip}"
                                   IsChecked="{Binding EndClassGroup, Mode=TwoWay}"
                                   Visibility="{Binding IsArchiveChosen, Converter={StaticResource BooleanToVisibilityConverter}}"/>
-                        <StackPanel Orientation="Horizontal"
-                                    Margin="0,8,0,0"
-                                    Visibility="{Binding HasFailed, Converter={StaticResource BooleanToVisibilityConverter}}">
+                        <!-- DockPanels around the messages: a horizontal StackPanel cuts off a long one. -->
+                        <DockPanel Margin="0,8,0,0"
+                                   Visibility="{Binding HasFailed, Converter={StaticResource BooleanToVisibilityConverter}}">
                             <ui:SymbolIcon Symbol="Warning24"
                                            Margin="{StaticResource Ng.Margin.InlineGap}"
                                            VerticalAlignment="Top"
                                            Style="{StaticResource Ng.Icon.Caution}"/>
                             <ui:TextBlock MaxWidth="560"
+                                          HorizontalAlignment="Left"
                                           FontTypography="Body"
                                           TextWrapping="Wrap"
                                           Text="{Binding FailedText}"/>
-                        </StackPanel>
+                        </DockPanel>
                     </StackPanel>
 
                     <!-- Done: read-only. -->
-                    <StackPanel Orientation="Horizontal"
-                                Margin="0,8,0,0"
-                                Visibility="{Binding IsDone, Converter={StaticResource BooleanToVisibilityConverter}}">
+                    <DockPanel Margin="0,8,0,0"
+                               Visibility="{Binding IsDone, Converter={StaticResource BooleanToVisibilityConverter}}">
                         <ui:SymbolIcon Symbol="CheckmarkCircle24"
                                        Margin="{StaticResource Ng.Margin.InlineGap}"
                                        Style="{StaticResource Ng.Icon.Success}"/>
                         <ui:TextBlock FontTypography="Body"
+                                      TextWrapping="Wrap"
                                       Text="{Binding DoneText}"/>
-                    </StackPanel>
+                    </DockPanel>
                 </StackPanel>
             </Border>
         </DataTemplate>
@@ -421,9 +422,9 @@
                                   Visibility="{Binding ViewModel.HasWarningItems, Converter={StaticResource BooleanToVisibilityConverter}}"/>
 
                         <!-- Nothing found. -->
-                        <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
-                            <StackPanel.Style>
-                                <Style TargetType="StackPanel">
+                        <DockPanel Margin="0,4,0,0">
+                            <DockPanel.Style>
+                                <Style TargetType="DockPanel">
                                     <Setter Property="Visibility" Value="Collapsed"/>
                                     <Style.Triggers>
                                         <MultiDataTrigger>
@@ -436,14 +437,15 @@
                                         </MultiDataTrigger>
                                     </Style.Triggers>
                                 </Style>
-                            </StackPanel.Style>
+                            </DockPanel.Style>
                             <ui:SymbolIcon Symbol="CheckmarkCircle24"
                                            Margin="{StaticResource Ng.Margin.InlineGap}"
                                            Style="{StaticResource Ng.Icon.Success}"/>
                             <ui:TextBlock FontTypography="Body"
                                           VerticalAlignment="Center"
+                                          TextWrapping="Wrap"
                                           Text="{loc:Text SchoolYears_Readiness_AllClear}"/>
-                        </StackPanel>
+                        </DockPanel>
                     </StackPanel>
                 </ui:Card>
 
@@ -464,7 +466,7 @@
 
                 <!-- Result -->
                 <ui:Card Style="{StaticResource Ng.Card}" Visibility="{Binding ViewModel.IsResultStep, Converter={StaticResource BooleanToVisibilityConverter}}">
-                    <StackPanel Orientation="Horizontal">
+                    <DockPanel>
                         <ui:SymbolIcon Symbol="CheckmarkCircle24"
                                        Margin="{StaticResource Ng.Margin.InlineGap}"
                                        VerticalAlignment="Top"
@@ -472,7 +474,7 @@
                         <ui:TextBlock FontTypography="Body"
                                       TextWrapping="Wrap"
                                       Text="{Binding ViewModel.ResultText}"/>
-                    </StackPanel>
+                    </DockPanel>
                 </ui:Card>
             </Grid>
         </ScrollViewer>
