@@ -37,7 +37,7 @@ of paying for the same mistake again.
 
 ## Entries
 
-### 2027-01-01: PR #TBD (issue #417) Readable Transparent buttons in the dark theme
+### 2027-01-01: PR #426 (issue #417) Readable Transparent buttons in the dark theme
 
 - **Cost and friction:** the cause was not the missing foreground the issue pointed at: the implicit style of the #289
   template copy had no base style at all. It took three probe pushes to CI to see it, because WPF cannot run on Linux
