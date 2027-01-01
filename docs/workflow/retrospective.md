@@ -37,6 +37,13 @@ of paying for the same mistake again.
 
 ## Entries
 
+### 2027-01-01: PR #407 (issue #374) UI tests: unblocked grade scenarios and review minors
+
+- **Cost and friction:** none; green in the first CI run.
+- **Lessons:** when a defect gets its fix, its blocked scenario and the review minors fit into one small PR before the
+  next part starts.
+- **Repeat check:** none.
+
 ### 2027-01-01: PR #403 (issue #397) Wrap the final grade and long texts on the student page
 
 - **Cost and friction:** the reported label had siblings: grade rows and the School year messages had the same
@@ -140,6 +147,8 @@ of paying for the same mistake again.
 
 - **Cost and friction:** none.
 - **Lessons:** none.
+- **Repeat check:** none.
+
 ### 2026-12-31: PR #371 (issue #367) School year page: failed loads are logged
 
 - **Cost and friction:** none. One implementing agent without nested roles; `NexGrades.App.Tests` compile on Linux
@@ -157,6 +166,8 @@ of paying for the same mistake again.
 - **Lessons:** to prove that a refactor changes nothing, dump the output of every consumer for seeded data on the
   unchanged branch first, then compare.
   A new case in an App test that cannot run locally needs its fixture read, not only its attribute line added.
+- **Repeat check:** none.
+
 ### 2026-12-31: PR #360 (issue #359) UI test harness
 
 - **Cost and friction:** two red CI rounds. The design-system page said sidebar entries support the

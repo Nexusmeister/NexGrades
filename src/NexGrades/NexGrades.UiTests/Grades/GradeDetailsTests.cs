@@ -29,14 +29,18 @@ public class GradeDetailsTests
             app.Click("GradeSheet.Detail.Save");
             app.WaitForText(variant.Text("Grades_Detail_Save_Success"));
 
+            // Save is enabled only while there is something to save.
+            app.WaitForEnabled("GradeSheet.Detail.Save", enabled: false);
             app.Type(Label, "Not to be kept");
+            app.WaitForEnabled("GradeSheet.Detail.Save", enabled: true);
             app.Click("GradeSheet.Detail.Discard");
-            Assert.Equal("Second try", app.ValueOf(Label));
+            app.WaitForValue(Label, "Second try");
+            app.WaitForEnabled("GradeSheet.Detail.Save", enabled: false);
 
             sheet.Reopen();
             sheet.Pick(anna, column);
-            Assert.Equal("Second try", app.ValueOf(Label));
-            Assert.Equal("Synthetic comment", app.ValueOf(Comment));
+            app.WaitForValue(Label, "Second try");
+            app.WaitForValue(Comment, "Synthetic comment");
 
             sheet.BeginEditAssessment(column);
             app.SetDate("GradeSheet.EditAssessment.Date", assessmentDate.AddDays(2));
@@ -46,6 +50,32 @@ public class GradeDetailsTests
             var student = new StudentGradesSteps(app);
             student.Open(anna);
             student.ExpectGrade(student.Grade("4-", gradeDate, "Test B"));
+        });
+    }
+
+    /// <summary>Weights 60 and 40. A 5 instead of the 3 gives 0.6 * 3.15 + 0.4 * 5 = 3.89.</summary>
+    [UiFact]
+    public Task Enter_SavesTypedDetailsWithTheGradeOfTheSameCellAsync()
+    {
+        var anna = new SheetStudent("Anna", "2 4- 3");
+        var plan = new SheetPlan(60, ["Test A", "Test B"], ["Talk A"], anna);
+
+        return GradeSheetSteps.RunAsync("grade-details-enter", AppVariant.Default, plan, (app, sheet) =>
+        {
+            sheet.Open();
+            var column = sheet.Assessment("Talk A");
+            sheet.Pick(anna, column);
+            app.Type(Label, "Typed label");
+            sheet.Enter(anna, column, "5");
+            sheet.ExpectResult(anna, 3.15m, 5.00m, 3.89m, 4);
+
+            sheet.Reopen();
+            sheet.Pick(anna, column);
+            app.WaitForValue(Label, "Typed label");
+            Assert.Equal(new { Value = 5m, Label = (string?)"Typed label" }, app.Read(db => db.Grades
+                .Where(g => g.Assessment!.Title == "Talk A")
+                .Select(g => new { g.Value, g.Label })
+                .Single()));
         });
     }
 }

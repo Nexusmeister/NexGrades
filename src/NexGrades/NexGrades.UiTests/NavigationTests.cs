@@ -262,7 +262,11 @@ public class NavigationTests
         app.WaitUntilGone("Settings.Theme");
 
         // The Tab after Alt+Left shows that the app has handled both.
-        var button = Wait.Until("the focus in the dialog", () => AutomationElement.FocusedElement);
+        string[] buttons = [cancel, app.Variant.Text("Settings_Reset_Dialog_Confirm")];
+        var button = Wait.Until("the focus on a button of the dialog", () =>
+            AutomationElement.FocusedElement is { } focused
+            && focused.Current.ControlType == ControlType.Button
+            && buttons.Contains(focused.Current.Name, StringComparer.Ordinal) ? focused : null);
         app.PressWithAlt(VirtualKey.Left);
         app.Press(VirtualKey.Tab);
         Wait.Until("the focus to move on", () => !button.Current.HasKeyboardFocus);
