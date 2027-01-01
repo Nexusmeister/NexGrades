@@ -22,6 +22,7 @@ internal sealed partial class AppSession : IDisposable
     private readonly string _directory = Path.Combine(Path.GetTempPath(), $"nexgrades-ui-{Guid.NewGuid():N}");
     private readonly DateTimeOffset _started = DateTimeOffset.Now;
     private readonly string _testName;
+    private readonly List<string> _expectedWarnings = [];
     private Process? _process;
     private AutomationElement? _window;
 
@@ -29,9 +30,12 @@ internal sealed partial class AppSession : IDisposable
     {
         _testName = testName;
         Variant = variant;
+        _ = Directory.CreateDirectory(_directory);
     }
 
     public AppVariant Variant { get; }
+
+    private string DatabasePath => Path.Combine(_directory, "ui.db");
 
     private string SettingsPath => Path.Combine(_directory, "settings.json");
 
@@ -60,16 +64,33 @@ internal sealed partial class AppSession : IDisposable
     public static void Run(string testName, AppVariant variant, bool onboarding, Action<AppSession> test)
     {
         using var session = new AppSession(testName, variant);
+        session.StartAndRun(onboarding, test);
+    }
+
+    /// <summary>As <see cref="Run"/>, but on a database filled before the app starts, without the onboarding.</summary>
+    /// <param name="testName">Names the artifacts of this run.</param>
+    /// <param name="variant">Theme and language.</param>
+    /// <param name="seed">Creates and fills the database at the given path.</param>
+    /// <param name="test">The steps of the test.</param>
+    public static async Task RunSeededAsync(string testName, AppVariant variant, Func<string, Task> seed, Action<AppSession> test)
+    {
+        using var session = new AppSession(testName, variant);
+        await seed(session.DatabasePath);
+        session.StartAndRun(onboarding: false, test);
+    }
+
+    private void StartAndRun(bool onboarding, Action<AppSession> test)
+    {
         try
         {
-            session.Start(onboarding);
-            test(session);
-            Assert.True(session._process is { HasExited: false }, "The app ended during the test.");
-            session.AssertCleanLog();
+            Start(onboarding);
+            test(this);
+            Assert.True(_process is { HasExited: false }, "The app ended during the test.");
+            AssertCleanLog();
         }
         catch
         {
-            session.SaveFailureArtifacts();
+            SaveFailureArtifacts();
             throw;
         }
     }
@@ -82,11 +103,24 @@ internal sealed partial class AppSession : IDisposable
     {
         var log = ReadLog();
         Assert.True(log.Any(line => line.Contains("starting on", StringComparison.Ordinal)), "The log has no \"starting on\" line, so it shows nothing about this run.");
+        foreach (var warning in _expectedWarnings)
+        {
+            Assert.True(log.Any(line => IsWarning(line, warning)), $"The app did not log the expected warning '{warning}'.");
+        }
+
         var problems = log.Where(line => line.Contains("[ERR]", StringComparison.Ordinal)
             || line.Contains("[FTL]", StringComparison.Ordinal)
-            || line.Contains("[WRN] NexGrades.", StringComparison.Ordinal)).ToList();
+            || (line.Contains("[WRN] NexGrades.", StringComparison.Ordinal) && !_expectedWarnings.Any(warning => IsWarning(line, warning)))).ToList();
         Assert.True(problems.Count == 0, "The app logged errors or warnings:\n" + string.Join('\n', problems));
     }
+
+    /// <summary>
+    /// Expects the app to log this warning, because the test makes it refuse something. Without it the test fails.
+    /// </summary>
+    public void ExpectWarning(string message) => _expectedWarnings.Add(message);
+
+    private static bool IsWarning(string line, string message) =>
+        line.Contains("[WRN] NexGrades.", StringComparison.Ordinal) && line.Contains(message, StringComparison.Ordinal);
 
     /// <summary>Saves a screenshot of the app window as <c>&lt;theme&gt;-&lt;language&gt;-&lt;name&gt;.png</c>.</summary>
     public void Screenshot(string name)
@@ -155,7 +189,6 @@ internal sealed partial class AppSession : IDisposable
     private void Start(bool onboarding)
     {
         _ = NativeMethods.SetProcessDPIAware();
-        _ = Directory.CreateDirectory(_directory);
 
         var settings = new Dictionary<string, object>(StringComparer.Ordinal)
         {
@@ -172,15 +205,14 @@ internal sealed partial class AppSession : IDisposable
 
         var appPath = AppPath();
         var start = new ProcessStartInfo(appPath) { UseShellExecute = false, WorkingDirectory = _directory };
-        var database = Path.Combine(_directory, "ui.db");
         start.Environment["DOTNET_ENVIRONMENT"] = "Development";
-        start.Environment["ConnectionStrings__sqlite"] = $"Data Source={database}";
+        start.Environment["ConnectionStrings__sqlite"] = $"Data Source={DatabasePath}";
         start.Environment["Settings__FilePath"] = SettingsPath;
         _ = start.Environment.Remove("OTEL_EXPORTER_OTLP_ENDPOINT");
         _process = Process.Start(start) ?? throw new InvalidOperationException($"{appPath} did not start.");
 
         _window = Wait.Until("the main window", FindMainWindow, StartTimeout);
-        Assert.True(File.Exists(database), "The app did not use the throwaway database.");
+        Assert.True(File.Exists(DatabasePath), "The app did not use the throwaway database.");
 
         // A fixed place and size: screenshots are comparable and the window fits the runner's 1024 x 768 screen.
         var handle = (IntPtr)_window.Current.NativeWindowHandle;

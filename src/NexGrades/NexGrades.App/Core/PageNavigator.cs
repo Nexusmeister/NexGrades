@@ -8,7 +8,7 @@ using Wpf.Ui.Abstractions.Controls;
 namespace NexGrades.App.Core;
 
 /// <summary>
-/// Opens a page below the current one and hands a parameter to its view model, which receives it in
+/// Opens a page and hands a parameter to its view model, which receives it in
 /// <see cref="ViewModel.OnNavigatedToAsync(object?)"/>. It replaces per-page "edit request" singletons.
 /// It also guards leaving the current page: the shell asks it on every navigation and on the back button, and
 /// it consults <see cref="ViewModel.CanLeaveAsync(CancellationToken)"/> of the page being left.
@@ -67,7 +67,20 @@ public sealed partial class PageNavigator
     /// <see langword="true"/> when the navigation happened. It is <see langword="false"/> when the page being left
     /// vetoed it; if the user then confirms, the navigation is issued again by itself.
     /// </returns>
-    public bool NavigateWithHierarchy<TPage>(object? parameter = null)
+    public bool NavigateWithHierarchy<TPage>(object? parameter = null) =>
+        Open<TPage>(parameter, _navigation.NavigateWithHierarchy);
+
+    /// <summary>
+    /// Like <see cref="NavigateWithHierarchy{TPage}(object?)"/>, but for a page that has its own sidebar entry: it is
+    /// opened as the entry opens it, so back navigation still returns to the page left. Opening such a page with the
+    /// hierarchy would leave both entries highlighted, because WPF-UI then marks both as active.
+    /// </summary>
+    /// <typeparam name="TPage">A sidebar page that implements <see cref="INavigableView{T}"/>.</typeparam>
+    /// <param name="parameter">The value for the view model, or <see langword="null"/> for none.</param>
+    /// <returns>As for <see cref="NavigateWithHierarchy{TPage}(object?)"/>.</returns>
+    public bool Navigate<TPage>(object? parameter = null) => Open<TPage>(parameter, _navigation.Navigate);
+
+    private bool Open<TPage>(object? parameter, Func<Type, bool> open)
     {
         var viewModelType = typeof(TPage).GetInterfaces()
             .First(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(INavigableView<>))
@@ -76,11 +89,11 @@ public sealed partial class PageNavigator
         var version = NavigationParameters.Set(viewModelType, parameter);
 
         // Lets the guard re-issue exactly this call, parameter included, once the user confirms leaving.
-        _request = () => NavigateWithHierarchy<TPage>(parameter);
+        _request = () => Open<TPage>(parameter, open);
         _pendingParameter = parameter;
         try
         {
-            var navigated = _navigation.NavigateWithHierarchy(typeof(TPage));
+            var navigated = open(typeof(TPage));
             if (navigated)
             {
                 // The view model normally takes the value itself; this drops it if it never got to.
@@ -281,7 +294,8 @@ public sealed partial class PageNavigator
     /// current page needs to ask the user first, it cancels, and re-issues the navigation if the user agrees.
     /// </summary>
     /// <param name="fallbackReissue">
-    /// Re-issues the navigation when it did not come from <see cref="NavigateWithHierarchy{TPage}(object?)"/>
+    /// Re-issues the navigation when it did not come from <see cref="NavigateWithHierarchy{TPage}(object?)"/> or
+    /// <see cref="Navigate{TPage}(object?)"/>
     /// (for example a sidebar click); returns whether it navigated.
     /// </param>
     /// <returns><see langword="true"/> when the navigation must be cancelled.</returns>
