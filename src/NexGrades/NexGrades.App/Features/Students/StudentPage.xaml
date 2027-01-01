@@ -54,7 +54,7 @@
             </Style>
 
             <!-- A voided grade stays readable but recedes; the caption says why, so dimming is not the only signal. -->
-            <Style x:Key="DimWhenVoided" TargetType="FrameworkElement">
+            <Style x:Key="DimWhenVoided" TargetType="StackPanel">
                 <Style.Triggers>
                     <DataTrigger Binding="{Binding IsVoided}" Value="True">
                         <Setter Property="Opacity" Value="0.6"/>
@@ -311,51 +311,56 @@
                                             <DataTemplate DataType="{x:Type students:StudentSubjectRow}">
                                                 <StackPanel Margin="{StaticResource Ng.Margin.Section}"
                                                             AutomationProperties.Name="{Binding AutomationName}">
-                                                    <!-- The final grade and the average wrap below the name when the line is
-                                                         too narrow, as it is in German in a small window. -->
-                                                    <WrapPanel>
-                                                        <ui:TextBlock Margin="0,0,16,0"
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="Auto"/>
+                                                            <ColumnDefinition Width="Auto"/>
+                                                            <ColumnDefinition Width="*"/>
+                                                        </Grid.ColumnDefinitions>
+                                                        <ui:TextBlock Grid.Column="0"
                                                                       VerticalAlignment="Center"
                                                                       FontTypography="Subtitle"
-                                                                      TextWrapping="Wrap"
                                                                       Text="{Binding SubjectName}"/>
-                                                        <ui:Badge Margin="0,0,16,0"
+                                                        <ui:Badge Grid.Column="1"
+                                                                  Margin="8,0,0,0"
                                                                   VerticalAlignment="Center"
                                                                   Appearance="Caution"
                                                                   Content="{loc:Text Students_StudentPage_Exempt}"
                                                                   Visibility="{Binding IsExempt, Converter={StaticResource BooleanToVisibilityConverter}}"/>
-                                                        <!-- A DockPanel, not a horizontal StackPanel, so that the text can wrap. -->
-                                                        <DockPanel Margin="0,0,16,0"
-                                                                   VerticalAlignment="Center"
-                                                                   Focusable="False">
-                                                            <DockPanel.Style>
-                                                                <Style TargetType="DockPanel">
-                                                                    <Style.Triggers>
-                                                                        <DataTrigger Binding="{Binding FinalGradeText}" Value="">
-                                                                            <Setter Property="Visibility" Value="Collapsed"/>
-                                                                        </DataTrigger>
-                                                                    </Style.Triggers>
-                                                                </Style>
-                                                            </DockPanel.Style>
-                                                            <!-- Marks a final grade the teacher set by hand. -->
-                                                            <ui:SymbolIcon DockPanel.Dock="Left"
-                                                                           Margin="0,0,4,0"
-                                                                           VerticalAlignment="Center"
-                                                                           Symbol="Pin24"
-                                                                           Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                                                           Visibility="{Binding HasFinalGradeOverride, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+                                                        <StackPanel Grid.Column="2"
+                                                                    Margin="{StaticResource Ng.Margin.ColumnStart}"
+                                                                    HorizontalAlignment="Right"
+                                                                    VerticalAlignment="Center"
+                                                                    Orientation="Horizontal">
+                                                            <StackPanel Orientation="Horizontal"
+                                                                        Margin="0,0,16,0"
+                                                                        Focusable="False">
+                                                                <StackPanel.Style>
+                                                                    <Style TargetType="StackPanel">
+                                                                        <Style.Triggers>
+                                                                            <DataTrigger Binding="{Binding FinalGradeText}" Value="">
+                                                                                <Setter Property="Visibility" Value="Collapsed"/>
+                                                                            </DataTrigger>
+                                                                        </Style.Triggers>
+                                                                    </Style>
+                                                                </StackPanel.Style>
+                                                                <!-- Marks a final grade the teacher set by hand. -->
+                                                                <ui:SymbolIcon Margin="0,0,4,0"
+                                                                               VerticalAlignment="Center"
+                                                                               Symbol="Pin24"
+                                                                               Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                                                               Visibility="{Binding HasFinalGradeOverride, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+                                                                <ui:TextBlock VerticalAlignment="Center"
+                                                                              FontTypography="BodyStrong"
+                                                                              ToolTip="{Binding FinalGradeDescription}"
+                                                                              AutomationProperties.Name="{Binding FinalGradeDescription}"
+                                                                              Text="{Binding FinalGradeText, StringFormat={loc:Text Students_StudentPage_FinalGrade_Format}}"/>
+                                                            </StackPanel>
                                                             <ui:TextBlock VerticalAlignment="Center"
                                                                           FontTypography="BodyStrong"
-                                                                          TextWrapping="Wrap"
-                                                                          ToolTip="{Binding FinalGradeDescription}"
-                                                                          AutomationProperties.Name="{Binding FinalGradeDescription}"
-                                                                          Text="{Binding FinalGradeText, StringFormat={loc:Text Students_StudentPage_FinalGrade_Format}}"/>
-                                                        </DockPanel>
-                                                        <ui:TextBlock VerticalAlignment="Center"
-                                                                      FontTypography="BodyStrong"
-                                                                      TextWrapping="Wrap"
-                                                                      Text="{Binding SubjectAverageText, StringFormat={loc:Text Students_StudentPage_Average_Format}}"/>
-                                                    </WrapPanel>
+                                                                          Text="{Binding SubjectAverageText, StringFormat={loc:Text Students_StudentPage_Average_Format}}"/>
+                                                        </StackPanel>
+                                                    </Grid>
 
                                                     <ItemsControl ItemContainerStyle="{StaticResource Ng.ItemsControlItem.AutomationName}" Margin="{StaticResource Ng.Margin.Related}"
                                                                   IsTabStop="False"
@@ -374,7 +379,6 @@
                                                                             <WrapPanel Grid.Column="0" VerticalAlignment="Center">
                                                                                 <ui:TextBlock Margin="0,0,16,0"
                                                                                               FontTypography="BodyStrong"
-                                                                                              TextWrapping="Wrap"
                                                                                               Text="{Binding Name}"/>
                                                                                 <ui:TextBlock Margin="0,0,16,0"
                                                                                               FontTypography="Caption"
@@ -409,10 +413,8 @@
                                                                                             <ColumnDefinition Width="Auto"/>
                                                                                         </Grid.ColumnDefinitions>
 
-                                                                                        <!-- A DockPanel, so that a long title, label or comment wraps instead of being cut off. -->
-                                                                                        <DockPanel Grid.Column="0" Style="{StaticResource DimWhenVoided}">
-                                                                                            <ui:TextBlock DockPanel.Dock="Left"
-                                                                                                          MinWidth="40"
+                                                                                        <StackPanel Grid.Column="0" Orientation="Horizontal" Style="{StaticResource DimWhenVoided}">
+                                                                                            <ui:TextBlock MinWidth="40"
                                                                                                           VerticalAlignment="Top"
                                                                                                           FontTypography="BodyStrong"
                                                                                                           Text="{Binding Token}"/>
@@ -437,7 +439,7 @@
                                                                                                               Text="{Binding VoidedText}"
                                                                                                               Visibility="{Binding VoidedText, Converter={StaticResource NonEmptyStringToVisibilityConverter}}"/>
                                                                                             </StackPanel>
-                                                                                        </DockPanel>
+                                                                                        </StackPanel>
 
                                                                                         <StackPanel Grid.Column="1"
                                                                                                     Margin="8,0,0,0"
