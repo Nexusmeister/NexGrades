@@ -22,6 +22,7 @@ internal sealed partial class AppSession : IDisposable
     private readonly string _directory = Path.Combine(Path.GetTempPath(), $"nexgrades-ui-{Guid.NewGuid():N}");
     private readonly DateTimeOffset _started = DateTimeOffset.Now;
     private readonly string _testName;
+    private readonly List<string> _expectedWarnings = [];
     private Process? _process;
     private AutomationElement? _window;
 
@@ -102,11 +103,24 @@ internal sealed partial class AppSession : IDisposable
     {
         var log = ReadLog();
         Assert.True(log.Any(line => line.Contains("starting on", StringComparison.Ordinal)), "The log has no \"starting on\" line, so it shows nothing about this run.");
+        foreach (var warning in _expectedWarnings)
+        {
+            Assert.True(log.Any(line => IsWarning(line, warning)), $"The app did not log the expected warning '{warning}'.");
+        }
+
         var problems = log.Where(line => line.Contains("[ERR]", StringComparison.Ordinal)
             || line.Contains("[FTL]", StringComparison.Ordinal)
-            || line.Contains("[WRN] NexGrades.", StringComparison.Ordinal)).ToList();
+            || (line.Contains("[WRN] NexGrades.", StringComparison.Ordinal) && !_expectedWarnings.Any(warning => IsWarning(line, warning)))).ToList();
         Assert.True(problems.Count == 0, "The app logged errors or warnings:\n" + string.Join('\n', problems));
     }
+
+    /// <summary>
+    /// Expects the app to log this warning, because the test makes it refuse something. Without it the test fails.
+    /// </summary>
+    public void ExpectWarning(string message) => _expectedWarnings.Add(message);
+
+    private static bool IsWarning(string line, string message) =>
+        line.Contains("[WRN] NexGrades.", StringComparison.Ordinal) && line.Contains(message, StringComparison.Ordinal);
 
     /// <summary>Saves a screenshot of the app window as <c>&lt;theme&gt;-&lt;language&gt;-&lt;name&gt;.png</c>.</summary>
     public void Screenshot(string name)

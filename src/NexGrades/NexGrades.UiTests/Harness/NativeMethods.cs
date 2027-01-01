@@ -4,16 +4,19 @@ using System.Windows;
 
 namespace NexGrades.UiTests.Harness;
 
-/// <summary>The Win32 calls needed to place the app window and to copy the screen.</summary>
+/// <summary>The Win32 calls needed to place the app window, to use mouse and keyboard and to copy the screen.</summary>
 internal static class NativeMethods
 {
     public const int SourceCopy = 0x00CC0020;
     public const int ScreenWidth = 0;
     public const int ScreenHeight = 1;
 
+    private const uint KeyboardInput = 1;
+    private const uint KeyUp = 0x0002;
+    private const uint UnicodeKey = 0x0004;
+
     private const int LeftDown = 0x0002;
     private const int LeftUp = 0x0004;
-    private const int KeyUp = 0x0002;
 
     /// <summary>Places a window above all others.</summary>
     public static readonly IntPtr TopMost = -1;
@@ -39,16 +42,69 @@ internal static class NativeMethods
         MouseEvent(LeftUp, 0, 0, 0, 0);
     }
 
-    /// <summary>Presses and releases a key, given as its virtual key code. It goes to the focused control.</summary>
-    public static void PressKey(byte virtualKey)
+    /// <summary>Types text into whatever has the keyboard focus, independent of the keyboard layout.</summary>
+    public static void TypeText(string text) =>
+        Send([.. text.SelectMany(c => new[] { Key(0, c, UnicodeKey), Key(0, c, UnicodeKey | KeyUp) })]);
+
+    /// <summary>Presses and releases one key.</summary>
+    public static void PressKey(VirtualKey key) => Send([Key((ushort)key, '\0', 0), Key((ushort)key, '\0', KeyUp)]);
+
+    private static Input Key(ushort virtualKey, char character, uint flags) => new()
     {
-        KeyboardEvent(virtualKey, 0, 0, 0);
-        KeyboardEvent(virtualKey, 0, KeyUp, 0);
+        Type = KeyboardInput,
+        Data = new InputData { Keyboard = new KeyboardData { VirtualKey = virtualKey, ScanCode = character, Flags = flags } },
+    };
+
+    private static void Send(Input[] inputs)
+    {
+        if (SendInput((uint)inputs.Length, inputs, Marshal.SizeOf<Input>()) != inputs.Length)
+        {
+            throw new Win32Exception(Marshal.GetLastWin32Error(), "The keyboard input was not accepted.");
+        }
     }
 
-    [DllImport("user32.dll", EntryPoint = "keybd_event")]
+    [StructLayout(LayoutKind.Sequential)]
+    private struct Input
+    {
+        public uint Type;
+        public InputData Data;
+    }
+
+    [StructLayout(LayoutKind.Explicit)]
+    private struct InputData
+    {
+        [FieldOffset(0)]
+        public KeyboardData Keyboard;
+
+        // Never set. It is the largest member of the native union, so it gives the structure the size Windows checks.
+        [FieldOffset(0)]
+        public MouseData Mouse;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct KeyboardData
+    {
+        public ushort VirtualKey;
+        public ushort ScanCode;
+        public uint Flags;
+        public uint Time;
+        public nint ExtraInfo;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct MouseData
+    {
+        public int X;
+        public int Y;
+        public uint Data;
+        public uint Flags;
+        public uint Time;
+        public nint ExtraInfo;
+    }
+
+    [DllImport("user32.dll", SetLastError = true)]
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-    private static extern void KeyboardEvent(byte virtualKey, byte scanCode, int flags, nint extraInfo);
+    private static extern uint SendInput(uint count, [In] Input[] inputs, int size);
 
     [DllImport("user32.dll", SetLastError = true)]
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
