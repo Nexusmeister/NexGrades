@@ -1,5 +1,8 @@
 using System.Collections.Concurrent;
 using System.Windows.Automation;
+using Microsoft.EntityFrameworkCore;
+using NexGrades.Data;
+using NexGrades.Data.Entities;
 using NexGrades.UiTests.Harness;
 
 namespace NexGrades.UiTests;
@@ -125,6 +128,7 @@ public class NavigationTests
             app.Navigate("Nav.Students");
 
             Wait.Until("the event that Nav.Students is selected", () => selected.Contains("Nav.Students", StringComparer.Ordinal));
+            Assert.Contains("Nav.Students", selected);
         }
         finally
         {
@@ -142,7 +146,6 @@ public class NavigationTests
 
         app.Navigate("Nav.Students");
         app.WaitForText(app.Variant.Text("Core_DiscardChanges_Title"));
-        WaitForSelected(app, "Nav.Classes");
         app.ClickDialogButton(keepEditing);
         WaitUntilClosed(app, keepEditing);
         Assert.Equal("7x-Test", ((ValuePattern)app.Element("Class.Name").GetCurrentPattern(ValuePattern.Pattern)).Current.Value);
@@ -154,13 +157,141 @@ public class NavigationTests
         WaitForSelected(app, "Nav.Students");
     });
 
+    /// <summary>The year-end reminder on the Home page opens another sidebar page (#378).</summary>
+    [UiTheory]
+    [InlineData("Light")]
+    [InlineData("Dark")]
+    public Task Highlight_MarksOnlyTheOpenPage_AfterTheHomePageOpensTheSchoolYear(string theme) =>
+        AppSession.RunSeededAsync("navigation-highlight", new AppVariant(theme, "English"), SeedEndingYearAsync, app =>
+        {
+            _ = app.Element("Home.YearEnd.Open");
+            WaitForOnlyEntry(app, "Nav.Home");
+
+            app.Click("Home.YearEnd.Open");
+            _ = app.Element("SchoolYear.NextYear.Label");
+            WaitForOnlyEntry(app, "Nav.SchoolYear");
+            app.Screenshot("highlight-school-year");
+
+            app.Click(BackButton);
+            _ = app.Element("Home.YearEnd.Open");
+            WaitForOnlyEntry(app, "Nav.Home");
+
+            app.Click("Home.YearEnd.Open");
+            _ = app.Element("SchoolYear.NextYear.Label");
+            app.Navigate("Nav.Home");
+            _ = app.Element("Home.YearEnd.Open");
+            WaitForOnlyEntry(app, "Nav.Home");
+            app.Screenshot("highlight-home");
+
+            app.Navigate("Nav.Students");
+            _ = app.Element("Students.Grid");
+            WaitForOnlyEntry(app, "Nav.Students");
+        });
+
+    /// <summary>A grade book whose Active school year ends in a week, so the Home page shows the reminder.</summary>
+    private static async Task SeedEndingYearAsync(string databasePath)
+    {
+        var options = new DbContextOptionsBuilder<AppDbContext>().UseSqlite($"Data Source={databasePath};Pooling=False").Options;
+        await using var context = new AppDbContext(options);
+        await context.Database.MigrateAsync();
+        var end = DateTime.Today.AddDays(7);
+        _ = context.SchoolYears.Add(new SchoolYear
+        {
+            Label = "Testjahr",
+            StartDate = end.AddDays(-300),
+            EndDate = end,
+            Status = SchoolYearStatus.Active,
+        });
+        _ = await context.SaveChangesAsync();
+    }
+
+    /// <summary>Waits until this entry, and no other, is selected and drawn as highlighted.</summary>
+    private static void WaitForOnlyEntry(AppSession app, string navigation)
+    {
+        WaitForSelected(app, navigation);
+        Wait.Until($"{navigation} to be the only highlighted entry", () =>
+            Roots.All(root => app.IsHighlighted(root.Navigation) == string.Equals(root.Navigation, navigation, StringComparison.Ordinal)));
+    }
+
+    /// <summary>The dialog only stops mouse and keyboard, so UI Automation must not reach what lies behind it.</summary>
+    [UiFact]
+    public void Dialog_HidesWhatLiesBehindIt_FromUiAutomation() => Run("navigation-dialog", app =>
+    {
+        var keepEditing = app.Variant.Text("Common_KeepEditing");
+        app.Navigate("Nav.Classes");
+        app.Click("Classes.Add");
+        app.Type("Class.Name", "7x-Test");
+
+        // Found before the dialog opens, as a screen reader may have them.
+        var settings = app.Element("Nav.Settings");
+
+        app.Navigate("Nav.Students");
+        app.WaitForText(app.Variant.Text("Core_DiscardChanges_Title"));
+        app.WaitUntilGone("Nav.Students");
+        app.WaitUntilGone("Class.Name");
+        app.WaitUntilGone("Class.Save");
+        app.WaitUntilGone(BackButton);
+        app.Screenshot("dialog-over-class");
+
+        _ = Assert.Throws<ElementNotEnabledException>(((SelectionItemPattern)settings.GetCurrentPattern(SelectionItemPattern.Pattern)).Select);
+        _ = Assert.Throws<ElementNotEnabledException>(((InvokePattern)settings.GetCurrentPattern(InvokePattern.Pattern)).Invoke);
+
+        app.ClickDialogButton(keepEditing);
+        WaitUntilClosed(app, keepEditing);
+
+        // The page is still there with the typed name, and the focus is back where it was.
+        Assert.Equal("7x-Test", ((ValuePattern)app.Element("Class.Name").GetCurrentPattern(ValuePattern.Pattern)).Current.Value);
+        WaitForSelected(app, "Nav.Classes");
+        WaitForFocus(app, "Nav.Students");
+        Assert.True(app.Element("Class.Save").Current.IsEnabled);
+    });
+
+    /// <summary>
+    /// A confirmation that holds no unsaved input, so no leave check stands in the way: only the dialog itself keeps
+    /// Back and Alt+Left from changing the page under it.
+    /// </summary>
+    [UiFact]
+    public void Dialog_KeepsThePage_WhenGoingBackIsTried() => Run("navigation-dialog-back", app =>
+    {
+        var cancel = app.Variant.Text("Common_Cancel");
+        app.Navigate("Nav.Settings");
+        var back = app.Element(BackButton);
+
+        app.Click("Settings.Reset");
+        app.WaitForText(app.Variant.Text("Settings_Reset_Dialog_Title"));
+        app.WaitUntilGone("Settings.Theme");
+
+        // The Tab after Alt+Left shows that the app has handled both.
+        var button = Wait.Until("the focus in the dialog", () => AutomationElement.FocusedElement);
+        app.PressWithAlt(VirtualKey.Left);
+        app.Press(VirtualKey.Tab);
+        Wait.Until("the focus to move on", () => !button.Current.HasKeyboardFocus);
+
+        ((InvokePattern)back.GetCurrentPattern(InvokePattern.Pattern)).Invoke();
+
+        app.ClickDialogButton(cancel);
+        WaitUntilClosed(app, cancel);
+        _ = app.Element("Settings.Theme");
+        WaitForSelected(app, "Nav.Settings");
+
+        // The same Back works once the dialog is closed.
+        app.Click(BackButton);
+        _ = app.Element("Home.Welcome");
+        WaitForSelected(app, "Nav.Home");
+    });
+
     private static void Run(string testName, Action<AppSession> test) =>
         AppSession.Run(testName, AppVariant.Default, onboarding: false, test);
 
     /// <summary>Waits until this entry, and no other, is reported as selected.</summary>
-    private static void WaitForSelected(AppSession app, string navigation) =>
+    private static void WaitForSelected(AppSession app, string navigation)
+    {
         Wait.Until($"{navigation} to be the only selected entry", () =>
             Roots.All(root => app.IsSelected(root.Navigation) == string.Equals(root.Navigation, navigation, StringComparison.Ordinal)));
+
+        // The wait fails on its own; SonarCloud only counts an assertion of xUnit (S2699).
+        Assert.True(app.IsSelected(navigation));
+    }
 
     private static void WaitForFocus(AppSession app, string navigation) =>
         Wait.Until($"{navigation} to have the keyboard focus", () => app.Element(navigation).Current.HasKeyboardFocus);

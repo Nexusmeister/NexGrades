@@ -47,6 +47,22 @@ of paying for the same mistake again.
   changing either: they name the behaviour that differs.
 - **Repeat check:** none.
 
+### 2027-01-01: PR #398 (issue #392) UI Automation and open dialogs
+
+- **Cost and friction:** the issue asks for two things that do not fit together: nothing behind a dialog can be
+  activated, and no enabled state changes. WPF refuses a call on a held element only when it is disabled.
+- **Lessons:** read the WPF-UI source for a built-in switch first (`IsDisableSiblingsEnabled`), then check it against
+  what must not change.
+- **Review:** the refresh of the peer relied on its control type, and the test reset the cache itself, so it could not
+  show that; the Back refusal was tested only where the leave prompt already swallows Back.
+- **Repeat check:** "read the WPF-UI source first" also in PR #379.
+
+### 2027-01-01: PR #396 (issue #378) One highlighted sidebar entry
+
+- **Cost and friction:** none. The UI test was pushed alone first, to see in CI that it fails without the fix.
+- **Lessons:** what UI Automation does not tell (a highlight) can be read from the screen; prove such a test red once.
+- **Repeat check:** none.
+
 ### 2027-01-01: PR #395 (issue #380, part 2 of 2) Nested categories S3: the editor
 
 - **Cost and friction:** the App tests run only on Windows, so the editor logic was compiled into a throwaway Linux test

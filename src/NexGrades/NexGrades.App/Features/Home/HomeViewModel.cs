@@ -125,7 +125,7 @@ public sealed partial class HomeViewModel : ViewModel
     /// <summary>Opens the School year page and starts the end-of-year flow there.</summary>
     [RelayCommand]
     private void OpenEndOfYear() =>
-        _ = _navigator.NavigateWithHierarchy<SchoolYearPage>(SchoolYearPageRequest.StartEndOfYearFlow);
+        _ = _navigator.Navigate<SchoolYearPage>(SchoolYearPageRequest.StartEndOfYearFlow);
 
     /// <summary>
     /// Hides the reminder card until the next app start. While a refresh is in flight and no reminder year is known

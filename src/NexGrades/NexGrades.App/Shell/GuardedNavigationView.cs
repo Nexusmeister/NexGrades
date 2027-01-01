@@ -23,8 +23,9 @@ public sealed class GuardedNavigationView : NavigationView, INavigationView
 
     /// <summary>
     /// The sidebar entry the open page belongs to: its own entry, or that of the page it was opened from. The
-    /// <c>SelectedItem</c> and <c>IsActive</c> of WPF-UI are no substitute: when an overview page opens another one, the
-    /// first keeps the entry of the page that was left, and the second marks both.
+    /// <c>SelectedItem</c> and <c>IsActive</c> of WPF-UI are no substitute: when a sidebar page is opened with the
+    /// hierarchy, the first keeps the entry of the page that was left, and the second marks both. A sidebar page is
+    /// therefore opened with <see cref="PageNavigator.Navigate{TPage}(object?)"/>.
     /// </summary>
     internal NavigationViewItem? CurrentEntry { get; private set; }
 
@@ -52,7 +53,8 @@ public sealed class GuardedNavigationView : NavigationView, INavigationView
     /// <inheritdoc />
     protected override void OnBackButtonClick(object sender, RoutedEventArgs e)
     {
-        if (Guard?.TryGuardBack(GoBack) == true)
+        // A UI Automation client that found the button before a dialog opened can still press it.
+        if (DialogShield.IsBehindDialog(this) || Guard?.TryGuardBack(GoBack) == true)
         {
             return;
         }

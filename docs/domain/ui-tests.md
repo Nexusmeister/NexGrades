@@ -10,7 +10,7 @@ the real pages.
 | Test | What it shows |
 |---|---|
 | `StartupTests` | The app starts and the main window shows the Home page. |
-| `NavigationTests` | Every sidebar entry opens its page, in light and dark, English and German. Entries also open by the `Invoke` pattern, the mouse and the keyboard, the selected entry follows the page, and leaving unsaved input asks first. |
+| `NavigationTests` | Every sidebar entry opens its page, in light and dark, English and German. Entries also open by the `Invoke` pattern, the mouse and the keyboard, the selected entry follows the page, and leaving unsaved input asks first. Only the entry of the open page is drawn as highlighted, also after the Home page opened the School year page. What lies behind a dialog is not offered to UI Automation, and Back does nothing meanwhile. |
 | `OnboardingTests` | The first-start onboarding opens on an empty grade book and can be closed. |
 | `CoreFlowTests` | A class, a subject and a student can be created through the forms and are listed afterwards. |
 | `NestedCategoriesTests` | A category with grades is divided into subcategories on three levels. The grades stay in it, and the averages on the student page and the grade sheet are the hand-calculated ones. |
