@@ -37,6 +37,14 @@ of paying for the same mistake again.
 
 ## Entries
 
+### 2027-01-01: PR #424 (issue #413) Let a screen reader read and hear every InfoBar
+
+- **Cost and friction:** one build retry: an analyzer rejects `Dispatcher.BeginInvoke`, and the deferral it was for
+  turned out to be unnecessary.
+- **Lessons:** a WPF-UI control without an automation peer gets an app subclass and a source rule that bans the
+  original, so the fix cannot be skipped in a new view.
+- **Repeat check:** none.
+
 ### 2027-01-01: PR #414 (issue #412) Show the buttons of the lock bar and the update notice
 
 - **Cost and friction:** the buttons to unlock a closed year on a page had been missing since they were added, through a
