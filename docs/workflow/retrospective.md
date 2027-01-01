@@ -37,6 +37,12 @@ of paying for the same mistake again.
 
 ## Entries
 
+### 2027-01-01: PR #396 (issue #378) One highlighted sidebar entry
+
+- **Cost and friction:** none. The UI test was pushed alone first, to see in CI that it fails without the fix.
+- **Lessons:** what UI Automation does not tell (a highlight) can be read from the screen; prove such a test red once.
+- **Repeat check:** none.
+
 ### 2026-12-31: PR #379 (issues #362 and #328) Sidebar entries for UI Automation clients
 
 - **Cost and friction:** one red CI round. A new keyboard test assumed that the arrow keys move between sidebar entries;
