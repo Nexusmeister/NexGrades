@@ -68,6 +68,11 @@ internal sealed class GradeBook
         return assigned[0].Id;
     }
 
+    /// <summary>Adds a subject to the catalogue with these grade categories, without assigning it.</summary>
+    public async Task AddCatalogueSubjectAsync(string name, string shortCode, params (string Name, decimal Weight)[] categories) =>
+        _ = await new SubjectService(_factory, _clock).CreateSubjectAsync(
+            name, shortCode, [.. categories.Select(c => new BucketTemplateDraft(null, c.Name, c.Weight, IsArchived: false))]);
+
     public async Task<int> AddAssessmentAsync(int classSubjectId, string category, string title, DateOnly date)
     {
         await using var context = _factory.CreateDbContext();

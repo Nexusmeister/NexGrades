@@ -25,6 +25,19 @@ internal sealed partial class AppSession
         Wait.Until($"{entryName} to be checked", () => toggle.Current.ToggleState == ToggleState.On);
     }
 
+    /// <summary>Selects the radio button of this name in a named entry of a list.</summary>
+    public void SelectInEntry(string listAutomationId, string entryName, string buttonName) =>
+        Select(InEntry(listAutomationId, entryName, buttonName, ControlType.RadioButton), $"{buttonName} of {entryName}");
+
+    /// <summary>Waits until the combo box of this name in a named entry of a list shows the item as selected.</summary>
+    public void WaitForSelectionInEntry(string listAutomationId, string entryName, string comboBoxName, string itemName)
+    {
+        var selection = (SelectionPattern)InEntry(listAutomationId, entryName, comboBoxName, ControlType.ComboBox)
+            .GetCurrentPattern(SelectionPattern.Pattern);
+        Wait.Until($"{itemName} to be selected in {comboBoxName} of {entryName}", () =>
+            selection.Current.GetSelection().Any(item => string.Equals(item.Current.Name, itemName, StringComparison.Ordinal)));
+    }
+
     private AutomationElement InEntry(string listAutomationId, string entryName, string name, ControlType type)
     {
         var condition = new AndCondition(
