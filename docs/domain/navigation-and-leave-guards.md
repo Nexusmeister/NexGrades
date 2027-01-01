@@ -44,6 +44,9 @@ started without moving the keyboard focus, for example by a screen reader.
 ## What is guarded
 
 - **Sidebar:** the shell's `Navigating` handler in `MainWindow.xaml.cs` calls `PageNavigator.ShouldCancelNavigating`.
+  An entry opened through UI Automation, for example by a screen reader, takes the same way. It gets the focus first,
+  as with a click, so that a date still being typed counts as input
+  (see [accessibility](design-system.md#accessibility)).
 - **Back button:** `GuardedNavigationView` calls `PageNavigator.TryGuardBack` before its own back navigation.
 - **Alt+Left and the mouse back button:** `MainWindow.OnBrowseBackExecuting` (`Shell/MainWindow.LeaveGuards.cs`)
   previews `NavigationCommands.BrowseBack`. Any gesture that runs that command is guarded. The App binds no
@@ -94,6 +97,7 @@ See [Rules by area](../../AGENTS.md#rules-by-area) in `AGENTS.md`.
 - `NexGrades.App/Core/NavigationParameters.cs`
 - `NexGrades.App/Shell/MainWindow.LeaveGuards.cs`
 - `NexGrades.App/Shell/GuardedNavigationView.cs`
+- `NexGrades.App/Shell/NavigationEntryAutomationPeer.cs`
 - `NexGrades.App/Updates/UpdateNoticeViewModel.cs`
 
 ## Related
