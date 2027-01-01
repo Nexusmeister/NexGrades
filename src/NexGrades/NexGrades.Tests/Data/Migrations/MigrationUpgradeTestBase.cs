@@ -51,7 +51,7 @@ public abstract class MigrationUpgradeTestBase(string previousMigration, string 
         }
     }
 
-    protected async Task SeedPreviousVersionAsync()
+    protected virtual async Task SeedPreviousVersionAsync()
     {
         await using var context = new AppDbContext(Options());
         await context.GetService<IMigrator>().MigrateAsync(previousMigration);
