@@ -83,8 +83,9 @@ text as well as the English:
 
 - No fixed width on a button, a column or a label that only fits the English text. Use `MinWidth` or let the control
   size to its content.
-- Wrap a long label or a caption (`TextWrapping="Wrap"`) rather than clip it. A `ui:Button` or a column header can
-  grow.
+- Wrap a long label or a caption (`TextWrapping="Wrap"`) rather than clip it. It cannot wrap in a horizontal
+  `StackPanel`, which offers unlimited width: use a `WrapPanel`, a `DockPanel` or a `Grid` column.
+- A `ui:Button` or a column header can grow.
 - Check the window at about 900 × 600 with the German text, as well as the English text, under
   [Tests and checks](#tests-and-checks).
 

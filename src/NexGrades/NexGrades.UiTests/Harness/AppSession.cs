@@ -133,6 +133,11 @@ internal sealed partial class AppSession : IDisposable
         Screen.SaveWhenStill(area, Path.Combine(ArtifactDirectory, $"{Variant}-{name}.png"));
     }
 
+    /// <summary>Gives the window another size, for a test of a layout in a small window.</summary>
+    public void Resize(int width, int height) => Assert.True(
+        NativeMethods.SetWindowPos((IntPtr)Window.Current.NativeWindowHandle, NativeMethods.TopMost, 0, 0, width, height, 0),
+        "The window could not be resized.");
+
     /// <summary>The text of the settings file the app reads and writes, or an empty string while it cannot be read.</summary>
     public string ReadSettings()
     {
