@@ -17,36 +17,41 @@
         </ResourceDictionary>
     </UserControl.Resources>
 
-    <!-- A closed InfoBar takes no space, so the control collapses when the year is neither locked nor unlocked. -->
+    <!-- The buttons are beside the InfoBar, because the WPF-UI template does not show its Content. Nothing takes space
+         when the year is neither locked nor unlocked. -->
     <StackPanel>
-        <ui:InfoBar IsClosable="False"
-                    Severity="Warning"
-                    Title="{loc:Text Core_YearLock_Closed_Title}"
-                    Message="{Binding LockedMessage}"
-                    IsOpen="{Binding IsLocked, Mode=OneWay}">
-            <ui:InfoBar.Content>
-                <ui:Button Content="{loc:Text Core_YearLock_Unlock}"
-                           Icon="{ui:SymbolIcon LockOpen24}"
-                           ToolTip="{loc:Text Core_YearLock_Unlock_Tooltip}"
-                           AutomationProperties.Name="{loc:Text Core_YearLock_Unlock_A11y}"
-                           AutomationProperties.AutomationId="YearLock.Unlock"
-                           Command="{Binding UnlockCommand}"/>
-            </ui:InfoBar.Content>
-        </ui:InfoBar>
+        <DockPanel Visibility="{Binding IsLocked, Converter={StaticResource BooleanToVisibilityConverter}}">
+            <ui:Button DockPanel.Dock="Right"
+                       VerticalAlignment="Center"
+                       Content="{loc:Text Core_YearLock_Unlock}"
+                       Icon="{ui:SymbolIcon LockOpen24}"
+                       ToolTip="{loc:Text Core_YearLock_Unlock_Tooltip}"
+                       AutomationProperties.Name="{loc:Text Core_YearLock_Unlock_A11y}"
+                       AutomationProperties.AutomationId="YearLock.Unlock"
+                       Command="{Binding UnlockCommand}"/>
+            <ui:InfoBar Margin="{StaticResource Ng.Margin.InlineGap}"
+                        IsClosable="False"
+                        IsOpen="True"
+                        Severity="Warning"
+                        Title="{loc:Text Core_YearLock_Closed_Title}"
+                        Message="{Binding LockedMessage}"/>
+        </DockPanel>
 
-        <ui:InfoBar IsClosable="False"
-                    Severity="Informational"
-                    Title="{loc:Text Core_YearLock_Unlocked_Title}"
-                    Message="{Binding UnlockedMessage}"
-                    IsOpen="{Binding IsUnlocked, Mode=OneWay}">
-            <ui:InfoBar.Content>
-                <ui:Button Content="{loc:Text Core_YearLock_Relock}"
-                           Icon="{ui:SymbolIcon LockClosed24}"
-                           ToolTip="{loc:Text Core_YearLock_Relock_Tooltip}"
-                           AutomationProperties.Name="{loc:Text Core_YearLock_Relock_A11y}"
-                           AutomationProperties.AutomationId="YearLock.Relock"
-                           Command="{Binding RelockCommand}"/>
-            </ui:InfoBar.Content>
-        </ui:InfoBar>
+        <DockPanel Visibility="{Binding IsUnlocked, Converter={StaticResource BooleanToVisibilityConverter}}">
+            <ui:Button DockPanel.Dock="Right"
+                       VerticalAlignment="Center"
+                       Content="{loc:Text Core_YearLock_Relock}"
+                       Icon="{ui:SymbolIcon LockClosed24}"
+                       ToolTip="{loc:Text Core_YearLock_Relock_Tooltip}"
+                       AutomationProperties.Name="{loc:Text Core_YearLock_Relock_A11y}"
+                       AutomationProperties.AutomationId="YearLock.Relock"
+                       Command="{Binding RelockCommand}"/>
+            <ui:InfoBar Margin="{StaticResource Ng.Margin.InlineGap}"
+                        IsClosable="False"
+                        IsOpen="True"
+                        Severity="Informational"
+                        Title="{loc:Text Core_YearLock_Unlocked_Title}"
+                        Message="{Binding UnlockedMessage}"/>
+        </DockPanel>
     </StackPanel>
 </UserControl>
