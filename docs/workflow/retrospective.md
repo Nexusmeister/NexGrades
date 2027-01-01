@@ -37,6 +37,14 @@ of paying for the same mistake again.
 
 ## Entries
 
+### 2027-01-01: PR #411 (issue #370) Report and log the remaining view model failures
+
+- **Cost and friction:** App tests cannot run on Linux, so they were checked by CI only. A failed readiness read
+  turned out to show the "all clear" text with Continue enabled, which the issue did not name.
+- **Lessons:**
+  - When adding a failure path, check every text and command that reads the empty result as an answer.
+- **Repeat check:** none.
+
 ### 2027-01-01: PR #403 (issue #397) Wrap the final grade and long texts on the student page
 
 - **Cost and friction:** the reported label had siblings: grade rows and the School year messages had the same
