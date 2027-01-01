@@ -159,10 +159,10 @@
                                   FontTypography="BodyStrong"
                                   TextWrapping="Wrap"
                                   Margin="{StaticResource Ng.Margin.Related}" />
-                    <ui:InfoBar IsClosable="False"
-                                Severity="Warning"
-                                Message="{Binding ViewModel.TemplateIssueText}"
-                                IsOpen="{Binding ViewModel.HasTemplateIssue, Mode=OneWay}" />
+                    <ds:AccessibleInfoBar IsClosable="False"
+                                          Severity="Warning"
+                                          Message="{Binding ViewModel.TemplateIssueText}"
+                                          IsOpen="{Binding ViewModel.HasTemplateIssue, Mode=OneWay}" />
 
                     <StackPanel Visibility="{Binding ViewModel.HasArchivedTemplates, Converter={StaticResource BooleanToVisibilityConverter}}">
                         <ui:TextBlock FontTypography="BodyStrong"

@@ -45,6 +45,15 @@ of paying for the same mistake again.
   - When a stored date moves into the future, check every filter that compares it with the clock.
 - **Repeat check:** PR #421.
 
+### 2027-01-01: PR #424 (issue #413) Let a screen reader read and hear every InfoBar
+
+- **Cost and friction:** one build retry: an analyzer rejects `Dispatcher.BeginInvoke`, and the deferral it was for
+  turned out to be unnecessary. Two CI fix rounds for the new tests, which run only in CI: a peer reports
+  an element only while it is shown, and WPF-UI collapses a closed bar.
+- **Lessons:** a WPF-UI control without an automation peer gets an app subclass and a source rule that bans the
+  original, so the fix cannot be skipped in a new view.
+- **Repeat check:** none.
+
 ### 2027-01-01: PR #426 (issue #417) Readable Transparent buttons in the dark theme
 
 - **Cost and friction:** the cause was not the missing foreground the issue pointed at: the implicit style of the #289
