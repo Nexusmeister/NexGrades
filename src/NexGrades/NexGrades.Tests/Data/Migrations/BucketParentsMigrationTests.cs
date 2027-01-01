@@ -149,10 +149,10 @@ public sealed class BucketParentsMigrationTests() : MigrationUpgradeTestBase(Pre
     }
 
     // A killed process leaves the database and its write-ahead log as they are in the middle of the migration. The
-    // data is rolled back, but EF Core's migration lock row was committed before and stays, and the next start waits
-    // for it. That holds for every migration since EF Core 9 and is not solved here.
+    // data is rolled back, but EF Core's migration lock row was committed before and stays; the next start sees that
+    // nobody holds it and removes it.
     [Fact]
-    public async Task Migrate_RepeatsCleanly_FromTheFilesOfAKilledMigration_OnceTheLockRowIsRemoved()
+    public async Task RunAsync_RepeatsTheMigration_FromTheFilesOfAKilledOne()
     {
         await SeedPreviousVersionAsync();
         var before = await DumpAsync(DatabasePath);
@@ -173,11 +173,9 @@ public sealed class BucketParentsMigrationTests() : MigrationUpgradeTestBase(Pre
         AssertSameData(before, await DumpAsync(copy, before));
         Assert.Single(await QueryAsync(copy, "SELECT Id FROM __EFMigrationsLock"));
 
-        await QueryAsync(copy, "DELETE FROM __EFMigrationsLock");
-        await using (var context = new AppDbContext(OptionsFor(copy)))
-        {
-            await context.Database.MigrateAsync();
-        }
+        await new DatabaseMigrationService(new Factory(OptionsFor(copy)), NullLogger<DatabaseMigrationService>.Instance).RunAsync();
+
+        Assert.Empty(await QueryAsync(copy, "SELECT Id FROM __EFMigrationsLock"));
 
         Assert.True(await HasParentIdAsync(copy, "GradeBuckets"));
         AssertSameData(before, await DumpAsync(copy, before));
