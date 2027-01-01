@@ -9,9 +9,6 @@ public class NavigationTests
     /// <summary>The back button of the WPF-UI template.</summary>
     private const string BackButton = "NavigationBackButton";
 
-    private const byte TabKey = 0x09;
-    private const byte SpaceKey = 0x20;
-
     /// <summary>Each sidebar entry and an element that only its page has.</summary>
     private static readonly (string Page, string Navigation, string Marker)[] Roots =
     [
@@ -85,11 +82,11 @@ public class NavigationTests
         app.Element("Nav.Home").SetFocus();
         WaitForFocus(app, "Nav.Home");
 
-        NativeMethods.PressKey(TabKey);
+        app.Press(VirtualKey.Tab);
         WaitForFocus(app, "Nav.Students");
         WaitForSelected(app, "Nav.Home");
 
-        NativeMethods.PressKey(SpaceKey);
+        app.Press(VirtualKey.Space);
         _ = app.Element("Students.Grid");
         WaitForSelected(app, "Nav.Students");
     });
