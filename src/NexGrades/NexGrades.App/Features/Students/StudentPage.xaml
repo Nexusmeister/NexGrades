@@ -374,6 +374,7 @@
                                                                             <WrapPanel Grid.Column="0" VerticalAlignment="Center">
                                                                                 <ui:TextBlock Margin="0,0,16,0"
                                                                                               FontTypography="BodyStrong"
+                                                                                              TextWrapping="Wrap"
                                                                                               Text="{Binding Name}"/>
                                                                                 <ui:TextBlock Margin="0,0,16,0"
                                                                                               FontTypography="Caption"
