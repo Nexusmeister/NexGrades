@@ -137,6 +137,13 @@ internal sealed partial class AppSession
         NativeMethods.PressKey(key);
     }
 
+    /// <summary>Presses a key with Alt held at the keyboard focus, which must be in the app.</summary>
+    public void PressWithAlt(VirtualKey key)
+    {
+        WaitForKeyboard();
+        NativeMethods.PressWithAlt(key);
+    }
+
     private void WaitForKeyboard() =>
         Wait.Until("the app to have the keyboard focus", () => AutomationElement.FocusedElement?.Current.ProcessId == _process!.Id);
 
