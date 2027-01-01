@@ -57,6 +57,23 @@ internal sealed partial class AppSession
             .FirstOrDefault(button => !button.Current.AutomationId.Contains('.', StringComparison.Ordinal) && button.Current.IsEnabled)));
     }
 
+    /// <summary>Does something that loses typed input, expects this question and chooses to keep the input.</summary>
+    public void KeepEditing(string messageKey, Action action)
+    {
+        var keepEditing = Variant.Text("Common_KeepEditing");
+        action();
+        WaitForText(Variant.Text(messageKey));
+        ClickDialogButton(keepEditing);
+        Wait.Until("the dialog to close", () => !HasText(keepEditing));
+    }
+
+    /// <summary>Does something that loses typed input and chooses to discard it.</summary>
+    public void Discard(Action action)
+    {
+        action();
+        ClickDialogButton(Variant.Text("Common_Discard"));
+    }
+
     /// <summary>
     /// Clicks the element with the mouse, for a test of the mouse itself or an element that offers UI Automation no way to
     /// operate it. Use a pattern wherever the element has one.

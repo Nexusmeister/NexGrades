@@ -22,18 +22,18 @@ public class AssessmentFormTests
         {
             sheet.Open();
             app.Type(NewTitle, "New title");
-            KeepEditing(app, "Grades_GradeSheet_Leave_Message", () => app.Navigate("Nav.Students"));
+            app.KeepEditing("Grades_GradeSheet_Leave_Message", () => app.Navigate("Nav.Students"));
             app.WaitForValue(NewTitle, "New title");
             app.Type(NewTitle, string.Empty);
 
             sheet.BeginEditAssessment(sheet.Assessment("Test B"));
             app.WaitForValue(EditTitle, "Test B");
             app.Type(EditTitle, "Changed title");
-            KeepEditing(app, "Grades_GradeSheet_Leave_Message", () => app.Click("GradeSheet.Back"));
+            app.KeepEditing("Grades_GradeSheet_Leave_Message", () => app.Click("GradeSheet.Back"));
             app.WaitForValue(EditTitle, "Changed title");
 
             // Another assessment would replace the typed title, so that asks as well.
-            KeepEditing(app, "Grades_EditAssessment_Replace_Message", () => sheet.BeginEditAssessment(sheet.Assessment("Test A")));
+            app.KeepEditing("Grades_EditAssessment_Replace_Message", () => sheet.BeginEditAssessment(sheet.Assessment("Test A")));
             app.WaitForValue(EditTitle, "Changed title");
             sheet.BeginEditAssessment(sheet.Assessment("Test A"));
             app.ClickDialogButton(variant.Text("Common_Discard"));
@@ -91,14 +91,4 @@ public class AssessmentFormTests
             sheet.WaitForColumn(column, exists: false);
             Assert.Equal("Test B", app.Read(db => db.Assessments.Single(a => a.VoidedOn != null).Title));
         });
-
-    /// <summary>Does something that loses typed input, expects this question and chooses to keep the input.</summary>
-    private static void KeepEditing(AppSession app, string messageKey, Action action)
-    {
-        var keepEditing = app.Variant.Text("Common_KeepEditing");
-        action();
-        app.WaitForText(app.Variant.Text(messageKey));
-        app.ClickDialogButton(keepEditing);
-        Wait.Until("the dialog to close", () => !app.HasText(keepEditing));
-    }
 }

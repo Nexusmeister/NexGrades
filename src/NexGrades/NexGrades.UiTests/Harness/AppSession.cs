@@ -23,6 +23,7 @@ internal sealed partial class AppSession : IDisposable
     private readonly DateTimeOffset _started = DateTimeOffset.Now;
     private readonly string _testName;
     private readonly List<string> _expectedWarnings = [];
+    private int _starts;
     private Process? _process;
     private AutomationElement? _window;
 
@@ -96,13 +97,14 @@ internal sealed partial class AppSession : IDisposable
     }
 
     /// <summary>
-    /// The log must show this start and no error, nor a warning of the app itself: a page that fails to load often
+    /// The log must show every start and no error, nor a warning of the app itself: a page that fails to load often
     /// only logs a warning and looks empty. Warnings of libraries are allowed.
     /// </summary>
     private void AssertCleanLog()
     {
         var log = ReadLog();
-        Assert.True(log.Any(line => line.Contains("starting on", StringComparison.Ordinal)), "The log has no \"starting on\" line, so it shows nothing about this run.");
+        var starts = log.Count(line => line.Contains("starting on", StringComparison.Ordinal));
+        Assert.True(starts == _starts, $"The log has {starts} \"starting on\" lines instead of {_starts}, so it does not show this run.");
         foreach (var warning in _expectedWarnings)
         {
             var expected = _expectedWarnings.Count(w => string.Equals(w, warning, StringComparison.Ordinal));
@@ -205,7 +207,27 @@ internal sealed partial class AppSession : IDisposable
         }
 
         File.WriteAllText(SettingsPath, JsonSerializer.Serialize(settings));
+        Launch();
+    }
 
+    /// <summary>
+    /// Closes the window as a user does, waits until the app has ended by itself and starts it again on the same
+    /// database and settings.
+    /// </summary>
+    public void Restart()
+    {
+        var process = _process ?? throw new InvalidOperationException("The app is not started.");
+        ((WindowPattern)Window.GetCurrentPattern(WindowPattern.Pattern)).Close();
+        Wait.Until("the app to end after its window was closed", () => process.HasExited);
+        Assert.Equal(0, process.ExitCode);
+        process.Dispose();
+        _process = null;
+        _window = null;
+        Launch();
+    }
+
+    private void Launch()
+    {
         var appPath = AppPath();
         var start = new ProcessStartInfo(appPath) { UseShellExecute = false, WorkingDirectory = _directory };
         start.Environment["DOTNET_ENVIRONMENT"] = "Development";
@@ -213,6 +235,7 @@ internal sealed partial class AppSession : IDisposable
         start.Environment["Settings__FilePath"] = SettingsPath;
         _ = start.Environment.Remove("OTEL_EXPORTER_OTLP_ENDPOINT");
         _process = Process.Start(start) ?? throw new InvalidOperationException($"{appPath} did not start.");
+        _starts++;
 
         _window = Wait.Until("the main window", FindMainWindow, StartTimeout);
         Assert.True(File.Exists(DatabasePath), "The app did not use the throwaway database.");

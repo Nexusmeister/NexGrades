@@ -18,6 +18,20 @@ internal sealed record SheetPlan(int WrittenWeight, string[] Written, string[] O
 
     private const int DaysBetweenAssessments = 7;
 
+    /// <summary>
+    /// The last day of the school year, for a year that is ending or over. Without it, it is the year that contains today.
+    /// </summary>
+    public DateOnly? LastDay { get; init; }
+
+    /// <summary>The name the class has in the next year, if the year is closed already. Otherwise it is still Active.</summary>
+    public string? ClosedAndRolledForwardAs { get; init; }
+
+    /// <summary>Adds what a scenario needs besides the sheet: gets the book, the id of the class and of its subject.</summary>
+    public Func<GradeBook, int, int, Task>? More { get; init; }
+
+    /// <summary>The label of the school year; known once the database is seeded.</summary>
+    public string YearLabel { get; private set; } = string.Empty;
+
     /// <summary>The first day of the school year; known once the database is seeded.</summary>
     public DateOnly FirstDay { get; private set; }
 
@@ -30,8 +44,9 @@ internal sealed record SheetPlan(int WrittenWeight, string[] Written, string[] O
     /// <summary>Fills a new database with this plan.</summary>
     public async Task SeedAsync(string databasePath)
     {
-        var book = await GradeBook.CreateAsync(databasePath);
+        var book = await GradeBook.CreateAsync(databasePath, LastDay);
         FirstDay = book.FirstDay;
+        YearLabel = book.YearLabel;
 
         var classId = await book.AddClassAsync(ClassName);
         var subjectId = await book.AddSubjectAsync(
@@ -69,6 +84,16 @@ internal sealed record SheetPlan(int WrittenWeight, string[] Written, string[] O
             {
                 await book.ExemptAsync(subjectId, studentId);
             }
+        }
+
+        if (More is not null)
+        {
+            await More(book, classId, subjectId);
+        }
+
+        if (ClosedAndRolledForwardAs is { } nextName)
+        {
+            await book.CloseYearAsync(classId, nextName);
         }
     }
 }

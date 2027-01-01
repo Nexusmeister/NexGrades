@@ -20,6 +20,16 @@ internal sealed class StudentGradesSteps(AppSession app)
         app.WaitForEntry(List, SheetPlan.SubjectName);
     }
 
+    /// <summary>Whether the tab offers to add a grade to a category right now.</summary>
+    public bool OffersToAdd(string category) => app.OffersInEntry(List, category, Variant.Text("Students_StudentPage_AddGrade"));
+
+    /// <summary>Shows the grades and notes of this school year instead of the Active one.</summary>
+    public void ShowYear(string yearLabel)
+    {
+        app.Choose("Student.SchoolYear", yearLabel);
+        app.WaitForSelection("Student.SchoolYear", yearLabel);
+    }
+
     /// <summary>The name of the row of a grade that belongs to no assessment.</summary>
     public string Grade(string token, DateOnly date) =>
         Variant.Format("Students_Grades_Row_A11y_Format", token, date.ToString("d", Variant.FormatCulture));
