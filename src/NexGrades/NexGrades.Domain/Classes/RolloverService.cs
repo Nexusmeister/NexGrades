@@ -15,7 +15,7 @@ namespace NexGrades.Domain.Classes;
 /// guided end-of-year flow.
 /// </summary>
 /// <param name="contextFactory">Creates the short-lived context that each public method opens.</param>
-/// <param name="clock">Source of "now" for deciding which enrollments are active and for their new join date.</param>
+/// <param name="clock">Source of "now" for deciding which enrollments are active.</param>
 /// <remarks>Opens a short-lived context per call; see <see cref="EnrollmentService"/> for why.</remarks>
 public sealed class RolloverService(IDbContextFactory<AppDbContext> contextFactory, IClock clock)
 {
@@ -26,7 +26,9 @@ public sealed class RolloverService(IDbContextFactory<AppDbContext> contextFacto
     /// <em>current</em> <see cref="BucketTemplate"/> rows, not the old snapshot), and subject participation
     /// overrides for the students who carried over. Unassigned subject instances are not carried forward. A carried
     /// subject that has no active template first gets the default one, as on assignment, so the new subject instance
-    /// has a bucket to grade in.
+    /// has a bucket to grade in. A carried enrollment starts on the first day of the target year, whenever the rollover
+    /// happens, so that a year that is ended late takes grades from its first day on. A student who really joined later
+    /// is corrected with <see cref="EnrollmentService.UpdateJoinedOnAsync"/>.
     /// </summary>
     /// <param name="classInstanceId">The Active class instance to roll forward.</param>
     /// <param name="targetSchoolYearId">The Planned school year that receives the new class instance.</param>
@@ -71,7 +73,7 @@ public sealed class RolloverService(IDbContextFactory<AppDbContext> contextFacto
                     $"Class instance {classInstanceId} is not Active (current status: {oldInstance.Status}); it has already been rolled forward or archived.");
             }
 
-            await EnsureTargetYearAsync(context, oldInstance, targetSchoolYearId, cancellationToken);
+            var targetYear = await EnsureTargetYearAsync(context, oldInstance, targetSchoolYearId, cancellationToken);
 
             name = EnsureChangedNameLength(name, oldInstance.Name);
 
@@ -95,7 +97,7 @@ public sealed class RolloverService(IDbContextFactory<AppDbContext> contextFacto
             await context.SaveChangesAsync(cancellationToken);
 
             var carriedStudentIds = await CarryForwardEnrollmentsAsync(
-                context, oldInstance, newInstance.Id, targetSchoolYearId, cancellationToken);
+                context, oldInstance, newInstance.Id, targetYear, cancellationToken);
 
             await CopySubjectInstancesAsync(context, oldInstance, newInstance.Id, carriedStudentIds, templateName, cancellationToken);
 
@@ -107,9 +109,10 @@ public sealed class RolloverService(IDbContextFactory<AppDbContext> contextFacto
 
     /// <summary>
     /// Checks that <paramref name="oldInstance"/> may roll into <paramref name="targetSchoolYearId"/>: the year
-    /// exists, is Planned and starts after the class's own year, and the cohort has no class there yet.
+    /// exists, is Planned and starts after the class's own year, and the cohort has no class there yet. Returns the
+    /// target year.
     /// </summary>
-    private static async Task EnsureTargetYearAsync(
+    private static async Task<SchoolYear> EnsureTargetYearAsync(
         AppDbContext context, ClassInstance oldInstance, int targetSchoolYearId, CancellationToken cancellationToken)
     {
         var sourceYear = await context.SchoolYears.AsNoTracking()
@@ -137,6 +140,8 @@ public sealed class RolloverService(IDbContextFactory<AppDbContext> contextFacto
             throw new InvariantViolationException(
                 $"The class group of class instance {oldInstance.Id} already has a class in school year {targetSchoolYearId}.");
         }
+
+        return targetYear;
     }
 
     /// <summary>
@@ -152,10 +157,10 @@ public sealed class RolloverService(IDbContextFactory<AppDbContext> contextFacto
         {
             await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
 
-            if (!await context.SchoolYears.AsNoTracking().AnyAsync(sy => sy.Id == schoolYearId, cancellationToken))
-            {
-                throw new InvariantViolationException($"School year {schoolYearId} does not exist.");
-            }
+            var year = await context.SchoolYears.AsNoTracking()
+                .FirstOrDefaultAsync(sy => sy.Id == schoolYearId, cancellationToken)
+                ?? throw new InvariantViolationException($"School year {schoolYearId} does not exist.");
+            var membersAsOf = MembersAsOf(year);
 
             var classInstances = await context.ClassInstances.AsNoTracking()
                 .Where(ci => ci.SchoolYearId == schoolYearId)
@@ -185,7 +190,7 @@ public sealed class RolloverService(IDbContextFactory<AppDbContext> contextFacto
                     successors.TryGetValue(ci.ClassGroupId, out var successor);
                     var carryOver = ci.Status switch
                     {
-                        ClassInstanceStatus.Active => ci.Enrollments.Count(e => EnrollmentActivity.IsActive(e, clock)),
+                        ClassInstanceStatus.Active => ci.Enrollments.Count(e => EnrollmentActivity.IsActive(e, membersAsOf)),
                         ClassInstanceStatus.RolledForward => successor?.Enrollments.Count ?? 0,
                         _ => 0,
                     };
@@ -203,34 +208,45 @@ public sealed class RolloverService(IDbContextFactory<AppDbContext> contextFacto
         });
 
     /// <summary>
+    /// The instant that decides who is a member of a class of <paramref name="year"/> when it is rolled forward:
+    /// now, but not before the year's first day. A year that is ended early is Active before it starts, and the
+    /// enrollments that a rollover gave it begin on that first day.
+    /// </summary>
+    private DateTime MembersAsOf(SchoolYear year) => clock.Now > year.StartDate.Date ? clock.Now : year.StartDate.Date;
+
+    /// <summary>
     /// Step 3 of the rollover: carries forward active enrollments into the new instance, going through the
-    /// same invariant check used by <see cref="EnrollmentService"/>. Returns the ids of the carried students.
+    /// same invariant check used by <see cref="EnrollmentService"/>. Each new enrollment starts on the first day of
+    /// <paramref name="targetYear"/>. Returns the ids of the carried students.
     /// </summary>
     private async Task<HashSet<int>> CarryForwardEnrollmentsAsync(
         AppDbContext context,
         ClassInstance oldInstance,
         int newInstanceId,
-        int targetSchoolYearId,
+        SchoolYear targetYear,
         CancellationToken cancellationToken)
     {
-        var activeEnrollments = oldInstance.Enrollments
-            .Where(e => EnrollmentActivity.IsActive(e, clock))
+        var sourceYear = await context.SchoolYears.AsNoTracking()
+            .FirstAsync(sy => sy.Id == oldInstance.SchoolYearId, cancellationToken);
+        var membersAsOf = MembersAsOf(sourceYear);
+        var carried = oldInstance.Enrollments
+            .Where(e => EnrollmentActivity.IsActive(e, membersAsOf))
             .ToList();
 
-        foreach (var enrollment in activeEnrollments)
+        foreach (var enrollment in carried)
         {
             await EnrollmentInvariants.EnsureNoConflictingEnrollmentAsync(
-                context, enrollment.StudentId, targetSchoolYearId, cancellationToken);
+                context, enrollment.StudentId, targetYear.Id, cancellationToken);
 
             context.Enrollments.Add(new Enrollment
             {
                 StudentId = enrollment.StudentId,
                 ClassInstanceId = newInstanceId,
-                JoinedOn = clock.Now,
+                JoinedOn = targetYear.StartDate.Date,
             });
         }
 
-        return [.. activeEnrollments.Select(e => e.StudentId)];
+        return [.. carried.Select(e => e.StudentId)];
     }
 
     /// <summary>

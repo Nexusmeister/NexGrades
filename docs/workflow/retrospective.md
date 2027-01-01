@@ -40,9 +40,18 @@ of paying for the same mistake again.
 ### 2027-01-01: PR #424 (issue #413) Let a screen reader read and hear every InfoBar
 
 - **Cost and friction:** one build retry: an analyzer rejects `Dispatcher.BeginInvoke`, and the deferral it was for
-  turned out to be unnecessary.
+  turned out to be unnecessary. Two CI fix rounds for the new tests, which run only in CI: a peer reports
+  an element only while it is shown, and WPF-UI collapses a closed bar.
 - **Lessons:** a WPF-UI control without an automation peer gets an app subclass and a source rule that bans the
   original, so the fix cannot be skipped in a new view.
+- **Repeat check:** none.
+
+### 2027-01-01: PR #421 (issue #415) Rolled-forward students join on the first day of the new year
+
+- **Cost and friction:** a first version carried every student who had not left, which broke an existing test; the
+  rule was narrowed instead. One pause at a usage limit. No nested agents: one agent did all role steps.
+- **Lessons:**
+  - When a stored date moves into the future, check every filter that compares it with the clock.
 - **Repeat check:** none.
 
 ### 2027-01-01: PR #414 (issue #412) Show the buttons of the lock bar and the update notice

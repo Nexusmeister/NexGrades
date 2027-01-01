@@ -22,6 +22,9 @@ enrollment is active from that date on, inclusive. `LeftOn` is the day the stude
 longer active from that date on, and it is null while the student is still enrolled. A student who left keeps
 the enrollment row.
 
+A new student added by `StudentService` joins on the day they are added. An enrollment that a rollover creates joins on
+the first day of the new school year; see below.
+
 A student has at most one enrollment per school year. The rule spans every class instance of that year. The
 database cannot express it as a unique constraint without a denormalized `SchoolYearId` column on
 `Enrollment`, and the model deliberately has none (see
@@ -33,6 +36,24 @@ of the student in that year. `EnrollmentService`, `StudentService` and the rollo
 The check counts every enrollment row of that year, including one that has ended (`LeftOn` is set). A student
 who left a class cannot be enrolled in another class of the same school year. They can be enrolled again in the
 next school year. Changing classes mid-year is not supported at the moment; it is a possible future enhancement.
+
+## Joined date after a rollover
+
+A [rollover](classes-cohorts-and-rollover.md#rollover) sets `JoinedOn` to the first day of the target school year,
+date-only. It does so whenever the rollover runs: before the new year begins, on its first day, or weeks into it. A
+class that moves up is the same cohort, so its students are members from the start of the year, and assessments from
+that day on can be graded even when the old year is ended late. A student who really joined later is corrected by
+hand. This is a decision the owner can reverse (issue #415).
+
+Enrollments that are already stored are not changed, because the app never silently alters a record. A class that was
+rolled forward by an earlier version can therefore still carry the day of the rollover as its joined date, and cells of
+earlier assessments then say that the student was not enrolled. The way round is to open the class page and change the
+joined date of each affected student to the first day of the school year. A date before the first day, left by a year
+that was ended early, does no harm: every assessment and grade of the year is on or after the first day.
+
+The joined date is a copy of the start date at the time of the rollover. Editing the start date of the planned year
+afterwards (see [School year lifecycle](school-year-lifecycle.md#editing-the-planned-year)) does not move it. After
+moving the start to an earlier day, correct the joined dates on the class page.
 
 ## Changing the joined date
 
