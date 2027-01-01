@@ -321,6 +321,32 @@ public sealed class DatabaseBackupServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task CreateBackupAsync_KeepsTheRetainedBackup_WhenItIsNeitherTheOldestNorAmongTheNewest()
+    {
+        // The oldest backup of the version is one a database reset took long before the unfinished migration.
+        var paths = Enumerable.Range(1, 7).Select(i => CreateBackupFile(new DateTime(2026, 1, i, 8, 0, 0), "1.2.0")).ToList();
+
+        var path = await CreateService().CreateBackupAsync(BackupDirectory, "1.2.0", paths[1]);
+
+        Assert.Equal(
+            new[] { paths[0], paths[1], paths[5], paths[6], path }.Order(StringComparer.Ordinal),
+            Directory.EnumerateFiles(BackupDirectory).Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public async Task CreateBackupAsync_KeepsFiveBackups_WhenTheRetainedBackupIsInAnotherFolder()
+    {
+        for (var i = 1; i <= 7; i++)
+        {
+            _ = CreateBackupFile(new DateTime(2026, 1, i, 8, 0, 0));
+        }
+
+        _ = await CreateService().CreateBackupAsync(BackupDirectory, "1.2.0", Path.Combine(_root, "elsewhere", "app-20260101-080000-v1.2.0.db"));
+
+        Assert.Equal(DatabaseBackupService.RetainedBackupCount, Directory.EnumerateFiles(BackupDirectory).Count());
+    }
+
+    [Fact]
     public async Task CreateBackupAsync_PrunesBackupsOfOtherVersionsNormally_WhenOnlyTheNewBackupHasTheVersion()
     {
         for (var i = 1; i <= 6; i++)
