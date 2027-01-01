@@ -1,6 +1,4 @@
-using System.Windows.Automation;
 using System.Windows.Controls;
-using System.Windows.Media;
 using NexGrades.App.Tests.TestSupport;
 using NexGrades.Domain.Grading;
 using Wpf.Ui.Controls;
@@ -74,24 +72,5 @@ public class GradeSheetAssessmentFormTests
 
     private static string? Chosen(ComboBox category) => (category.SelectedItem as GradeSheetBucket)?.Name;
 
-    private static ComboBox CategoryBox(GradeSheetPageHost host) =>
-        Descendants<ComboBox>(host.Page).Single(c => AutomationProperties.GetAutomationId(c) == "GradeSheet.AddAssessment.Category");
-
-    private static IEnumerable<T> Descendants<T>(System.Windows.DependencyObject root)
-        where T : System.Windows.DependencyObject
-    {
-        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
-        {
-            var child = VisualTreeHelper.GetChild(root, i);
-            if (child is T match)
-            {
-                yield return match;
-            }
-
-            foreach (var nested in Descendants<T>(child))
-            {
-                yield return nested;
-            }
-        }
-    }
+    private static ComboBox CategoryBox(GradeSheetPageHost host) => host.Find<ComboBox>("GradeSheet.AddAssessment.Category");
 }
