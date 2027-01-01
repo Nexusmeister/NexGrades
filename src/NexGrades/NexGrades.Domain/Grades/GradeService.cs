@@ -179,9 +179,10 @@ public sealed class GradeService(IDbContextFactory<AppDbContext> contextFactory,
         });
 
     /// <summary>Voids an active grade so it no longer counts toward any average. The grade is kept.</summary>
+    /// <returns>The voided grade.</returns>
     /// <exception cref="InvariantViolationException">The grade does not exist or is already voided.</exception>
     /// <exception cref="ClosedYearException">The year is closed and not unlocked.</exception>
-    public Task VoidGradeAsync(int gradeId, CancellationToken cancellationToken = default) =>
+    public Task<Grade> VoidGradeAsync(int gradeId, CancellationToken cancellationToken = default) =>
         DomainOperation.RunAsync("GradeService.VoidGrade", async () =>
         {
             await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
@@ -195,6 +196,8 @@ public sealed class GradeService(IDbContextFactory<AppDbContext> contextFactory,
 
             grade.VoidedOn = clock.Now;
             await context.SaveChangesAsync(cancellationToken);
+
+            return grade;
         });
 
     /// <summary>

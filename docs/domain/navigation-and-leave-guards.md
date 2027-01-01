@@ -33,9 +33,15 @@ A `DataGrid` cell that is still being edited is not yet in the view model. A pag
 leave, so the typed value reaches the view model and is then judged as unsaved input. `GradeSheetPage` commits the
 grid's edit row this way. If the grid rejects the value, the callback returns `false` and the user stays on the page.
 
+The grade sheet also calls it before an action that reloads the sheet, because such an action can be started without
+moving the keyboard focus, for example by a screen reader.
+
 ## What is guarded
 
 - **Sidebar:** the shell's `Navigating` handler in `MainWindow.xaml.cs` calls `PageNavigator.ShouldCancelNavigating`.
+  An entry opened through UI Automation, for example by a screen reader, takes the same way. It gets the focus first,
+  as with a click, so that a date still being typed counts as input
+  (see [accessibility](design-system.md#accessibility)).
 - **Back button:** `GuardedNavigationView` calls `PageNavigator.TryGuardBack` before its own back navigation.
 - **Alt+Left and the mouse back button:** `MainWindow.OnBrowseBackExecuting` (`Shell/MainWindow.LeaveGuards.cs`)
   previews `NavigationCommands.BrowseBack`. Any gesture that runs that command is guarded. The App binds no
@@ -86,6 +92,7 @@ See [Rules by area](../../AGENTS.md#rules-by-area) in `AGENTS.md`.
 - `NexGrades.App/Core/NavigationParameters.cs`
 - `NexGrades.App/Shell/MainWindow.LeaveGuards.cs`
 - `NexGrades.App/Shell/GuardedNavigationView.cs`
+- `NexGrades.App/Shell/NavigationEntryAutomationPeer.cs`
 - `NexGrades.App/Updates/UpdateNoticeViewModel.cs`
 
 ## Related

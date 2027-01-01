@@ -13,6 +13,7 @@ internal static class NativeMethods
 
     private const int LeftDown = 0x0002;
     private const int LeftUp = 0x0004;
+    private const int KeyUp = 0x0002;
 
     /// <summary>Places a window above all others.</summary>
     public static readonly IntPtr TopMost = -1;
@@ -37,6 +38,17 @@ internal static class NativeMethods
         MouseEvent(LeftDown, 0, 0, 0, 0);
         MouseEvent(LeftUp, 0, 0, 0, 0);
     }
+
+    /// <summary>Presses and releases a key, given as its virtual key code. It goes to the focused control.</summary>
+    public static void PressKey(byte virtualKey)
+    {
+        KeyboardEvent(virtualKey, 0, 0, 0);
+        KeyboardEvent(virtualKey, 0, KeyUp, 0);
+    }
+
+    [DllImport("user32.dll", EntryPoint = "keybd_event")]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    private static extern void KeyboardEvent(byte virtualKey, byte scanCode, int flags, nint extraInfo);
 
     [DllImport("user32.dll", SetLastError = true)]
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
