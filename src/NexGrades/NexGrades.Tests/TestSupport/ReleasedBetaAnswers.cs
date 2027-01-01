@@ -9,7 +9,8 @@ namespace NexGrades.Tests.TestSupport;
 
 /// <summary>
 /// Every average, proposal, final grade and export cell of a database as text, one line per student and subject. The
-/// same code, compiled against the released beta, wrote <c>school.answers.txt</c>, so its wording must not change.
+/// same code, compiled against the released beta by <c>tools/released-beta-fixture</c>, wrote <c>school.answers.txt</c>,
+/// so its wording must not change, and it may only use what that beta has.
 /// </summary>
 internal static class ReleasedBetaAnswers
 {

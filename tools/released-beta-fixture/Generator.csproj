@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Not part of NexGrades.slnx: it is built against the sources of a released build, which -p:Released= names. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <TestSupport>../../src/NexGrades/NexGrades.Tests/TestSupport</TestSupport>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="$(Released)/src/NexGrades/NexGrades.Domain/NexGrades.Domain.csproj" />
+    <!-- The same code computes the answers here and in the test. -->
+    <Compile Include="$(TestSupport)/ReleasedBetaAnswers.cs" />
+    <Compile Include="$(TestSupport)/FixedClock.cs" />
+  </ItemGroup>
+</Project>
