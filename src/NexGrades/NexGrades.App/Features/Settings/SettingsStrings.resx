@@ -14,8 +14,11 @@
   <data name="Settings_Language_SaveFailed_Message" xml:space="preserve"><value>The language could not be saved.</value></data>
   <data name="Settings_Page_Title" xml:space="preserve"><value>Settings</value></data>
   <data name="Settings_SaveLocation_Header" xml:space="preserve"><value>Save location</value></data>
-  <data name="Settings_SaveLocation_Description" xml:space="preserve"><value>Select folder to save app data</value></data>
-  <data name="Settings_SaveLocation_Select" xml:space="preserve"><value>Select Folder</value></data>
+  <data name="Settings_SaveLocation_Description" xml:space="preserve"><value>The folder that holds your grade book database.</value></data>
+  <data name="Settings_SaveLocation_Open" xml:space="preserve"><value>Open data folder</value></data>
+  <data name="Settings_SaveLocation_Open_Tooltip" xml:space="preserve"><value>Open the folder with your grade book database</value></data>
+  <data name="Settings_SaveLocation_Unavailable" xml:space="preserve"><value>This database is not stored in a folder.</value></data>
+  <data name="Settings_SaveLocation_OpenFailed" xml:space="preserve"><value>The data folder could not be opened.</value></data>
   <data name="Settings_Logs_Header" xml:space="preserve"><value>Log files</value></data>
   <data name="Settings_Logs_Description" xml:space="preserve"><value>Opens the folder with the application's log files, for support.</value></data>
   <data name="Settings_Logs_Open" xml:space="preserve"><value>Open log folder</value></data>
@@ -35,10 +38,6 @@
   <data name="Settings_Theme_Light" xml:space="preserve"><value>Light</value></data>
   <data name="Settings_Theme_Dark" xml:space="preserve"><value>Dark</value></data>
   <data name="Settings_Theme_SaveFailed" xml:space="preserve"><value>The theme could not be saved. It applies until you close NexGrades.</value></data>
-  <data name="Settings_SaveLocation_TooMany_Title" xml:space="preserve"><value>Too many folders</value></data>
-  <data name="Settings_SaveLocation_TooMany_Message" xml:space="preserve"><value>Select a single folder.</value></data>
-  <data name="Settings_SaveLocation_Missing_Title" xml:space="preserve"><value>Missing setting</value></data>
-  <data name="Settings_SaveLocation_Missing_Message" xml:space="preserve"><value>Save location has to be selected. Rolling back to default save location in My Documents.</value></data>
   <data name="Settings_Logs_OpenFailed" xml:space="preserve"><value>The log folder could not be opened.</value></data>
   <data name="Settings_Updates_Version_Format" xml:space="preserve"><value>Version {0}</value><comment>{0} is the version number of the running app.</comment></data>
   <data name="Settings_Updates_UpToDate" xml:space="preserve"><value>NexGrades is up to date.</value></data>

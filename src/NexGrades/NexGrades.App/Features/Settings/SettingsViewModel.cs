@@ -1,7 +1,6 @@
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
-using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
 using NexGrades.App.Core;
@@ -16,14 +15,14 @@ using Wpf.Ui.Extensions;
 namespace NexGrades.App.Features.Settings;
 
 /// <summary>
-/// View model of the settings page. It lets the user pick a folder (for now the selection is only shown; it is
-/// not saved), opens the log folder, and holds the update section in <see cref="Updates"/>.
+/// View model of the settings page. It shows where the database is, opens that folder and the log folder, and holds
+/// the update section in <see cref="Updates"/>.
 /// </summary>
-/// <param name="dialogService">Opens the folder picker.</param>
-/// <param name="snackbarService">Shows a caution message when no folder is selected and reports a failed folder open.</param>
+/// <param name="databaseLocation">Says which database file is in use.</param>
+/// <param name="snackbarService">Reports a failed folder open and the outcome of a settings reset.</param>
 /// <param name="appDataPaths">Locates the log folder.</param>
-/// <param name="folderOpener">Shows the log folder in the file browser.</param>
-/// <param name="logger">Records a failure to open the log folder.</param>
+/// <param name="folderOpener">Shows the data and log folders in the file browser.</param>
+/// <param name="logger">Records a failure to open a folder.</param>
 /// <param name="updates">The update section of the page.</param>
 /// <param name="appearance">The appearance section of the page.</param>
 /// <param name="language">The language section of the page.</param>
@@ -32,7 +31,7 @@ namespace NexGrades.App.Features.Settings;
 /// <param name="contentDialogService">Asks the user to confirm the reset.</param>
 /// <param name="pageNavigator">Opens the onboarding again on request.</param>
 public partial class SettingsViewModel(
-    IFileSystemDialogService dialogService,
+    DatabaseLocation databaseLocation,
     ISnackbarService snackbarService,
     IAppDataPaths appDataPaths,
     IFolderOpener folderOpener,
@@ -57,11 +56,14 @@ public partial class SettingsViewModel(
     /// <summary>The database section: resetting the database to start over.</summary>
     public DatabaseSettingsViewModel Database { get; } = database;
 
-    [ObservableProperty]
-    private bool _openedFolderPathVisibility;
+    /// <summary>
+    /// The folder of the database file that is in use, also when a <c>sqlite</c> connection string overrides the
+    /// default location; <see langword="null"/> when the database is not a file. Shown on the page and never logged.
+    /// </summary>
+    public string? DataFolder => Path.GetDirectoryName(databaseLocation.FilePath);
 
-    [ObservableProperty]
-    private string _openedFolderPath = string.Empty;
+    /// <summary>Whether <see cref="DataFolder"/> names a folder that the page can show and open.</summary>
+    public bool HasDataFolder => DataFolder is not null;
 
     /// <summary>Reloads the stored update and appearance preferences each time the page is shown.</summary>
     /// <param name="parameter">Not used; the settings page takes no parameter.</param>
@@ -81,41 +83,33 @@ public partial class SettingsViewModel(
     private void StartOnboarding() => _ = pageNavigator.NavigateWithHierarchy<OnboardingPage>();
 
     /// <summary>
-    /// Opens the folder picker and shows the chosen path. Cancelling, or selecting nothing, hides the path and shows
-    /// a caution message instead; so does a result of more than one folder, none of which is used.
+    /// Opens the folder of the database file in the file browser. The folder is not created: the database is already
+    /// in it. Failure is reported in a snackbar, and the log entry carries a constant message only, as for the log
+    /// folder.
     /// </summary>
     [RelayCommand]
-    public void OnOpenFolder()
+    public void OpenDataFolder()
     {
-        OpenedFolderPathVisibility = false;
-
-        var foldersSelected = dialogService.SelectFolder(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments)).ToList();
-
-        // The dialog allows a single folder; if an implementation still returns several, none is used.
-        if (foldersSelected.Count > 1)
+        var directory = DataFolder;
+        if (directory is not null && Directory.Exists(directory))
         {
-            snackbarService.Show(
-                TextResources.Text("Settings_SaveLocation_TooMany_Title"),
-                TextResources.Text("Settings_SaveLocation_TooMany_Message"),
-                ControlAppearance.Caution,
-                new SymbolIcon(SymbolRegular.FolderLightning24),
-                TimeSpan.FromSeconds(5));
-            return;
+            try
+            {
+                folderOpener.Open(directory);
+                return;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException)
+            {
+                // Reported below.
+            }
         }
 
-        if (foldersSelected.Count == 0)
-        {
-            snackbarService.Show(
-                TextResources.Text("Settings_SaveLocation_Missing_Title"),
-                TextResources.Text("Settings_SaveLocation_Missing_Message"),
-                ControlAppearance.Caution,
-                new SymbolIcon(SymbolRegular.FolderLightning24),
-                TimeSpan.FromSeconds(15));
-            return;
-        }
-
-        OpenedFolderPath = foldersSelected[0];
-        OpenedFolderPathVisibility = true;
+        LogOpenDataFolderFailed();
+        ShowSnackbar(
+            TextResources.Text("Common_Error"),
+            TextResources.Text("Settings_SaveLocation_OpenFailed"),
+            ControlAppearance.Caution,
+            SymbolRegular.ErrorCircle24);
     }
 
     /// <summary>
@@ -201,9 +195,12 @@ public partial class SettingsViewModel(
         catch (Exception ex)
         {
             // Nothing is left to report to.
-            Debug.WriteLine($"Reporting the settings reset failed: {ex.GetType().Name}");
+            Debug.WriteLine($"Showing a settings message failed: {ex.GetType().Name}");
         }
     }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The data folder could not be opened.")]
+    private partial void LogOpenDataFolderFailed();
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "The log folder could not be opened.")]
     private partial void LogOpenLogFolderFailed();

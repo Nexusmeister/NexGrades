@@ -37,6 +37,12 @@ of paying for the same mistake again.
 
 ## Entries
 
+### 2027-01-01: PR #TBD (issue #399) Show where the data is instead of a folder choice with no effect
+
+- **Cost and friction:** none so far; one build round for a using directive that became unused.
+- **Lessons:** when a view model loses its last observable property, drop the toolkit using with it.
+- **Repeat check:** none.
+
 ### 2027-01-01: PR #396 (issue #378) One highlighted sidebar entry
 
 - **Cost and friction:** none. The UI test was pushed alone first, to see in CI that it fails without the fix.

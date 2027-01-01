@@ -68,7 +68,6 @@ public static class HostBuilderExtensions
             .AddSingleton<AbandonedResetNotice>();
 
         services.AddSingleton<IUserService, UserService>();
-        services.AddTransient<IFileSystemDialogService, WindowsFileSystemDialogService>();
         services.AddSingleton<IFileSaveDialogService, WindowsFileSaveDialogService>();
         services.AddSingleton<IFolderOpener, ExplorerFolderOpener>();
 

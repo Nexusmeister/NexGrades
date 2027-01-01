@@ -48,6 +48,14 @@ them in one `IUserSettingsStore.UpdateAsync` call that keeps only `LastRunVersio
 - The database, the backups and the log files are not touched. `OnboardingState` is kept, because it is progress and
   not a preference. `LastRunVersion` is kept, because it names the next backup.
 
+## Data folder
+
+The **Save location** card on the Settings page shows the folder of the database file in use (`DatabaseLocation`), so
+it is right with a `sqlite` override too, and **Open data folder** opens it in Explorer. The folder cannot be chosen,
+and nothing is moved. The path is selectable text that wraps. A database that is not a file (in memory or a `file:`
+URI) has no folder, and the card says so. The path carries the Windows user name, so the page shows it but no log
+entry from the page holds it (see [Privacy](startup-logging-and-data-paths.md#privacy)).
+
 ## Backups
 
 - Before a migration of an existing database (one with applied migrations), `DatabaseBackupService` copies the
