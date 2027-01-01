@@ -66,8 +66,12 @@ public class GradeSheetAssessmentFormTests
     private static async Task AddAsync(GradeSheetPageHost host, string title)
     {
         host.ViewModel.NewAssessmentTitle = title;
+
+        // The form offers today, which lies outside the seeded school year.
+        host.ViewModel.NewAssessmentDate = new DateTime(2025, 9, 20);
         await host.ViewModel.AddAssessmentCommand.ExecuteAsync(null);
         await GradeSheetPageHost.PumpAsync();
+        Assert.DoesNotContain("Error", host.Snackbar.Titles);
     }
 
     private static string? Chosen(ComboBox category) => (category.SelectedItem as GradeSheetBucket)?.Name;
