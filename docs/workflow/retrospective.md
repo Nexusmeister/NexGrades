@@ -37,6 +37,14 @@ of paying for the same mistake again.
 
 ## Entries
 
+### 2027-01-01: PR #422 (issue #410) Say when the class or School year page could not be loaded
+
+- **Cost and friction:** the review of #411 found that the readiness fix covered only the failing check, not an
+  earlier read failing on a revisit.
+- **Lessons:**
+  - A state that a failed read makes unknown is reset by every catch that can skip the read, not only by its own.
+- **Repeat check:** #411 (check every place that reads an empty or old result as an answer).
+
 ### 2027-01-01: PR #414 (issue #412) Show the buttons of the lock bar and the update notice
 
 - **Cost and friction:** the buttons to unlock a closed year on a page had been missing since they were added, through a
