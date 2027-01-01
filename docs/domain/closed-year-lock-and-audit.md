@@ -36,8 +36,10 @@ The school year is derived by traversal. `SchoolYearResolver` walks these paths:
 It also resolves `GradeBucket`, `SubjectInstance`, `SubjectParticipation` and `Enrollment` through their
 parents. A bucket resolves through its `SubjectInstanceId`, never through its parent category (`ParentId`). A parent
 category must be stored before its children are saved in an unlocked year; in one `SaveChanges` the audit entry of a
-child would record EF Core's temporary id. It does not filter on `SubjectInstance.UnassignedOn`, so an unassigned subject instance still resolves
-to its year and stays under the lock. `Note` and `ClassInstance` carry a `SchoolYearId` and resolve directly.
+child would record EF Core's temporary id. `GradeBucketService.UpdateBucketsAsync` therefore saves one level at a time,
+from the top down. The resolver does not filter on `SubjectInstance.UnassignedOn`, so an unassigned subject instance
+still resolves to its year and stays under the lock. `Note` and `ClassInstance` carry a `SchoolYearId` and resolve
+directly.
 `Student`, `Subject`, `BucketTemplate`, `Teacher`, `ClassGroup`, `SchoolYear` and `AuditEntry` have no year
 association, so they are outside the lock and never audited by it.
 

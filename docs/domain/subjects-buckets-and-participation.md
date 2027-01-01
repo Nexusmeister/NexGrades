@@ -15,11 +15,12 @@ sort order and an `ArchivedOn` date that is `null` while the template is active.
 instances created afterwards.
 
 A template can be a subcategory of another template of the same subject (`ParentId`, `null` for a top-level one);
-its weight is then relative to its siblings. No screen creates subcategories yet; see
+its weight is then relative to its siblings; see
 [decision record 0005](../decisions/0005-nested-grade-categories-and-grade-levels.md). The database has no foreign
-key for `ParentId`, so the Domain alone guarantees that a parent belongs to the same owner. The subject form and the
-grade categories page edit flat layouts only, so `SubjectService.UpdateSubjectAsync` and
-`GradeBucketService.UpdateBucketsAsync` refuse an owner that has a row with a parent, archived rows included.
+key for `ParentId`, so the Domain alone guarantees that a parent belongs to the same owner. No screen creates
+subcategories yet. The subject form edits flat layouts only, so `SubjectService.UpdateSubjectAsync` refuses a subject
+that has a template with a parent, archived ones included. `GradeBucketService` edits the nested buckets of a class
+(see [Editing a class's grade categories](#editing-a-classs-grade-categories)).
 
 ## Subject form
 
@@ -67,6 +68,9 @@ unchanged values is allowed, and names and short codes need not be unique. An un
   weight is not checked.
 - The weights of the active templates add up to exactly 100.
 - At least one template is active.
+
+The rules are in `BucketLayoutRules`, which a class's buckets share (`GradeBucketLayout`). It checks a tree, so it also
+knows the rules for subcategories; the templates are checked as a flat list.
 
 `BucketTemplateLayout.Validate` returns each finding as a `BucketTemplateIssue`: a kind, the row position and, for a
 weight, the value. It never carries a template name. The App words the findings in the UI language
@@ -231,24 +235,47 @@ shared year lock, so it is editable in any writable year and read-only in a lock
 
 `GradeBucketService` serves the page:
 
-- `GetBucketsForEditAsync` reads a `SubjectInstanceBuckets`: the class and year labels and the buckets as
-  `GradeBucketDetails`, active ones in display order, then archived ones. Each has `IsArchived` and `HasGradeRecords`.
-  It is read-only, so it works in a closed year. It returns `null` for an unknown id and throws
-  `InvariantViolationException` for an unassigned instance.
-- `UpdateBucketsAsync` saves the whole list of `GradeBucketDraft` values in display order, in one save. The position
-  becomes the sort order. A stored bucket is renamed, reweighted, reordered, archived or restored in place, and a draft
-  without an id is added. A stored bucket left out of the list makes the save fail, because a bucket leaves the layout
-  only by being archived.
+- `GetBucketsForEditAsync` reads a `SubjectInstanceBuckets`: the class and year labels and the top-level buckets as
+  `GradeBucketDetails`, each with its `Children`. In every group of siblings the active ones come first in display
+  order, then the archived ones. Each has `IsArchived`, `HasGradeRecords` and `ArchivedWithParent`, which is true when
+  it and its parent were archived by the same save. It is read-only, so it works in a closed year. It returns `null`
+  for an unknown id and throws `InvariantViolationException` for an unassigned instance.
+- `UpdateBucketsAsync` saves the whole tree of `GradeBucketDraft` values in display order, in one transaction. The
+  position, read from top to bottom with a bucket before its children, becomes the sort order. A stored bucket is
+  renamed, reweighted, reordered, moved to another level, archived or restored in place, and a draft without an id is
+  added. Every stored bucket is listed exactly once, at any level; one that is left out makes the save fail, because a
+  bucket leaves the layout only by being archived. Nesting the drafts makes a cycle impossible.
 
 `GradeBucketLayout` holds the rules. They are those of `BucketTemplateLayout` (a trimmed name of at most 50
 characters, whole-percent weights from 1 to 100 on the active buckets, a total of exactly 100, at least one active
-bucket), plus one: the names of the active buckets are unique, trimmed and ignoring case
-(`BucketTemplateIssueKind.NameDuplicate`). Archived buckets are ignored by the rule and keep their weight. The first
-finding becomes an `InvariantViolationException` that names the subject instance and the row position, never a name.
+bucket), with these additions:
+
+- The total of 100 applies to each group of siblings. A finding about the total of subcategories names the position of
+  the bucket they are in. A bucket without an active subcategory has no total to check.
+- The names of the active siblings are unique, trimmed and ignoring case (`BucketTemplateIssueKind.NameDuplicate`).
+  The same name may be used in different groups, such as "Oral > Test" and "Written > Test".
+- An active bucket is at most on level 5 (`BucketTree.MaxDepth`, finding `TooDeep`). An archived one may lie deeper.
+- An active bucket is not in an archived one (`ActiveUnderArchived`).
+
+An archived bucket needs a valid name too. Its weight is kept but not checked. The first finding becomes an
+`InvariantViolationException` that names the subject instance and the row position, never a name.
+
+Dividing a bucket:
+
+- Grades and assessments are in buckets without active subcategories only. A bucket that has any, voided ones included,
+  cannot get its first active subcategory.
+- To divide such a bucket, a new bucket takes its place, name and weight, and the stored one becomes the first child
+  with weight 100. No grade changes its bucket, and the averages stay the same until another child has a grade. This is
+  one possible save of `UpdateBucketsAsync`, not an operation of its own.
+- A bucket that already has an active subcategory is not checked. So a group in which a version without subcategories
+  recorded a grade can still be edited.
 
 Archiving:
 
-- A bucket with any grade or assessment, voided ones included, cannot be archived. Restoring clears `ArchivedOn`.
+- A bucket with any grade or assessment, voided ones included, cannot be archived, and neither can one with such a
+  bucket below it. Archiving a bucket archives everything below it, and all rows archived by one save get the same
+  `ArchivedOn`. Restoring clears `ArchivedOn`.
+- A bucket whose subcategories are all archived takes grades again.
 - Nothing is deleted. A new draft cannot start archived.
 - An archived bucket is excluded from averages, the grade sheet, the student Grades tab, the class overview export and
   close readiness (`BucketWeightsNotHundred` counts active buckets only). It takes no new grade or assessment:
@@ -257,7 +284,8 @@ Archiving:
 Edits stay on the class's own rows. They never touch the subject's `BucketTemplate`, and a rollover still snapshots
 from the templates, so a class's edits are not carried forward. A write to a locked closed year throws
 `ClosedYearException`; in an unlocked closed year it is audited (see
-[Closed-year lock and audit](closed-year-lock-and-audit.md)).
+[Closed-year lock and audit](closed-year-lock-and-audit.md)). The tree is saved one level at a time from the top, so
+the audit entry of a new subcategory holds the stored id of its parent and not a temporary one.
 
 ## SubjectParticipation
 
@@ -286,6 +314,7 @@ See [Rules by area](../../AGENTS.md#rules-by-area) in `AGENTS.md`.
 - `NexGrades.Domain/Subjects/SubjectService.cs`
 - `NexGrades.Domain/Subjects/SubjectDetails.cs`
 - `NexGrades.Domain/Subjects/BucketTemplateLayout.cs`
+- `NexGrades.Domain/Subjects/BucketLayoutRules.cs`
 - `NexGrades.Domain/Subjects/BucketTemplateDraft.cs`
 - `NexGrades.Domain/Subjects/BucketTemplateIssue.cs`
 - `NexGrades.Domain/Subjects/BucketTemplateIssueKind.cs`
