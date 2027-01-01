@@ -46,6 +46,15 @@ of paying for the same mistake again.
 - **Lessons:** read the code for suspected defects first, then probe several in one run, each in its own app session.
   Write the expected result from the domain pages before looking at the app; six defects came out of that.
 - **Repeat check:** PR #368 (App tests cannot run in the Linux container and are left to CI).
+### 2026-12-31: PR #379 (issues #362 and #328) Sidebar entries for UI Automation clients
+
+- **Cost and friction:** one red CI round. A new keyboard test assumed that the arrow keys move between sidebar entries;
+  they never did. A temporary commit ran the original and the new list in one CI run and showed the same keyboard
+  behaviour in both. A template comparison test also counted read-only state as a setting.
+- **Lessons:** read the decompiled WPF and WPF-UI peers first; they showed the cause and that a fix on the entry alone
+  (#328) would have had no effect. Before a test pins "behaves as before", measure what it did before.
+- **Repeat check:** the "check the running app before building on it" lesson repeats PR #360.
+
 ### 2026-12-31: PR #372 (issue #364) Classes page: stretched action buttons
 
 - **Cost and friction:** none. The look can only be checked on Windows.

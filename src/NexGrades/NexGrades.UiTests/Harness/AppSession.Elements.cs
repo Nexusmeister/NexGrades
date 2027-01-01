@@ -58,8 +58,8 @@ internal sealed partial class AppSession
     }
 
     /// <summary>
-    /// Clicks the element with the mouse, for an element that offers UI Automation no way to operate it. That is so for
-    /// the sidebar entries (issue #362); use a pattern wherever the element has one.
+    /// Clicks the element with the mouse, for a test of the mouse itself or an element that offers UI Automation no way to
+    /// operate it. Use a pattern wherever the element has one.
     /// </summary>
     public void ClickWithMouse(string automationId)
     {

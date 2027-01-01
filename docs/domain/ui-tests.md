@@ -10,7 +10,7 @@ the real pages.
 | Test | What it shows |
 |---|---|
 | `StartupTests` | The app starts and the main window shows the Home page. |
-| `NavigationTests` | Every sidebar entry opens its page, in light and dark, English and German. |
+| `NavigationTests` | Every sidebar entry opens its page, in light and dark, English and German. Entries also open by the `Invoke` pattern, the mouse and the keyboard, the selected entry follows the page, and leaving unsaved input asks first. |
 | `OnboardingTests` | The first-start onboarding opens on an empty grade book and can be closed. |
 | `CoreFlowTests` | A class, a subject and a student can be created through the forms and are listed afterwards. |
 | `Grades/` | Grades, assessments, final grades and exemption on the grade sheet and the student page; see the [scenarios](#scenarios-of-a-school-year) G1 to G24. |
@@ -154,19 +154,19 @@ box shows), `.log` (the app's log lines of that start) and `.tree.txt` (the UI A
 ## In CI
 
 The `ui-test` job of `ci.yml` runs the tests on `windows-latest` on every push and pull request, and uploads the
-screenshots and failure files as the artifact `ui-test-results` (kept for 5 days).
+screenshots and failure files as the artifacts `ui-test-results-grades` and `ui-test-results-other` (kept for 5 days).
 
 The release jobs **do not** need this job: UI automation depends on timing, a desktop session and the runner image,
 and until it has proven stable a flaky run must not block a beta or a stable release. Revisit this after a few weeks
 of runs on `dev` without a failure that had no real cause. A failing job still shows as a failed check on a pull
 request.
 
-The job must stay under 10 minutes. When the tests alone need more than 5, split it into a matrix of two entries with
-complementary filters, `FullyQualifiedName~.Grades.` and `FullyQualifiedName!~.Grades.`, so that no test can fall out of
-both.
+The job runs in two parts side by side, so that each stays well under its limit of 10 minutes: `grades` runs the
+tests in `Grades/`, `other` all the rest. The filters are complementary, so no test can fall out of both. When the tests
+of one part need more than 5 minutes, split that part again in the same way.
 
 A run started by hand (**Run workflow**, or `gh workflow run ci.yml --ref <branch>`) also prints one overview image of
-all screenshots into the job log, for readers who cannot download artifacts. Save the lines between the
+all screenshots into the log of each part, for readers who cannot download artifacts. Save the lines between the
 `BEGIN SCREENSHOT SHEET` and `END SCREENSHOT SHEET` markers, remove the timestamps and decode them:
 
 ```sh
@@ -191,13 +191,13 @@ gh api repos/<owner>/<repo>/actions/jobs/<job-id>/logs \
   `ContentDialog`, which the library gives no id (`ClickDialogButton`), a text a control template draws, such as an
   empty state (`WaitForText`), and what repeats for every record and so has no id: a list entry and its buttons
   (`ClickInEntry`) and a grid cell (`FindCell`). Those are found by their accessible name.
-- Use the methods of `AppSession` (`Element`, `Click`, `Type`, `Choose`, `Toggle`, `SetDate`, `SelectTab`, `SelectRow`,
-  `WaitForRow`, `Screenshot`). They wait for their condition with a timeout. Add a method there for a new kind of
-  control.
-- Operate controls through their UI Automation patterns. `ClickWithMouse` is only for an element that offers none. The
-  sidebar entries are such a case ([#362](https://github.com/Nexusmeister/NexGrades/issues/362)); switch them to a
-  pattern once that is fixed. A grid cell does have a `Value` pattern, but it bypasses the cell's editor. Click it and
-  use the keyboard instead (`ClickCell`, `TypeKeys`, `Press`), as a teacher does.
+- Use the methods of `AppSession` (`Element`, `Navigate`, `Click`, `Type`, `Choose`, `Toggle`, `SetDate`, `SelectTab`,
+  `SelectRow`, `WaitForRow`, `Screenshot`). They wait for their condition with a timeout. Add a method there for a new
+  kind of control.
+- Operate controls through their UI Automation patterns; `Navigate` opens a sidebar entry that way. `ClickWithMouse` is
+  only for an element that offers no pattern, and for a test where the mouse matters, such as a click that takes the
+  focus away from a cell being edited. A grid cell does have a `Value` pattern, but it bypasses the cell's editor. Click
+  it and use the keyboard instead (`ClickCell`, `TypeKeys`, `Press`), as a teacher does.
 - Never wait for a fixed time. Wait for what the step should cause (`Wait.Until`). The only pauses are between two
   polls of a condition and between two captures of a screenshot.
 - A new sidebar page goes into `NavigationTests.Roots` with an element that only that page has, and into

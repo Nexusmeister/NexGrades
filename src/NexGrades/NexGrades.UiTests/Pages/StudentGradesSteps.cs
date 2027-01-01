@@ -13,7 +13,7 @@ internal sealed class StudentGradesSteps(AppSession app)
     /// <summary>Goes to the student's grades: students, the student, the Grades tab.</summary>
     public void Open(SheetStudent student)
     {
-        app.ClickWithMouse("Nav.Students");
+        app.Navigate("Nav.Students");
         app.SelectRow("Students.Grid", SheetPlan.LastName, student.FirstName);
         app.Click("Students.Edit");
         app.SelectTab("Student.Tab.Grades");

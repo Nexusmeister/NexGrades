@@ -37,7 +37,7 @@ internal sealed class GradeSheetSteps(AppSession app, SheetPlan plan)
     /// <summary>Goes to the sheet the way a teacher does: classes, the class, the grades of its subject.</summary>
     public void Open()
     {
-        app.ClickWithMouse("Nav.Classes");
+        app.Navigate("Nav.Classes");
         app.SelectRow("Classes.Grid", SheetPlan.ClassName);
         app.Click("Classes.Edit");
         OpenFromClass();
