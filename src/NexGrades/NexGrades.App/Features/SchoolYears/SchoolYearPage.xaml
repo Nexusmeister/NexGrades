@@ -228,7 +228,7 @@
         <!-- Empty state: nothing to end. -->
         <StackPanel Grid.Row="1" Grid.RowSpan="3"
                     Margin="0,16,0,0"
-                    Visibility="{Binding ViewModel.HasActiveYear, Converter={StaticResource InverseBooleanToVisibilityConverter}}">
+                    Visibility="{Binding ViewModel.ShowNoActiveYear, Converter={StaticResource BooleanToVisibilityConverter}}">
             <ui:InfoBar IsOpen="True"
                         IsClosable="False"
                         Severity="Informational"
@@ -236,9 +236,12 @@
                         Message="{loc:Text SchoolYears_NoActiveYear_Message}"/>
         </StackPanel>
 
-        <!-- Step header. -->
-        <StackPanel Grid.Row="1"
-                    Margin="0,8,0,0"
+        <!-- A failed load, and the step header. -->
+        <StackPanel Grid.Row="1">
+        <ContentControl Content="{loc:Text SchoolYears_LoadFailed}"
+                        Style="{StaticResource Ng.EmptyState}"
+                        Visibility="{Binding ViewModel.LoadFailed, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+        <StackPanel Margin="0,8,0,0"
                     Visibility="{Binding ViewModel.HasActiveYear, Converter={StaticResource BooleanToVisibilityConverter}}">
             <ui:TextBlock FontTypography="Subtitle"
                           Foreground="{DynamicResource Ng.Brush.TextSecondary}"
@@ -264,6 +267,7 @@
                           Foreground="{DynamicResource Ng.Brush.TextSecondary}"
                           Text="{loc:Text SchoolYears_Step_Done}"
                           Visibility="{Binding ViewModel.IsResultStep, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+        </StackPanel>
         </StackPanel>
 
         <!-- Step content. -->

@@ -80,6 +80,17 @@ public sealed partial class SchoolYearViewModel(
     [NotifyCanExecuteChangedFor(nameof(StartCommand))]
     private bool _hasActiveYear;
 
+    /// <summary>
+    /// True once a read has answered that there is no active school year. A failed read is no answer, and before the
+    /// first read nothing is known, so neither counts.
+    /// </summary>
+    [ObservableProperty]
+    private bool _showNoActiveYear;
+
+    /// <summary>True when the last read of the page failed, so what it shows may be missing or out of date.</summary>
+    [ObservableProperty]
+    private bool _loadFailed;
+
     [ObservableProperty]
     private string _activeYearLabel = string.Empty;
 
@@ -244,6 +255,7 @@ public sealed partial class SchoolYearViewModel(
     private async Task ReloadAsync()
     {
         IsBusy = true;
+        LoadFailed = false;
         try
         {
             var active = await schoolYearService.GetActiveYearAsync();
@@ -273,6 +285,14 @@ public sealed partial class SchoolYearViewModel(
         catch (Exception ex) when (ex is InvariantViolationException or DbUpdateException or DbException or InvalidOperationException)
         {
             LogLoadFailed(ex);
+            LoadFailed = true;
+            ShowNoActiveYear = false;
+            if (CurrentStep == EndYearStep.Readiness)
+            {
+                // The read may have failed before it got to the readiness check, which then says nothing new.
+                ForgetReadiness();
+            }
+
             ShowError(TextResources.Text("SchoolYears_LoadFailed"));
         }
         finally
@@ -284,6 +304,7 @@ public sealed partial class SchoolYearViewModel(
     private void ApplyActiveYear(SchoolYearSummary? active)
     {
         HasActiveYear = active is not null;
+        ShowNoActiveYear = active is null;
         ActiveYearLabel = active?.Label ?? string.Empty;
         ActiveYearStart = active?.StartDate;
         ActiveYearEnd = active?.EndDate;
@@ -337,11 +358,7 @@ public sealed partial class SchoolYearViewModel(
         }
         catch
         {
-            // Lists of an earlier read would pass for the current state.
-            BlockingItems = [];
-            WarningItems = [];
-            AreWarningsAcknowledged = false;
-            ReadinessLoadFailed = true;
+            ForgetReadiness();
             throw;
         }
 
@@ -349,6 +366,15 @@ public sealed partial class SchoolYearViewModel(
         BlockingItems = [.. readiness.BlockingIssues.Select(ToRow)];
         WarningItems = [.. readiness.Warnings.Select(ToRow)];
         AreWarningsAcknowledged = false;
+    }
+
+    /// <summary>Drops the lists of an earlier read, which would pass for the current state, and marks them unknown.</summary>
+    private void ForgetReadiness()
+    {
+        BlockingItems = [];
+        WarningItems = [];
+        AreWarningsAcknowledged = false;
+        ReadinessLoadFailed = true;
     }
 
     private static ReadinessItemRow ToRow(CloseReadinessIssue issue)
@@ -366,7 +392,7 @@ public sealed partial class SchoolYearViewModel(
     private async Task StartAsync()
     {
         await ReloadAsync();
-        if (_activeYear is null)
+        if (_activeYear is null || LoadFailed)
         {
             return;
         }

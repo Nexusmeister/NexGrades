@@ -547,6 +547,8 @@ public partial class StudentViewModel(
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
+            // The exception text names the file, which carries the student's name, so only its type is logged.
+            LogNotesExportNotSaved(ex.GetType().Name);
             ShowExportError(TextResources.Text("Students_StudentPage_Export_SaveFailed"));
         }
         catch (Exception ex) when (ex is InvariantViolationException or DbException)
@@ -578,6 +580,9 @@ public partial class StudentViewModel(
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Exporting the notes of a student failed.")]
     private partial void LogNotesExportFailed(Exception exception);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Saving the notes export failed with {ExceptionType}.")]
+    private partial void LogNotesExportNotSaved(string exceptionType);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Loading the notes of a student failed.")]
     private partial void LogNotesLoadFailed(Exception exception);
