@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using NexGrades.Data;
 using NexGrades.Data.Entities;
+using NexGrades.Domain.Classes;
 using NexGrades.Domain.Common;
 using NexGrades.Domain.Exceptions;
 using NexGrades.Domain.Time;
@@ -11,7 +12,7 @@ namespace NexGrades.Domain.Subjects;
 /// Assigns catalogue subjects to classes and unassigns them. It lists the subjects of a class for the class page and
 /// the classes of a subject for the subject pages. Subjects change only in an Active class instance of the Active
 /// school year. Assigning creates a <see cref="SubjectInstance"/> with <see cref="GradeBucket"/> snapshots of the
-/// subject's active templates; unassigning hides it (<see cref="SubjectInstance.UnassignedOn"/>), and assigning the
+/// subject's active templates for the class's grade level (<see cref="GradeLevels"/>); unassigning hides it (<see cref="SubjectInstance.UnassignedOn"/>), and assigning the
 /// subject again restores the same row.
 /// </summary>
 /// <param name="contextFactory">Creates the short-lived context that each call opens.</param>
@@ -30,7 +31,8 @@ public sealed class SubjectAssignmentService(IDbContextFactory<AppDbContext> con
     /// <param name="classInstanceId">An Active class instance of the Active school year.</param>
     /// <param name="subjectIds">The subjects to assign, each listed once.</param>
     /// <param name="defaultTemplateName">
-    /// The name of the template added to a subject that has no active template, in the user's language; see
+    /// The name of the template added to a subject that needs its default layout and has no active template in it,
+    /// in the user's language; see
     /// <see cref="BucketTemplateLayout.CreateDefault"/>.
     /// </param>
     /// <param name="cancellationToken">Cancels the save.</param>
@@ -63,7 +65,8 @@ public sealed class SubjectAssignmentService(IDbContextFactory<AppDbContext> con
     /// <param name="subjectId">The subject to assign.</param>
     /// <param name="classInstanceIds">Active class instances of the Active school year, each listed once.</param>
     /// <param name="defaultTemplateName">
-    /// The name of the template added when the subject has no active template, in the user's language; see
+    /// The name of the template added when the subject needs its default layout and has no active template in it,
+    /// in the user's language; see
     /// <see cref="BucketTemplateLayout.CreateDefault"/>.
     /// </param>
     /// <param name="cancellationToken">Cancels the save.</param>
@@ -223,9 +226,8 @@ public sealed class SubjectAssignmentService(IDbContextFactory<AppDbContext> con
     /// Assigns every (class instance, subject) pair on <paramref name="context"/> in one transaction. Ids are checked in
     /// phases, each in list order: first the class instances (missing, not Active, school year not Active), then that
     /// the subjects exist, then that no pair is already assigned; the first refusal found names the error. New and
-    /// restored instances without buckets get a snapshot of the subject's active templates, after the default template
-    /// has been added to a subject that has none; that template rolls back with everything else when a later step
-    /// throws.
+    /// restored instances without buckets get a snapshot of the layout for the grade level of their own class. The default
+    /// template that this may add to a subject rolls back with everything else when a later step throws.
     /// </summary>
     private static async Task<IReadOnlyList<SubjectInstance>> AssignCoreAsync(
         AppDbContext context,
@@ -236,7 +238,7 @@ public sealed class SubjectAssignmentService(IDbContextFactory<AppDbContext> con
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
 
         var classInstanceIds = pairs.Select(p => p.ClassInstanceId).Distinct().ToList();
-        await EnsureClassInstancesChangeableAsync(context, classInstanceIds, cancellationToken);
+        var gradeLevels = await ReadGradeLevelsOfChangeableClassesAsync(context, classInstanceIds, cancellationToken);
 
         var subjectIds = pairs.Select(p => p.SubjectId).Distinct().ToList();
         var subjects = await LoadSubjectsAsync(context, subjectIds, cancellationToken);
@@ -277,8 +279,8 @@ public sealed class SubjectAssignmentService(IDbContextFactory<AppDbContext> con
         foreach (var subjectInstance in needSnapshot)
         {
             var subject = subjects[subjectInstance.SubjectId];
-            GradeBucketSnapshot.EnsureActiveTemplate(subject, defaultTemplateName);
-            GradeBucketSnapshot.AddBuckets(context, subjectInstance.Id, subject);
+            GradeBucketSnapshot.AddBuckets(
+                context, subjectInstance.Id, subject, gradeLevels[subjectInstance.ClassInstanceId], defaultTemplateName);
         }
 
         await context.SaveChangesAsync(cancellationToken);
@@ -287,8 +289,11 @@ public sealed class SubjectAssignmentService(IDbContextFactory<AppDbContext> con
         return assigned;
     }
 
-    /// <summary>Checks, in list order, that every class instance exists and its subjects can be changed.</summary>
-    private static async Task EnsureClassInstancesChangeableAsync(
+    /// <summary>
+    /// Checks, in list order, that every class instance exists and its subjects can be changed, and returns the grade
+    /// level of each, <see langword="null"/> when it is unknown.
+    /// </summary>
+    private static async Task<Dictionary<int, int?>> ReadGradeLevelsOfChangeableClassesAsync(
         AppDbContext context, IReadOnlyList<int> classInstanceIds, CancellationToken cancellationToken)
     {
         var classInstances = await context.ClassInstances.AsNoTracking()
@@ -301,6 +306,9 @@ public sealed class SubjectAssignmentService(IDbContextFactory<AppDbContext> con
                 ?? throw new InvariantViolationException($"Class instance {classInstanceId} does not exist.");
             EnsureSubjectsChangeable(classInstance, "assigned");
         }
+
+        return classInstances.ToDictionary(
+            pair => pair.Key, pair => GradeLevels.Resolve(pair.Value.GradeLevelOverride, pair.Value.Name));
     }
 
     /// <summary>Loads the subjects, tracked and with their templates, and checks in list order that each exists.</summary>

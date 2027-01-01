@@ -280,6 +280,85 @@ public class ClassServiceTests
         Assert.Empty(await ClassAuditEntriesAsync(env));
     }
 
+    // ---------- SetGradeLevelAsync ----------
+
+    [Fact]
+    public async Task SetGradeLevelAsync_StoresTheLevel_AndNullClearsIt()
+    {
+        using var env = new Env();
+        var id = await SeedClassAsync(env, name: "1/2");
+
+        await env.Service.SetGradeLevelAsync(id, GradeLevels.Max);
+        Assert.Equal(GradeLevels.Max, (await LoadInstanceAsync(env, id)).GradeLevelOverride);
+
+        await env.Service.SetGradeLevelAsync(id, null);
+        Assert.Null((await LoadInstanceAsync(env, id)).GradeLevelOverride);
+        Assert.Empty(await ClassAuditEntriesAsync(env));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(14)]
+    public async Task SetGradeLevelAsync_Throws_ForALevelOutOfRange(int level)
+    {
+        using var env = new Env();
+        var id = await SeedClassAsync(env);
+
+        await Assert.ThrowsAsync<InvariantViolationException>(() => env.Service.SetGradeLevelAsync(id, level));
+
+        Assert.Null((await LoadInstanceAsync(env, id)).GradeLevelOverride);
+    }
+
+    [Fact]
+    public async Task SetGradeLevelAsync_Throws_ForUnknownClass()
+    {
+        using var env = new Env();
+
+        await Assert.ThrowsAsync<InvariantViolationException>(() => env.Service.SetGradeLevelAsync(9999, 5));
+    }
+
+    [Theory]
+    [InlineData(ClassInstanceStatus.RolledForward)]
+    [InlineData(ClassInstanceStatus.Archived)]
+    public async Task SetGradeLevelAsync_Throws_ForNonActiveInstance(ClassInstanceStatus status)
+    {
+        using var env = new Env();
+        var id = await SeedClassAsync(env, classStatus: status);
+
+        await Assert.ThrowsAsync<InvariantViolationException>(() => env.Service.SetGradeLevelAsync(id, 5));
+
+        Assert.Null((await LoadInstanceAsync(env, id)).GradeLevelOverride);
+    }
+
+    [Fact]
+    public async Task SetGradeLevelAsync_Throws_ForLockedClosedYear()
+    {
+        using var env = new Env();
+        var id = await SeedClassAsync(env, SchoolYearStatus.Closed);
+
+        await Assert.ThrowsAsync<ClosedYearException>(() => env.Service.SetGradeLevelAsync(id, 5));
+
+        Assert.Null((await LoadInstanceAsync(env, id)).GradeLevelOverride);
+        Assert.Empty(await ClassAuditEntriesAsync(env));
+    }
+
+    [Fact]
+    public async Task SetGradeLevelAsync_WritesAuditEntry_ForUnlockedClosedYear()
+    {
+        using var env = new Env();
+        var id = await SeedClassAsync(env, SchoolYearStatus.Closed, unlockedUntil: Now.AddDays(1));
+
+        await env.Service.SetGradeLevelAsync(id, 5);
+        await env.Service.SetGradeLevelAsync(id, 5);
+
+        Assert.Equal(5, (await LoadInstanceAsync(env, id)).GradeLevelOverride);
+        var entry = Assert.Single(await ClassAuditEntriesAsync(env));
+        Assert.Equal(id, entry.EntityId);
+        Assert.Equal("GradeLevelOverride", entry.Field);
+        Assert.Null(entry.OldValue);
+        Assert.Equal("5", entry.NewValue);
+    }
+
     // ---------- Name length ----------
 
     private static readonly string Name20 = new('a', ClassService.MaxNameLength);

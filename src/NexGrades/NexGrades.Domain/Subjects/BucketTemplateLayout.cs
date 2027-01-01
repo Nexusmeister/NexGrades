@@ -64,17 +64,30 @@ public static class BucketTemplateLayout
     private static BucketLayoutNode ToNode(BucketTemplateDraft draft) =>
         new(draft.Name, draft.Weight, draft.IsArchived, [.. (draft.Children ?? []).Select(ToNode)]);
 
+    /// <summary>Names a layout in an exception message: the subject, after the grade level unless it is the default layout.</summary>
+    /// <param name="subjectId">The subject being edited, or <see langword="null"/> for a new subject.</param>
+    /// <param name="gradeLevel">The grade level of the layout, or <see langword="null"/> for the default layout.</param>
+    internal static string DescribeOwner(int? subjectId, int? gradeLevel)
+    {
+        var subject = subjectId is { } id
+            ? string.Create(CultureInfo.InvariantCulture, $"subject {id}")
+            : "the new subject";
+
+        return gradeLevel is { } level
+            ? string.Create(CultureInfo.InvariantCulture, $"grade level {level} of {subject}")
+            : subject;
+    }
+
     /// <summary>
     /// Words <paramref name="issue"/> as English diagnostic text for an exception message. It names positions,
     /// weights and the subject id only, never a template name.
     /// </summary>
     /// <param name="issue">The finding.</param>
     /// <param name="subjectId">The subject being edited, or <see langword="null"/> for a new subject.</param>
-    internal static string Describe(BucketTemplateIssue issue, int? subjectId)
+    /// <param name="gradeLevel">The grade level of the layout, or <see langword="null"/> for the default layout.</param>
+    internal static string Describe(BucketTemplateIssue issue, int? subjectId, int? gradeLevel = null)
     {
-        var subject = subjectId is { } id
-            ? string.Create(CultureInfo.InvariantCulture, $"subject {id}")
-            : "the new subject";
+        var subject = DescribeOwner(subjectId, gradeLevel);
 
         return issue.Kind switch
         {

@@ -8,7 +8,7 @@ using NexGrades.Domain.Exceptions;
 namespace NexGrades.Domain.Classes;
 
 /// <summary>
-/// Creates and renames classes. A brand-new class starts its own cohort in the Active school year.
+/// Creates and renames classes and sets their grade level. A brand-new class starts its own cohort in the Active school year.
 /// </summary>
 /// <param name="contextFactory">Creates the short-lived context that each call opens.</param>
 /// <remarks>
@@ -163,6 +163,38 @@ public sealed class ClassService(IDbContextFactory<AppDbContext> contextFactory)
 
             var normalizedName = RequiredText.Normalize(trimmedName, "A class name", MaxNameLength);
             classInstance.Name = normalizedName;
+            await context.SaveChangesAsync(cancellationToken);
+        });
+
+    /// <summary>
+    /// Stores the grade level of an Active class instance, or clears it, so that the level follows from the class name
+    /// again (<see cref="GradeLevels"/>). The level is used when the class gets a subject; the subjects it already has
+    /// keep their buckets. Saving the stored value again is a no-op.
+    /// </summary>
+    /// <param name="classInstanceId">The class instance to change.</param>
+    /// <param name="gradeLevel">The level, or <see langword="null"/> to go by the name.</param>
+    /// <param name="cancellationToken">Cancels the save.</param>
+    /// <exception cref="InvariantViolationException">
+    /// The level is out of range, or the class does not exist or is no longer Active (rolled forward or archived).
+    /// </exception>
+    /// <exception cref="ClosedYearException">The class's school year is closed and not unlocked.</exception>
+    public Task SetGradeLevelAsync(int classInstanceId, int? gradeLevel, CancellationToken cancellationToken = default) =>
+        DomainOperation.RunAsync("ClassService.SetGradeLevel", async () =>
+        {
+            GradeLevels.ValidateOverride(gradeLevel);
+
+            await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
+            var classInstance = await context.ClassInstances
+                .FirstOrDefaultAsync(ci => ci.Id == classInstanceId, cancellationToken)
+                ?? throw new InvariantViolationException($"Class instance {classInstanceId} does not exist.");
+
+            if (classInstance.Status != ClassInstanceStatus.Active)
+            {
+                throw new InvariantViolationException(
+                    $"Class instance {classInstanceId} is not Active (current status: {classInstance.Status}); its grade level can no longer change.");
+            }
+
+            classInstance.GradeLevelOverride = gradeLevel;
             await context.SaveChangesAsync(cancellationToken);
         });
 }

@@ -67,9 +67,6 @@ public partial class ClassSubjectBucketsViewModel(
     /// <summary>True when the year lock does not allow writing, so the page shows the categories read-only.</summary>
     public bool IsReadOnly => !YearLock.IsWritable;
 
-    /// <summary>Longest category name the form accepts; for the text box's <c>MaxLength</c>.</summary>
-    public int MaxNameLength { get; } = BucketTemplateLayout.MaxNameLength;
-
     /// <summary>The rows, their commands and the live check; the page binds to it.</summary>
     public BucketTreeEditor Editor { get; } = new();
 

@@ -316,6 +316,27 @@ public class SubjectDetailViewModelTests
         Assert.Equal(["Success"], env.FakeSnackbar.Titles);
     });
 
+    // The form does not show the layouts of grade levels yet, so it must leave them alone (decision record 0005).
+    [Fact]
+    public Task SaveCommand_KeepsTheLayoutOfAGradeLevelAsync() => StaTestRunner.RunAsync(async () =>
+    {
+        using var env = new LockTestEnvironment(new DateTime(2025, 10, 1));
+        var subject = await new SubjectService(env.Factory, env.Clock).CreateSubjectAsync(
+            "Test subject", "TS", [new(null, "Default", 100m, false)], [new(5, [new(null, "Level 5", 100m, false)])]);
+        var (dialogs, _) = FakeContentDialogService.Create(ContentDialogResult.None);
+        var viewModel = new OpenableSubjectViewModel(env, dialogs);
+        await viewModel.OpenAsync(subject.Id);
+        Assert.Equal("Default", Assert.Single(viewModel.Templates).Name);
+
+        viewModel.Templates[0].Name = "Renamed";
+        await viewModel.SaveCommand.ExecuteAsync(null);
+
+        var stored = await ReadTemplatesAsync(env);
+        Assert.Equal(
+            [("Level 5", 5, null), ("Renamed", null, null)],
+            stored.OrderBy(t => t.Name, StringComparer.Ordinal).Select(t => (t.Name, t.GradeLevel, t.ArchivedOn)));
+    });
+
     [Theory]
     [InlineData("50")]
     [InlineData("abc")]

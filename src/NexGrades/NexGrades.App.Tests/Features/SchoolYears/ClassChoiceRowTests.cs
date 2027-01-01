@@ -11,6 +11,21 @@ public class ClassChoiceRowTests
         new(new ClassRolloverState(4711, "5A", ClassInstanceStatus.Active, carryOver, "6A", null, null, false));
 
     [Fact]
+    public void Apply_RefreshesTheSuggestedGradeLevel_AndKeepsTheChoice()
+    {
+        var state = new ClassRolloverState(4711, "1/2", ClassInstanceStatus.Active, 0, "1/2", null, null, false, 2);
+        var row = new ClassChoiceRow(state) { Choice = ClassYearEndChoice.RollForward };
+        Assert.Equal(2, row.GradeLevelOverride);
+
+        row.Apply(state with { SuggestedGradeLevelOverride = 3 });
+        Assert.Equal(3, row.GradeLevelOverride);
+
+        row.Apply(state with { SuggestedGradeLevelOverride = null });
+        Assert.Null(row.GradeLevelOverride);
+        Assert.Equal(ClassYearEndChoice.RollForward, row.Choice);
+    }
+
+    [Fact]
     public void CarryOverText_UsesSingularWording_ForOneStudent()
     {
         var original = CultureInfo.CurrentCulture;

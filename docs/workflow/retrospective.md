@@ -37,6 +37,15 @@ of paying for the same mistake again.
 
 ## Entries
 
+### 2027-01-01: PR #405 (issue #404) Grade levels S5: columns and choice of layout
+
+- **Cost and friction:** one agent did every role (nested agents are not available). The migration test of S2 read the
+  upgraded database through the services of the current build, so the next migration broke it: the model had columns
+  that the tested migration does not add.
+- **Lessons:** a migration test compares rows with SQL right after its own migration, and migrates to the newest schema
+  before it uses a service. When a stored time marks what belongs together, test it with the clock set back.
+- **Repeat check:** none.
+
 ### 2027-01-01: PR #401 (issue #400) Nested categories S4: the subject template
 
 - **Cost and friction:** one agent did every role (nested agents are not available). The sync of `dev` into the

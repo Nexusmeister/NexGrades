@@ -24,16 +24,21 @@ public sealed class RolloverService(IDbContextFactory<AppDbContext> contextFacto
     /// <see cref="ClassInstanceStatus.RolledForward"/>, and a new, independent <see cref="ClassInstance"/> is
     /// created carrying forward active enrollments, assigned subject instances (with buckets copied fresh from the
     /// <em>current</em> <see cref="BucketTemplate"/> rows, not the old snapshot), and subject participation
-    /// overrides for the students who carried over. Unassigned subject instances are not carried forward. A carried
-    /// subject that has no active template first gets the default one, as on assignment, so the new subject instance
-    /// has a bucket to grade in.
+    /// overrides for the students who carried over. Unassigned subject instances are not carried forward. The buckets
+    /// follow the layout for the grade level of the <em>new</em> class (<see cref="GradeLevels"/>). A carried subject
+    /// that needs its default layout and has no active template in it first gets one, as on assignment, so the new
+    /// subject instance has a bucket to grade in.
     /// </summary>
     /// <param name="classInstanceId">The Active class instance to roll forward.</param>
     /// <param name="targetSchoolYearId">The Planned school year that receives the new class instance.</param>
     /// <param name="newName">The name of the new class instance.</param>
     /// <param name="defaultTemplateName">
-    /// The name of the template added to a carried subject that has no active template, in the user's language; see
-    /// <see cref="BucketTemplateLayout.CreateDefault"/>.
+    /// The name of the template added to a carried subject that needs its default layout and has no active template in
+    /// it, in the user's language; see <see cref="BucketTemplateLayout.CreateDefault"/>.
+    /// </param>
+    /// <param name="gradeLevelOverride">
+    /// The grade level stored on the new class, or <see langword="null"/> to leave it to the new name. The level of the
+    /// old class is never taken over by itself; see <see cref="ClassRolloverState.SuggestedGradeLevelOverride"/>.
     /// </param>
     /// <param name="cancellationToken">Cancels the rollover.</param>
     /// <returns>The new class instance in the target year.</returns>
@@ -41,16 +46,17 @@ public sealed class RolloverService(IDbContextFactory<AppDbContext> contextFacto
     /// The new name is empty, or changes from the old name and is longer than <see cref="ClassService.MaxNameLength"/>,
     /// the default template name is empty or longer than <see cref="BucketTemplateLayout.MaxNameLength"/>, the class
     /// instance or the target year does not exist, the class is not Active, the target year is not Planned or does not
-    /// start after the class's year, the cohort already has a class in the target year, or a carried-forward student
-    /// would end up double-enrolled in the target school year.
+    /// start after the class's year, the cohort already has a class in the target year, a carried-forward student would
+    /// end up double-enrolled in the target school year, or the grade level is out of range.
     /// </exception>
     public Task<ClassInstance> RollClassInstanceForwardAsync(
         int classInstanceId, int targetSchoolYearId, string newName, string defaultTemplateName,
-        CancellationToken cancellationToken = default) =>
+        int? gradeLevelOverride = null, CancellationToken cancellationToken = default) =>
         DomainOperation.RunAsync("RolloverService.RollClassInstanceForward", async () =>
         {
             var name = RequiredText.Normalize(newName, "A class name");
             var templateName = NormalizeDefaultTemplateName(defaultTemplateName);
+            GradeLevels.ValidateOverride(gradeLevelOverride);
 
             await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
             await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
@@ -84,6 +90,7 @@ public sealed class RolloverService(IDbContextFactory<AppDbContext> contextFacto
                 ClassGroupId = oldInstance.ClassGroupId,
                 SchoolYearId = targetSchoolYearId,
                 Name = name,
+                GradeLevelOverride = gradeLevelOverride,
                 TeacherId = oldInstance.TeacherId,
                 Status = ClassInstanceStatus.Active,
             };
@@ -97,7 +104,7 @@ public sealed class RolloverService(IDbContextFactory<AppDbContext> contextFacto
             var carriedStudentIds = await CarryForwardEnrollmentsAsync(
                 context, oldInstance, newInstance.Id, targetSchoolYearId, cancellationToken);
 
-            await CopySubjectInstancesAsync(context, oldInstance, newInstance.Id, carriedStudentIds, templateName, cancellationToken);
+            await CopySubjectInstancesAsync(context, oldInstance, newInstance, carriedStudentIds, templateName, cancellationToken);
 
             await context.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
@@ -198,7 +205,8 @@ public sealed class RolloverService(IDbContextFactory<AppDbContext> contextFacto
                         ClassNameSuggestion.SuggestNextName(ci.Name),
                         successor?.Id,
                         successor?.Name,
-                        ci.ClassGroup.Status == ClassGroupStatus.Ended);
+                        ci.ClassGroup.Status == ClassGroupStatus.Ended,
+                        ci.GradeLevelOverride is { } level ? Math.Min(level + 1, GradeLevels.Max) : null);
                 })];
         });
 
@@ -235,16 +243,15 @@ public sealed class RolloverService(IDbContextFactory<AppDbContext> contextFacto
 
     /// <summary>
     /// Steps 4 and 5 of the rollover: one new <see cref="SubjectInstance"/> per old assigned one, with buckets copied
-    /// from the current active templates (archived ones are skipped) and participation overrides copied for the
-    /// students who carried over. A carried subject without an active template first gets the default one
-    /// (<see cref="GradeBucketSnapshot.EnsureActiveTemplate"/>); the template is not year-scoped, so a closed old year
-    /// is not written to. Unassigned subject instances (<see cref="SubjectInstance.UnassignedOn"/>) are not carried
+    /// from the current active templates for the new class's grade level (archived ones are skipped) and participation
+    /// overrides copied for the students who carried over. <see cref="GradeBucketSnapshot.AddBuckets"/> may add a default
+    /// template to the subject; the template is not year-scoped, so a closed old year is not written to. Unassigned subject instances (<see cref="SubjectInstance.UnassignedOn"/>) are not carried
     /// forward, and their subjects get no template.
     /// </summary>
     private static async Task CopySubjectInstancesAsync(
         AppDbContext context,
         ClassInstance oldInstance,
-        int newInstanceId,
+        ClassInstance newInstance,
         HashSet<int> carriedStudentIds,
         string defaultTemplateName,
         CancellationToken cancellationToken)
@@ -254,11 +261,12 @@ public sealed class RolloverService(IDbContextFactory<AppDbContext> contextFacto
         // lets a template edit affect only future years), and participation overrides copied (not shared)
         // for the students who carried over. Archived templates are not copied, and unassigned subject
         // instances are left behind.
+        var gradeLevel = GradeLevels.Resolve(newInstance.GradeLevelOverride, newInstance.Name);
         foreach (var oldSubjectInstance in oldInstance.SubjectInstances.Where(si => si.UnassignedOn is null))
         {
             var newSubjectInstance = new SubjectInstance
             {
-                ClassInstanceId = newInstanceId,
+                ClassInstanceId = newInstance.Id,
                 SubjectId = oldSubjectInstance.SubjectId,
                 TeacherId = oldSubjectInstance.TeacherId,
             };
@@ -266,8 +274,8 @@ public sealed class RolloverService(IDbContextFactory<AppDbContext> contextFacto
             await context.SaveChangesAsync(cancellationToken);
 
             // The subject is tracked, so a template added here is saved with the buckets.
-            GradeBucketSnapshot.EnsureActiveTemplate(oldSubjectInstance.Subject, defaultTemplateName);
-            GradeBucketSnapshot.AddBuckets(context, newSubjectInstance.Id, oldSubjectInstance.Subject);
+            GradeBucketSnapshot.AddBuckets(
+                context, newSubjectInstance.Id, oldSubjectInstance.Subject, gradeLevel, defaultTemplateName);
 
             foreach (var participation in oldSubjectInstance.SubjectParticipations.Where(p => carriedStudentIds.Contains(p.StudentId)))
             {
