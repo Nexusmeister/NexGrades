@@ -52,10 +52,14 @@ public class AccessibleInfoBarTests
     [Fact]
     public void Peer_IsNotReported_WhenTheBarIsClosed() => SharedStaThread.Run(() =>
     {
-        var bar = new AccessibleInfoBar { Title = "Test title", IsOpen = false };
+        var bar = new AccessibleInfoBar { Title = "Test title", IsOpen = true };
         using var window = Show(bar);
-
         var peer = UIElementAutomationPeer.CreatePeerForElement(bar);
+        Assert.True(peer.IsControlElement());
+
+        // The style of WPF-UI collapses a closed bar, so it is closed while shown.
+        bar.IsOpen = false;
+        bar.UpdateLayout();
 
         Assert.False(peer.IsControlElement());
         Assert.False(peer.IsContentElement());
