@@ -69,7 +69,8 @@ internal sealed class NavigationEntryAutomationPeer(object item, NavigationEntry
 
     private void ThrowIfDisabled()
     {
-        if (!IsEnabled())
+        // Behind a dialog the entry is as good as disabled, see DialogShield.
+        if (!IsEnabled() || (Entry is { } entry && DialogShield.IsBehindDialog(entry)))
         {
             throw new ElementNotEnabledException();
         }

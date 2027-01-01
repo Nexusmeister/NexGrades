@@ -361,6 +361,13 @@ the student page have.
 Screen reader names and automation ids are part of each view. `AccessibilityRulesTests` and `AutomationNameTests`
 check the rules below (see [Tests and checks](#tests-and-checks)).
 
+- **Nothing behind a dialog is offered.** While a content dialog is shown, `DialogShield` in `MainWindow.xaml` takes
+  everything the dialog lies over, except the title bar, out of the UI Automation tree. Every dialog uses the one
+  dialog host, so a new dialog or page needs nothing. Put shell content that a dialog lies over inside the shield.
+  Nothing is disabled, so the look, enabled states and typed input stay. The limit of this: a client that found an
+  element before the dialog opened can still operate it, because WPF refuses such a call only for a disabled element.
+  Sidebar entries and the Back button refuse it themselves, so the page cannot change under a dialog.
+
 - **Every list is named.** Each `DataGrid`, `ListView` and `ListBox` has an `AutomationProperties.Name` that is a
   `{loc:Text}` key or a binding. A literal name fails `AccessibilityRulesTests`.
 - **Every row is named after its record.** A row or cell gets its name from a computed `AutomationName` property on

@@ -145,7 +145,6 @@ public class NavigationTests
 
         app.Navigate("Nav.Students");
         app.WaitForText(app.Variant.Text("Core_DiscardChanges_Title"));
-        WaitForSelected(app, "Nav.Classes");
         app.ClickDialogButton(keepEditing);
         WaitUntilClosed(app, keepEditing);
         Assert.Equal("7x-Test", ((ValuePattern)app.Element("Class.Name").GetCurrentPattern(ValuePattern.Pattern)).Current.Value);
@@ -155,6 +154,41 @@ public class NavigationTests
         app.ClickDialogButton(app.Variant.Text("Common_Discard"));
         _ = app.Element("Students.Grid");
         WaitForSelected(app, "Nav.Students");
+    });
+
+    /// <summary>The dialog only stops mouse and keyboard, so UI Automation must not reach what lies behind it.</summary>
+    [UiFact]
+    public void Dialog_HidesWhatLiesBehindIt_FromUiAutomation() => Run("navigation-dialog", app =>
+    {
+        var keepEditing = app.Variant.Text("Common_KeepEditing");
+        app.Navigate("Nav.Classes");
+        app.Click("Classes.Add");
+        app.Type("Class.Name", "7x-Test");
+
+        // Found before the dialog opens, as a screen reader may have them.
+        var settings = app.Element("Nav.Settings");
+        var back = app.Element(BackButton);
+
+        app.Navigate("Nav.Students");
+        app.WaitForText(app.Variant.Text("Core_DiscardChanges_Title"));
+        app.WaitUntilGone("Nav.Students");
+        app.WaitUntilGone("Class.Name");
+        app.WaitUntilGone("Class.Save");
+        app.WaitUntilGone(BackButton);
+        app.Screenshot("dialog-over-class");
+
+        _ = Assert.Throws<ElementNotEnabledException>(((SelectionItemPattern)settings.GetCurrentPattern(SelectionItemPattern.Pattern)).Select);
+        _ = Assert.Throws<ElementNotEnabledException>(((InvokePattern)settings.GetCurrentPattern(InvokePattern.Pattern)).Invoke);
+        ((InvokePattern)back.GetCurrentPattern(InvokePattern.Pattern)).Invoke();
+
+        app.ClickDialogButton(keepEditing);
+        WaitUntilClosed(app, keepEditing);
+
+        // The page is still there with the typed name, and the focus is back where it was.
+        Assert.Equal("7x-Test", ((ValuePattern)app.Element("Class.Name").GetCurrentPattern(ValuePattern.Pattern)).Current.Value);
+        WaitForSelected(app, "Nav.Classes");
+        WaitForFocus(app, "Nav.Students");
+        Assert.True(app.Element("Class.Save").Current.IsEnabled);
     });
 
     private static void Run(string testName, Action<AppSession> test) =>
