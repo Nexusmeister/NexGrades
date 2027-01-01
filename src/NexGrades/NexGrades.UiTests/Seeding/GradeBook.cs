@@ -139,6 +139,10 @@ internal sealed class GradeBook
         await new YearCloseService(_factory, _clock, NullLogger<YearCloseService>.Instance).CloseAndActivateNextYearAsync(YearId, next.Id);
     }
 
+    /// <summary>Sets a final grade such as "3" over the proposal.</summary>
+    public Task OverrideFinalGradeAsync(int classSubjectId, int studentId, string token) =>
+        new GradeService(_factory, _clock).SetFinalGradeOverrideAsync(classSubjectId, studentId, GradingScale.ValueForToken(token));
+
     /// <summary>Exempts a student from a subject. Written directly, because no service and no page can do it.</summary>
     public async Task ExemptAsync(int classSubjectId, int studentId)
     {

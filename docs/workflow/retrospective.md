@@ -44,6 +44,15 @@ of paying for the same mistake again.
   next part starts.
 - **Repeat check:** none.
 
+### 2027-01-01: PR #403 (issue #397) Wrap the final grade and long texts on the student page
+
+- **Cost and friction:** the reported label had siblings: grade rows and the School year messages had the same
+  horizontal `StackPanel`, which no review had caught.
+  The review found a category name left unwrapped, untested School year messages and a UI test too weak to fail.
+- **Lessons:** text that can be long never sits in a horizontal `StackPanel`; check new layouts at 900 x 600 in German.
+  A layout test asserts that a text is not cut off, not only that it lies in its list, and is seen red once.
+- **Repeat check:** none.
+
 ### 2026-12-31: PR #382 (issue #376) Recover from a migration killed midway
 
 - **Cost and friction:** the issue said that a killed migration leaves the data unchanged and only the lock behind. It
