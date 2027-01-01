@@ -37,6 +37,13 @@ of paying for the same mistake again.
 
 ## Entries
 
+### 2027-01-01: PR #393 (issues #384, #386) Grade sheet: category and edit form of assessments
+
+- **Cost and friction:** none.
+- **Lessons:** replacing the items of a combo box clears a two-way bound selection, so read the old selection first.
+  A view-model test passes either way; the test needs the real control.
+- **Repeat check:** #391 (only a test with the real control shows it).
+
 ### 2027-01-01: PR #391 (issue #383) Crash when a grade cell is emptied with voided grades shown
 
 - **Cost and friction:** none. The probable cause in the issue was right; a red CI run with the real grid gave the same
