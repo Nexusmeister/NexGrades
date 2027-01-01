@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using NexGrades.App.Core.YearLock;
 using NexGrades.App.Features.Classes;
@@ -22,11 +23,11 @@ public class ClassViewModelJoinedOnTests
     private static readonly DateTime OriginalJoinedOn = new(2025, 9, 1);
 
     private sealed class OpenableClassViewModel(
-        LockTestEnvironment env, EnrollmentService enrollmentService, IContentDialogService dialogs)
+        LockTestEnvironment env, EnrollmentService enrollmentService, IContentDialogService dialogs, ILogger<ClassViewModel> logger)
         : ClassViewModel(
             FormLeaveGuardTests.CountingNavigation.Create(out _), env.Snackbar, env.Factory, new ClassService(env.Factory), null!, null!, null!, dialogs,
             new YearLockViewModelFactory(env.Monitor, new FakeUnlockDialog(), env.Snackbar, env.Clock, NullLogger<YearLockViewModel>.Instance),
-            new SubjectAssignmentService(env.Factory, env.Clock), null!, enrollmentService, NullLogger<ClassViewModel>.Instance)
+            new SubjectAssignmentService(env.Factory, env.Clock), null!, enrollmentService, logger)
     {
         public Task OpenAsync(int classInstanceId) => OnNavigatedToAsync((object?)classInstanceId);
     }
@@ -50,10 +51,12 @@ public class ClassViewModelJoinedOnTests
         return (year.Id, instance.Id);
     }
 
-    private static (OpenableClassViewModel ViewModel, FakeContentDialogService Dialog) Create(LockTestEnvironment env, EnrollmentService? service = null)
+    private static (OpenableClassViewModel ViewModel, FakeContentDialogService Dialog) Create(
+        LockTestEnvironment env, EnrollmentService? service = null, ILogger<ClassViewModel>? logger = null)
     {
         var (dialogs, fake) = FakeContentDialogService.Create(Wpf.Ui.Controls.ContentDialogResult.None);
-        return (new OpenableClassViewModel(env, service ?? new EnrollmentService(env.Factory), dialogs), fake);
+        return (new OpenableClassViewModel(
+            env, service ?? new EnrollmentService(env.Factory), dialogs, logger ?? NullLogger<ClassViewModel>.Instance), fake);
     }
 
     private static async Task<DateTime> StoredJoinedOnAsync(LockTestEnvironment env)
@@ -228,4 +231,31 @@ public class ClassViewModelJoinedOnTests
         Assert.Single(env.FakeSnackbar.Titles);
         Assert.Equal(OriginalJoinedOn, await StoredJoinedOnAsync(env));
     });
+
+    [Theory]
+    [InlineData(false, LogLevel.Information, "A change of a joined date was rejected.")]
+    [InlineData(true, LogLevel.Warning, "Saving a joined date failed.")]
+    public Task SaveJoinedOnCommand_LogsTheOutcome_WhenNothingIsSaved(bool databaseFails, LogLevel level, string message) =>
+        StaTestRunner.RunAsync(async () =>
+        {
+            using var env = new LockTestEnvironment(Now);
+            var (_, classId) = await SeedAsync(env);
+            var logger = new CapturingLogger<ClassViewModel>();
+            var service = databaseFails
+                ? new EnrollmentService(new FlakyContextFactory(env.Factory, 0))
+                : new EnrollmentService(env.Factory);
+            var (viewModel, _) = Create(env, service, logger);
+            await viewModel.OpenAsync(classId);
+            viewModel.BeginEditJoinedOnCommand.Execute(viewModel.ActiveStudents[0]);
+
+            // A date before the school year is rejected by the Domain.
+            viewModel.JoinedOnInput = databaseFails ? new DateTime(2025, 9, 20) : new DateTime(2025, 7, 31);
+
+            await viewModel.SaveJoinedOnCommand.ExecuteAsync(null);
+
+            var entry = Assert.Single(logger.Entries);
+            Assert.Equal(level, entry.Level);
+            Assert.Equal(message, entry.Message);
+            Assert.NotNull(entry.Exception);
+        });
 }

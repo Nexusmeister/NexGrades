@@ -63,7 +63,12 @@
 
         <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto">
             <StackPanel>
-                <ds:FormPanel Style="{StaticResource Ng.FormPanel}">
+                <ContentControl Content="{loc:Text Classes_ClassPage_LoadFailed}"
+                                Style="{StaticResource Ng.EmptyState}"
+                                Visibility="{Binding ViewModel.LoadFailed, Converter={StaticResource BooleanToVisibilityConverter}}" />
+
+                <ds:FormPanel Style="{StaticResource Ng.FormPanel}"
+                              Visibility="{Binding ViewModel.LoadFailed, Converter={StaticResource InverseBooleanToVisibilityConverter}}">
                     <HeaderedContentControl Header="{loc:Text Classes_ClassPage_Name_Header}"
                                             Margin="{StaticResource Ng.Margin.Related}"
                                             Style="{StaticResource Ng.FormField}">

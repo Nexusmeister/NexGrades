@@ -748,4 +748,59 @@ public class SchoolYearViewModelTests
         AssertLogged(logger, LogLevel.Information, "was rejected", "CloseYear");
         Assert.Equal([TextResources.Text("SchoolYears_Close_Failed")], env.FakeSnackbar.Messages);
     });
+
+    [Fact]
+    public Task OnNavigatedToAsync_DoesNotSayThereIsNoActiveYear_WhenTheLoadFails() => StaTestRunner.RunAsync(async () =>
+    {
+        using var env = new LockTestEnvironment(Now);
+        var database = new FlakyContextFactory(env.Factory, 0);
+        var viewModel = Create(env, database: database).ViewModel;
+
+        await viewModel.OnNavigatedToAsync();
+
+        Assert.True(viewModel.LoadFailed);
+        Assert.False(viewModel.ShowNoActiveYear);
+
+        database.Allow(int.MaxValue);
+        await viewModel.OnNavigatedToAsync();
+
+        Assert.False(viewModel.LoadFailed);
+        Assert.True(viewModel.ShowNoActiveYear);
+    });
+
+    [Fact]
+    public Task OnNavigatedToAsync_DropsTheAllClear_WhenARevisitAtReadinessFails() => StaTestRunner.RunAsync(async () =>
+    {
+        using var env = new LockTestEnvironment(Now);
+        await SeedActiveAndPlannedAsync(env);
+        var database = new FlakyContextFactory(env.Factory, int.MaxValue);
+        var viewModel = Create(env, database: database).ViewModel;
+        await viewModel.OnNavigatedToAsync();
+        await viewModel.StartCommand.ExecuteAsync(null);
+        Assert.True(viewModel.ContinueToConfirmCommand.CanExecute(null));
+
+        // The first read of the revisit fails, before the readiness check is reached.
+        database.Allow(0);
+        await viewModel.OnNavigatedToAsync();
+
+        Assert.Equal(EndYearStep.Readiness, viewModel.CurrentStep);
+        Assert.True(viewModel.ReadinessLoadFailed);
+        Assert.False(viewModel.ContinueToConfirmCommand.CanExecute(null));
+    });
+
+    [Fact]
+    public Task StartCommand_StaysOnTheOverview_WhenTheLoadFails() => StaTestRunner.RunAsync(async () =>
+    {
+        using var env = new LockTestEnvironment(Now);
+        await SeedActiveAndPlannedAsync(env);
+        var database = new FlakyContextFactory(env.Factory, int.MaxValue);
+        var viewModel = Create(env, database: database).ViewModel;
+        await viewModel.OnNavigatedToAsync();
+
+        database.Allow(0);
+        await viewModel.StartCommand.ExecuteAsync(null);
+
+        Assert.Equal(EndYearStep.Overview, viewModel.CurrentStep);
+        Assert.True(viewModel.LoadFailed);
+    });
 }
