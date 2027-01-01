@@ -221,9 +221,14 @@ public class NavigationTests
         AppSession.Run(testName, AppVariant.Default, onboarding: false, test);
 
     /// <summary>Waits until this entry, and no other, is reported as selected.</summary>
-    private static void WaitForSelected(AppSession app, string navigation) =>
+    private static void WaitForSelected(AppSession app, string navigation)
+    {
         Wait.Until($"{navigation} to be the only selected entry", () =>
             Roots.All(root => app.IsSelected(root.Navigation) == string.Equals(root.Navigation, navigation, StringComparison.Ordinal)));
+
+        // The wait fails on its own; SonarCloud only counts an assertion of xUnit (S2699).
+        Assert.True(app.IsSelected(navigation));
+    }
 
     private static void WaitForFocus(AppSession app, string navigation) =>
         Wait.Until($"{navigation} to have the keyboard focus", () => app.Element(navigation).Current.HasKeyboardFocus);
