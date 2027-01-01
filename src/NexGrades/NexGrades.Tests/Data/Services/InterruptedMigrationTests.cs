@@ -46,6 +46,12 @@ public sealed class InterruptedMigrationTests : IDisposable
 
     public void Dispose()
     {
+        var entries = KillDiagnosticsTests.SqliteLog.Where(m => !m.Contains(" 14: ", StringComparison.Ordinal) && m.Contains(Path.GetFileName(_folder), StringComparison.Ordinal)).ToList();
+        if (entries.Count > 0)
+        {
+            throw new InvalidOperationException("round log " + string.Join("\nround log ", entries));
+        }
+
         try
         {
             Directory.Delete(_folder, recursive: true);

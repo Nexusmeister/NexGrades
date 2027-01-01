@@ -16,21 +16,21 @@ namespace NexGrades.Tests.Data.Services;
 /// <summary>Temporary, to be removed: what the first connections after a kill run into on Windows.</summary>
 public sealed class KillDiagnosticsTests
 {
-    private static readonly ConcurrentQueue<string> _sqliteLog = new();
+    internal static readonly ConcurrentQueue<string> SqliteLog = new();
 
     [ModuleInitializer]
     [SuppressMessage("Usage", "CA2255", Justification = "Temporary.")]
     internal static void CaptureSqliteLog()
     {
         SQLitePCL.Batteries_V2.Init();
-        _ = SQLitePCL.raw.sqlite3_config_log((_, code, message) => _sqliteLog.Enqueue($"[{code}: {message}]"), null);
+        _ = SQLitePCL.raw.sqlite3_config_log((_, code, message) => SqliteLog.Enqueue($"[{DateTime.Now:ss.fff} {code}: {message}]"), null);
     }
 
     [Fact]
     public async Task Diagnose_AfterAKill()
     {
         var log = new StringBuilder();
-        for (var round = 0; round < 40; round++)
+        for (var round = 0; round < 20; round++)
         {
             var folder = Directory.CreateTempSubdirectory("nexgrades-diag-").FullName;
             var path = Path.Combine(folder, "app.db");
@@ -66,6 +66,6 @@ public sealed class KillDiagnosticsTests
             }
         }
 
-        Assert.Fail(log + "\nround logs: " + string.Join("\nround log ", _sqliteLog.Where(m => m.Contains("os_win", StringComparison.Ordinal)).Take(30)));
+        Assert.Fail(log + "\nround logs: " + string.Join("\nround log ", SqliteLog.Where(m => !m.Contains(" 14: ", StringComparison.Ordinal)).Take(30)));
     }
 }
