@@ -37,7 +37,7 @@ of paying for the same mistake again.
 
 ## Entries
 
-### 2027-01-01: PR #TBD (issue #397) Wrap the final grade and long texts on the student page
+### 2027-01-01: PR #403 (issue #397) Wrap the final grade and long texts on the student page
 
 - **Cost and friction:** the reported label had siblings: grade rows and the School year messages had the same
   horizontal `StackPanel`, which no review had caught.
