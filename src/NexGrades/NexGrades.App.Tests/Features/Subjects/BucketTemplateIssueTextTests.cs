@@ -18,6 +18,9 @@ public class BucketTemplateIssueTextTests
         { new(BucketTemplateIssueKind.WeightOutOfRange, 2, 0m), "Enter the weight of grade category 3 as a whole number from 1 to 100.", "Geben Sie die Gewichtung von Bewertungsbereich 3 als ganze Zahl von 1 bis 100 ein." },
         { new(BucketTemplateIssueKind.WeightNotWhole, 0, 40.5m), "Enter the weight of grade category 1 as a whole number from 1 to 100.", "Geben Sie die Gewichtung von Bewertungsbereich 1 als ganze Zahl von 1 bis 100 ein." },
         { new(BucketTemplateIssueKind.WeightTotalNotHundred, Value: 90m), "The weights add up to 90%. They must add up to exactly 100%.", "Die Gewichtungen ergeben zusammen 90 %. Sie müssen genau 100 % ergeben." },
+        { new(BucketTemplateIssueKind.WeightTotalNotHundred, 1, 90m), "The weights of the subcategories of grade category 2 add up to 90%. They must add up to exactly 100%.", "Die Gewichtungen der Unterkategorien von Bewertungsbereich 2 ergeben zusammen 90 %. Sie müssen genau 100 % ergeben." },
+        { new(BucketTemplateIssueKind.TooDeep, 5), "Grade category 6 is too deep. Grade categories can have at most 5 levels.", "Bewertungsbereich 6 liegt zu tief. Bewertungsbereiche können höchstens 5 Ebenen haben." },
+        { new(BucketTemplateIssueKind.ActiveUnderArchived, 1), "Grade category 2 is in an archived grade category. Restore that one first.", "Bewertungsbereich 2 liegt in einem archivierten Bewertungsbereich. Stellen Sie diesen zuerst wieder her." },
     };
 
     [Theory]
@@ -45,6 +48,14 @@ public class BucketTemplateIssueTextTests
         Assert.Equal(
             "Geben Sie die Gewichtung von Bewertungsbereich 2 als ganze Zahl von 1 bis 100 ein.",
             BucketTemplateIssueText.InvalidWeight(1, German, German));
+    }
+
+    [Fact]
+    public void Format_NamesTheGivenRowNumber_InsteadOfThePosition()
+    {
+        var issue = new BucketTemplateIssue(BucketTemplateIssueKind.NameEmpty, 4);
+
+        Assert.Equal("Enter a name for grade category 3.", BucketTemplateIssueText.Format(issue, English, English, rowNumber: 3));
     }
 
     [Fact]

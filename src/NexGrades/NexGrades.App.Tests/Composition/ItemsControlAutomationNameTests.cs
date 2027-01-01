@@ -33,6 +33,7 @@ public class ItemsControlAutomationNameTests
     [
         "ClassPage.Subjects",
         "BucketPages.Buckets",
+        "BucketPages.NestedBuckets",
         "BucketPages.ArchivedBuckets",
         "GradeSheet.Assessments",
         "StudentPage.Subjects",
@@ -109,6 +110,7 @@ public class ItemsControlAutomationNameTests
         {
             "ClassPage.Subjects" => (NameStyle, [new SubjectInstanceRow(1, "Synthetic subject", true)], ["Synthetic subject"]),
             "BucketPages.Buckets" => (NameStyle, [namedBucketRow, blankBucketRow], ["Written", "2"]),
+            "BucketPages.NestedBuckets" => (NameStyle, [new BucketTemplateRow { Name = "Poem", Parent = namedBucketRow, IsInNestedLayout = true }], ["Written > Poem, level 2"]),
             "BucketPages.ArchivedBuckets" => (NameStyle, [archivedBucketRow], ["Archived"]),
             "GradeSheet.Assessments" => (NameStyle, [new GradeSheetColumn { Kind = GradeSheetColumnKind.Assessment, Header = "Synthetic test", SubHeader = "15.01.2026" }], ["Synthetic test"]),
             "StudentPage.Subjects" => (NameStyle, [new StudentSubjectRow(subject)], ["Synthetic subject"]),

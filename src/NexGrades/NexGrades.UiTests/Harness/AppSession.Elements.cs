@@ -106,13 +106,15 @@ internal sealed partial class AppSession
     }
 
     /// <summary>Waits for a row of the grid whose name contains all of <paramref name="parts"/>.</summary>
-    public void WaitForRow(string gridAutomationId, params string[] parts)
+    public void WaitForRow(string gridAutomationId, params string[] parts) => _ = FindRow(gridAutomationId, parts);
+
+    private AutomationElement FindRow(string gridAutomationId, string[] parts)
     {
         var rows = new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.DataItem);
-        Wait.Until($"a row with {string.Join(" and ", parts)} in {gridAutomationId}", () => Find(gridAutomationId)?
+        return Wait.Until($"a row with {string.Join(" and ", parts)} in {gridAutomationId}", () => Find(gridAutomationId)?
             .FindAll(TreeScope.Children, rows)
             .Cast<AutomationElement>()
-            .Any(row => parts.All(part => row.Current.Name.Contains(part, StringComparison.Ordinal))) == true);
+            .FirstOrDefault(row => parts.All(part => row.Current.Name.Contains(part, StringComparison.Ordinal))));
     }
 
     private AutomationElement? Find(string automationId) =>

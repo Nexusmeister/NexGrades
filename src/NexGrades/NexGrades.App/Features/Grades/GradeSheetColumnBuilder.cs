@@ -72,6 +72,7 @@ public static class GradeSheetColumnBuilder
     private static int AddOwnColumns(GradeSheet sheet, int bucketIndex, int cellIndex, List<GradeSheetColumn> columns)
     {
         var bucket = sheet.Buckets[bucketIndex];
+        var spokenPath = sheet.Buckets.Any(b => b.Depth > 1) ? bucket.Path : string.Empty;
         foreach (var assessment in bucket.Assessments)
         {
             columns.Add(new GradeSheetColumn
@@ -80,6 +81,7 @@ public static class GradeSheetColumnBuilder
                 Header = assessment.Title,
                 SubHeader = assessment.Date.ToString("d", TextResources.FormatCulture),
                 BucketName = bucket.Path,
+                SpokenBucketPath = spokenPath,
                 BucketId = bucket.Id,
                 AssessmentId = assessment.Id,
                 AssessmentTitle = assessment.Title,

@@ -176,6 +176,63 @@ public class BucketTemplateRowTests
     }
 
     [Fact]
+    public void AutomationNames_SayPathAndLevel_InANestedLayoutInEnglish()
+    {
+        var row = CreateSubcategory("Oral", "Poem");
+
+        Assert.Equal("Oral > Poem", row.Path);
+        Assert.Equal("Oral > Poem, level 2", row.AutomationName);
+        Assert.Equal("Name of grade category 3, level 2", row.NameAutomationName);
+        Assert.Equal("Weight of grade category 3, Oral > Poem, level 2", row.WeightAutomationName);
+        Assert.Equal("Add a subcategory to grade category 3, Oral > Poem, level 2", row.AddSubcategoryAutomationName);
+        Assert.Equal("Remove the level of grade category 3, Oral > Poem, level 2", row.RemoveLevelAutomationName);
+        Assert.Equal("Move up grade category 3, Oral > Poem, level 2", row.MoveUpAutomationName);
+        Assert.Equal("Move down grade category 3, Oral > Poem, level 2", row.MoveDownAutomationName);
+        Assert.Equal("Archive grade category 3, Oral > Poem, level 2", row.ArchiveAutomationName);
+        Assert.Equal("Restore grade category Oral > Poem", row.RestoreAutomationName);
+    }
+
+    [Fact]
+    public void AutomationNames_SayPathAndLevel_InANestedLayoutInGerman()
+    {
+        var previous = CultureInfo.CurrentUICulture;
+        CultureInfo.CurrentUICulture = German;
+        try
+        {
+            var row = CreateSubcategory("Mündlich", "Gedicht");
+
+            Assert.Equal("Mündlich > Gedicht, Ebene 2", row.AutomationName);
+            Assert.Equal("Bezeichnung von Bewertungsbereich 3, Ebene 2", row.NameAutomationName);
+            Assert.Equal("Gewichtung von Bewertungsbereich 3, Mündlich > Gedicht, Ebene 2", row.WeightAutomationName);
+            Assert.Equal("Unterkategorie hinzufügen zu Bewertungsbereich 3, Mündlich > Gedicht, Ebene 2", row.AddSubcategoryAutomationName);
+            Assert.Equal("Ebene entfernen von Bewertungsbereich 3, Mündlich > Gedicht, Ebene 2", row.RemoveLevelAutomationName);
+            Assert.Equal("Nach oben verschieben: Bewertungsbereich 3, Mündlich > Gedicht, Ebene 2", row.MoveUpAutomationName);
+            Assert.Equal("Nach unten verschieben: Bewertungsbereich 3, Mündlich > Gedicht, Ebene 2", row.MoveDownAutomationName);
+            Assert.Equal("Archivieren: Bewertungsbereich 3, Mündlich > Gedicht, Ebene 2", row.ArchiveAutomationName);
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
+    }
+
+    [Fact]
+    public void Path_GivesARowWithoutNameByItsNumber()
+    {
+        var row = CreateSubcategory("Oral", " ");
+
+        Assert.Equal("Oral > Grade category 3", row.Path);
+    }
+
+    private static BucketTemplateRow CreateSubcategory(string parent, string name) => new()
+    {
+        Parent = new BucketTemplateRow { Name = parent, Number = 2, IsInNestedLayout = true },
+        Name = name,
+        Number = 3,
+        IsInNestedLayout = true,
+    };
+
+    [Fact]
     public void RestoreAutomationName_FollowsTheName()
     {
         var row = new BucketTemplateRow { Name = "Old" };
