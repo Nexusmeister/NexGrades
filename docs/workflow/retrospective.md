@@ -41,8 +41,11 @@ of paying for the same mistake again.
 
 - **Cost and friction:** the App tests run only on Windows, so the editor logic was compiled into a throwaway Linux test
   project for quick runs and mutations. The screenshots showed that a header was placed by a guessed button width.
-- **Lessons:** keep editor logic free of WPF types where possible, so it can be tested anywhere. Align a header with its
-  column through a shared size, not through a number.
+  The review of part 1 found two Domain guards that no test covered: a filter on archived rows and the place where the
+  transaction starts.
+- **Lessons:** mutate every condition of a guard and the order of its steps, not only the guard as a whole. Keep editor
+  logic free of WPF types where possible, so it can be tested anywhere. Align a header with its column through a shared
+  size, not through a number.
 - **Repeat check:** none.
 
 ### 2027-01-01: PR #390 (issue #380, part 1 of 2) Nested categories S3: editing nested buckets in the Domain

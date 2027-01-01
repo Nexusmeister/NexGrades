@@ -132,7 +132,7 @@
                                                       Visibility="{Binding IsInNestedLayout, Converter={StaticResource BooleanToVisibilityConverter}}" />
                                         <ui:TextBox Margin="{StaticResource Ng.Margin.InlineGap}"
                                                     AutomationProperties.Name="{Binding NameAutomationName}"
-                                                    AutomationProperties.HelpText="{Binding SplitHint, TargetNullValue=''}"
+                                                    AutomationProperties.HelpText="{Binding Hint, TargetNullValue=''}"
                                                     IsReadOnly="{Binding DataContext.ViewModel.Editor.IsReadOnly, RelativeSource={RelativeSource AncestorType=Page}}"
                                                     MaxLength="{Binding DataContext.ViewModel.MaxNameLength, RelativeSource={RelativeSource AncestorType=Page}, Mode=OneTime}"
                                                     Text="{Binding Name, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
@@ -197,12 +197,12 @@
                                 <Border Grid.Row="2"
                                         Grid.ColumnSpan="3"
                                         Padding="{Binding Indent}"
-                                        Visibility="{Binding HasSplitHint, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                        Visibility="{Binding HasHint, Converter={StaticResource BooleanToVisibilityConverter}}">
                                     <ui:TextBlock FontTypography="Caption"
                                                   Foreground="{DynamicResource Ng.Brush.TextSecondary}"
                                                   TextWrapping="Wrap"
                                                   Margin="{StaticResource Ng.Margin.CategoryDetail}"
-                                                  Text="{Binding SplitHint}" />
+                                                  Text="{Binding Hint}" />
                                 </Border>
                             </Grid>
                         </DataTemplate>

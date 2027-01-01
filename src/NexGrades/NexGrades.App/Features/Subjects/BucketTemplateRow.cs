@@ -74,12 +74,12 @@ public sealed partial class BucketTemplateRow : ObservableObject
     [ObservableProperty] private bool _hasSingleSubcategory;
 
     /// <summary>
-    /// What to know about a category that was just divided, worded for display: its grades stay in this row.
-    /// <see langword="null"/> otherwise.
+    /// What the teacher should know about the grades of this category before saving, worded for display: they stay here
+    /// after a division, or they count again. <see langword="null"/> when there is nothing to say.
     /// </summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasSplitHint))]
-    private string? _splitHint;
+    [NotifyPropertyChangedFor(nameof(HasHint))]
+    private string? _hint;
 
     /// <summary>The tooltip of the add-subcategory button; it says why the button is disabled.</summary>
     [ObservableProperty] private string _addSubcategoryToolTip = string.Empty;
@@ -96,8 +96,11 @@ public sealed partial class BucketTemplateRow : ObservableObject
     /// <summary>True when the category has active subcategories.</summary>
     public bool IsGroup => GroupTotalText is not null;
 
-    /// <summary>True when <see cref="SplitHint"/> holds a text to show.</summary>
-    public bool HasSplitHint => SplitHint is not null;
+    /// <summary>True when <see cref="Hint"/> holds a text to show.</summary>
+    public bool HasHint => Hint is not null;
+
+    /// <summary>True when the category was divided in this edit and is a subcategory of the new one since.</summary>
+    internal bool IsDivided { get; set; }
 
     private string NameOrNumber => string.IsNullOrWhiteSpace(Name)
         ? TextResources.Format("Subjects_DetailPage_Templates_Row_A11y_Format", Number)
@@ -193,6 +196,9 @@ public sealed partial class BucketTemplateRow : ObservableObject
     /// <summary>True when the category was already archived when it was loaded; it keeps its archive date on save.</summary>
     public bool WasLoadedArchived { get; init; }
 
+    /// <summary>True when the category had an active subcategory when it was loaded.</summary>
+    public bool WasLoadedAsGroup { get; init; }
+
     /// <summary>True when the category was loaded as archived together with the one it is in.</summary>
     public bool WasLoadedArchivedWithParent { get; init; }
 
@@ -214,6 +220,7 @@ public sealed partial class BucketTemplateRow : ObservableObject
             HasGradeRecords = bucket.HasGradeRecords,
             Parent = parent,
             WasLoadedArchived = bucket.IsArchived,
+            WasLoadedAsGroup = bucket.Children?.Any(child => !child.IsArchived) == true,
             WasLoadedArchivedWithParent = bucket.ArchivedWithParent,
         };
     }

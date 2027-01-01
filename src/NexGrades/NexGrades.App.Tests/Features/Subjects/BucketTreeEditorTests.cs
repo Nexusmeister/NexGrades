@@ -107,7 +107,7 @@ public class BucketTreeEditorTests
         Assert.Equal(
             [("Written", "60", 1), ("Oral", "40", 1), ("Poem", "75", 2), ("Talk", "25", 2), ("", "", 2), ("", "", 1)],
             Shown(editor));
-        Assert.Null(Row(editor, "Oral").SplitHint);
+        Assert.Null(Row(editor, "Oral").Hint);
     }
 
     [Fact]
@@ -121,8 +121,8 @@ public class BucketTreeEditorTests
         Assert.Equal([("Written", "60", 1), ("Oral", "40", 1), ("Oral", "100", 2), ("", "", 2)], Shown(editor));
         Assert.Same(oral, editor.Rows[2]);
         Assert.Null(editor.Rows[1].Id);
-        Assert.True(oral.HasSplitHint);
-        Assert.Equal(TextResources.Text("Subjects_DetailPage_Templates_SplitHint"), oral.SplitHint);
+        Assert.True(oral.HasHint);
+        Assert.Equal(TextResources.Text("Subjects_DetailPage_Templates_Divided_Hint"), oral.Hint);
 
         // The teacher fills in the second one and gives both a weight; the category with the grades keeps its id.
         editor.Rows[3].Name = "Poem";
@@ -157,7 +157,7 @@ public class BucketTreeEditorTests
         editor.RemoveLevelCommand.Execute(editor.Rows[1]);
 
         Assert.Equal(before, editor.Snapshot());
-        Assert.False(editor.Rows[1].HasSplitHint);
+        Assert.False(editor.Rows[1].HasHint);
         Assert.False(editor.HasArchivedRows);
     }
 
@@ -253,6 +253,35 @@ public class BucketTreeEditorTests
 
         Assert.Equal([("Written", "60", 1), ("Oral", "40", 1), ("Poem", "75", 2), ("Talk", "25", 2)], Shown(editor));
         Assert.Empty(editor.ArchivedRows);
+    }
+
+    [Fact]
+    public void Archive_SaysThatTheGroupsOwnGradesCountAgain_WhenItsLastSubcategoryGoes()
+    {
+        var editor = Create(
+            Bucket(1, "Written", 60m),
+            Bucket(2, "Oral", 40m, Bucket(3, "Poem", 75m), Bucket(4, "Talk", 25m)) with { HasGradeRecords = true });
+        var oral = Row(editor, "Oral");
+
+        editor.ArchiveCommand.Execute(Row(editor, "Oral > Talk"));
+        Assert.False(oral.HasHint);
+        editor.ArchiveCommand.Execute(Row(editor, "Oral > Poem"));
+        Assert.Equal(TextResources.Text("Subjects_DetailPage_Templates_GradesCountAgain_Hint"), oral.Hint);
+
+        // It can be undone before the save.
+        editor.RestoreCommand.Execute(Row(editor, "Oral > Poem"));
+        Assert.False(oral.HasHint);
+        Assert.Equal(["Written", "Oral", "Oral > Poem"], editor.Rows.Select(r => r.Path));
+    }
+
+    [Fact]
+    public void Archive_SaysNothingAboutGrades_WhenTheGroupHasNone()
+    {
+        var editor = Create(Bucket(1, "Written", 60m), Bucket(2, "Oral", 40m, Bucket(3, "Poem", 100m)));
+
+        editor.ArchiveCommand.Execute(Row(editor, "Oral > Poem"));
+
+        Assert.False(Row(editor, "Oral").HasHint);
     }
 
     [Fact]

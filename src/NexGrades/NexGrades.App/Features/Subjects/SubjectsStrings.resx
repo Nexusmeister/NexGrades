@@ -83,9 +83,10 @@
   <data name="Subjects_DetailPage_Templates_Restore_ParentArchived_Tooltip" xml:space="preserve"><value>Restore the grade category that contains this one first.</value></data>
   <data name="Subjects_DetailPage_Templates_Restore_ParentHasRecords_Tooltip" xml:space="preserve"><value>The grade category that contains this one has grades or assessments, so it cannot get subcategories.</value></data>
   <data name="Subjects_DetailPage_Templates_Restore_TooDeep_Tooltip" xml:space="preserve"><value>There are too many levels above this grade category to restore it.</value></data>
-  <data name="Subjects_DetailPage_Templates_SplitHint" xml:space="preserve"><value>The existing grades and assessments stay in this subcategory.</value></data>
+  <data name="Subjects_DetailPage_Templates_Divided_Hint" xml:space="preserve"><value>The existing grades and assessments stay in this subcategory.</value></data>
   <data name="Subjects_DetailPage_Templates_GroupTotal_Format" xml:space="preserve"><value>Subcategories: {0}%</value><comment>{0} is the sum of the weights of the active subcategories, in percent.</comment></data>
   <data name="Subjects_DetailPage_Templates_GroupTotalNotHundred_Format" xml:space="preserve"><value>The weights of the subcategories of grade category {0} add up to {1}%. They must add up to exactly {2}%.</value><comment>{0} is the row number of the grade category; {1} is the sum of the weights of its active subcategories; {2} is the required total, in percent.</comment></data>
   <data name="Subjects_DetailPage_Templates_TooDeep_Format" xml:space="preserve"><value>Grade category {0} is too deep. Grade categories can have at most {1} levels.</value><comment>{0} is the row number of the grade category; {1} is the maximum number of levels.</comment></data>
   <data name="Subjects_DetailPage_Templates_ActiveUnderArchived_Format" xml:space="preserve"><value>Grade category {0} is in an archived grade category. Restore that one first.</value><comment>{0} is the row number of the grade category.</comment></data>
+  <data name="Subjects_DetailPage_Templates_GradesCountAgain_Hint" xml:space="preserve"><value>Without an active subcategory, the grades recorded in this grade category itself count again. That can change averages.</value></data>
 </root>

@@ -75,7 +75,7 @@ public static class GradeBucketLayout
             BucketTemplateIssueKind.NameTooLong => string.Create(CultureInfo.InvariantCulture,
                 $"The name of the grade bucket at index {issue.Position} of {subject} must not exceed {BucketTemplateLayout.MaxNameLength} characters."),
             BucketTemplateIssueKind.NameDuplicate => string.Create(CultureInfo.InvariantCulture,
-                $"The name of the grade bucket at index {issue.Position} of {subject} is already used by an active sibling."),
+                $"The name of the grade bucket at index {issue.Position} of {subject} is already used by another active bucket."),
             BucketTemplateIssueKind.WeightOutOfRange => string.Create(CultureInfo.InvariantCulture,
                 $"The weight {issue.Value} of the grade bucket at index {issue.Position} of {subject} must be from {BucketTemplateLayout.MinWeight} to {BucketTemplateLayout.MaxWeight}."),
             BucketTemplateIssueKind.WeightNotWhole => string.Create(CultureInfo.InvariantCulture,

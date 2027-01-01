@@ -71,7 +71,7 @@ public class NestedCategoriesTests
         app.WaitForEntry(Categories, original);
         app.Screenshot("categories-flat");
         app.ClickInEntry(Categories, original, variant.Format("Subjects_DetailPage_Templates_Row_AddSubcategory_A11y_Format", 1));
-        app.WaitForText(variant.Text("Subjects_DetailPage_Templates_SplitHint"));
+        app.WaitForText(variant.Text("Subjects_DetailPage_Templates_Divided_Hint"));
         app.Screenshot("categories-divided");
 
         Fill(app, 1, original, 1, parent: null, "Oral", "40");

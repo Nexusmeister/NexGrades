@@ -1,6 +1,8 @@
 using System.Globalization;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
+using NexGrades.Data;
 using NexGrades.Data.Entities;
 using NexGrades.Domain.Auditing;
 using NexGrades.Domain.Exceptions;
@@ -254,6 +256,33 @@ public class GradeBucketServiceNestedTests
         await AssertRefusedAsync(db, seed, layout, "cannot get subcategories");
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task UpdateBucketsAsync_Throws_WhenACategoryWithRecordsAndOnlyAnArchivedChildGetsAnActiveOne(bool restored)
+    {
+        using var db = new SqliteTestDatabase();
+        var seed = await NestedGradeSeed.CreateAsync(db);
+        var old = await seed.Sheet.AddBucketAsync("Old", 100m, sortOrder: 0, seed.Written);
+        await using (var context = db.CreateContext())
+        {
+            (await context.GradeBuckets.FindAsync(old))!.ArchivedOn = Earlier;
+            await context.SaveChangesAsync();
+        }
+
+        await AddRecordAsync(seed.Sheet, seed.Written, "grade");
+
+        // The archived child does not make "Written" a group: its grades count, and must go on counting.
+        GradeBucketDraft[] children = restored
+            ? [Active(old, "Old", 100m)]
+            : [Active(null, "New", 100m), Archived(old, "Old", 100m)];
+        await AssertRefusedAsync(
+            db,
+            seed,
+            [Active(seed.Oral, "Oral", 30m, Active(seed.Poem, "Poem", 40m), Lessons(seed)), Active(seed.Written, "Written", 70m, children)],
+            "cannot get subcategories");
+    }
+
     [Fact]
     public async Task UpdateBucketsAsync_StillEditsAGroupWithGradesOfItsOwn_FromAnOlderVersion()
     {
@@ -379,6 +408,26 @@ public class GradeBucketServiceNestedTests
     }
 
     [Fact]
+    public async Task UpdateBucketsAsync_LetsTheGroupsOwnGradesCountAgain_WhenItsLastSubcategoryIsArchived()
+    {
+        using var db = new SqliteTestDatabase();
+        var seed = await NestedGradeSeed.CreateAsync(db);
+        var student = await seed.Sheet.AddStudentAsync("Test", "Alpha");
+        await seed.Sheet.AddGradeAsync(student, 1m, Day, bucketId: seed.Lessons);
+        await seed.Sheet.AddGradeAsync(student, 4m, Day, bucketId: seed.Poem);
+        Assert.Equal(4m, (await Sheets(db).GetGradeSheetAsync(seed.Sheet.SubjectInstanceId)).Students.Single().SubjectAverage);
+
+        await Service(db).UpdateBucketsAsync(
+            seed.Sheet.SubjectInstanceId,
+            Layout(
+                seed,
+                Active(seed.Poem, "Poem", 50m),
+                Active(seed.Lessons, "Lessons", 50m, Archived(seed.Tasks, "Tasks", 50m), Archived(seed.Talk, "Talk", 50m))));
+
+        Assert.Equal(2.5m, (await Sheets(db).GetGradeSheetAsync(seed.Sheet.SubjectInstanceId)).Students.Single().SubjectAverage);
+    }
+
+    [Fact]
     public async Task UpdateBucketsAsync_RemovesALevel_WhenTheOnlyChildTakesThePlaceOfItsArchivedGroup()
     {
         using var db = new SqliteTestDatabase();
@@ -491,6 +540,34 @@ public class GradeBucketServiceNestedTests
     }
 
     // The transaction, the year lock and the audit
+
+    [Fact]
+    public async Task UpdateBucketsAsync_KeepsOtherWritersOut_BetweenTheChecksAndTheSave()
+    {
+        var gap = new AfterRecordCheckInterceptor();
+        using var db = new SqliteTestDatabase(gap);
+        var seed = await NestedGradeSeed.CreateAsync(db);
+        var student = await seed.Sheet.AddStudentAsync("Test", "Alpha");
+
+        // Another connection records a grade right after the check found none. It waits one second at most.
+        var other = new DbContextOptionsBuilder<AppDbContext>().UseSqlite(db.ConnectionString + ";Default Timeout=1").Options;
+        SqliteException? refused = null;
+        gap.Action = async () =>
+        {
+            await using var context = new AppDbContext(other);
+            context.Grades.Add(new Grade { GradeBucketId = seed.Poem, StudentId = student, Value = 2m, RecordedOn = Day });
+            refused = (await Record.ExceptionAsync(() => context.SaveChangesAsync()))?.GetBaseException() as SqliteException;
+        };
+
+        await Service(db).UpdateBucketsAsync(
+            seed.Sheet.SubjectInstanceId, Layout(seed, Archived(seed.Poem, "Poem", 40m), Lessons(seed) with { Weight = 100m }));
+
+        const int SqliteBusy = 5;
+        Assert.Null(gap.Action);
+        Assert.Equal(SqliteBusy, refused?.SqliteErrorCode);
+        await using var check = db.CreateContext();
+        Assert.False(await check.Grades.AnyAsync());
+    }
 
     [Fact]
     public async Task UpdateBucketsAsync_RollsBackTheUpperLevels_WhenALowerLevelFails()

@@ -171,7 +171,7 @@ public sealed partial class BucketTreeEditor : ObservableObject
             place.WeightText = group.WeightText;
             group.Parent = place;
             group.WeightText = BucketTemplateLayout.RequiredWeightTotal.ToString(TextResources.FormatCulture);
-            group.SplitHint = TextResources.Text("Subjects_DetailPage_Templates_SplitHint");
+            group.IsDivided = true;
             group = place;
         }
 
@@ -212,7 +212,7 @@ public sealed partial class BucketTreeEditor : ObservableObject
         var child = ActiveChildren(row!).Single();
         child.Parent = row!.Parent;
         child.WeightText = row.WeightText;
-        child.SplitHint = null;
+        child.IsDivided = false;
         TakeOut(row);
         OnRowsChanged();
     }
@@ -315,7 +315,6 @@ public sealed partial class BucketTreeEditor : ObservableObject
 
         // The save keeps an archived category's stored weight and ignores a typed one, so show the stored weight.
         row.ResetWeightText(TextResources.FormatCulture);
-        row.SplitHint = null;
         row.IsArchived = true;
         ArchivedRows.Add(row);
     }
@@ -360,7 +359,9 @@ public sealed partial class BucketTreeEditor : ObservableObject
             return "Subjects_DetailPage_Templates_Restore_ParentArchived_Tooltip";
         }
 
-        if (row.Parent is { HasGradeRecords: true } parent && !HasActiveChild(parent))
+        // A stored group with grades of its own keeps its right to subcategories until the save, so archiving the last one
+        // can be undone.
+        if (row.Parent is { HasGradeRecords: true, WasLoadedAsGroup: false } parent && !HasActiveChild(parent))
         {
             return "Subjects_DetailPage_Templates_Restore_ParentHasRecords_Tooltip";
         }
@@ -451,6 +452,7 @@ public sealed partial class BucketTreeEditor : ObservableObject
         foreach (var row in AllRows())
         {
             row.HasSingleSubcategory = ActiveChildren(row).Count() == 1;
+            row.Hint = FindHint(row);
             UpdateToolTips(row);
             row.NotifyPlaceChanged();
         }
@@ -463,6 +465,20 @@ public sealed partial class BucketTreeEditor : ObservableObject
         ArchiveCommand.NotifyCanExecuteChanged();
         RestoreCommand.NotifyCanExecuteChanged();
         UpdateSummary();
+    }
+
+    /// <summary>
+    /// What to say about the grades of a category. The grades of a group do not count; only a version without
+    /// subcategories could record them there. When the last subcategory goes, they count again, which changes averages.
+    /// </summary>
+    private string? FindHint(BucketTemplateRow row)
+    {
+        if (row is { HasGradeRecords: true, WasLoadedAsGroup: true } && !HasActiveChild(row))
+        {
+            return TextResources.Text("Subjects_DetailPage_Templates_GradesCountAgain_Hint");
+        }
+
+        return row.IsDivided ? TextResources.Text("Subjects_DetailPage_Templates_Divided_Hint") : null;
     }
 
     private void UpdateToolTips(BucketTemplateRow row)

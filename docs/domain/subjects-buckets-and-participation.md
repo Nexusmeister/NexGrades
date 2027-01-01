@@ -249,7 +249,7 @@ that. A category with subcategories shows their total. The archived categories a
 | Remove level | Undoes a division: the only active subcategory takes the category's place and weight. The category is archived, or dropped when it was never saved. Only shown with one active subcategory. | The category has grades or assessments of its own, or its name could not be saved |
 | Move up, move down | Changes places with the neighbour in the same group. The subcategories move along. | First or last of its group |
 | Archive | Archives the category with everything below it. Rows that were never saved are dropped. | It or a subcategory has grades or assessments; it is the last top-level category; a saved name in it could not be saved again |
-| Restore | Brings an archived category back to the end of its group, with the subcategories that were archived by the same save. | The category it is in is archived, or has grades and no active subcategory; a restored row would be below level 5 |
+| Restore | Brings an archived category back to the end of its group, with the subcategories that were archived by the same save. | The category it is in is archived, or has grades and had no active subcategory when the page was opened; a restored row would be below level 5 |
 
 The tooltip of a disabled button says so when the reason is the level, a grade or assessment, or the archived category
 it is in.
@@ -298,7 +298,9 @@ Archiving:
 - A bucket with any grade or assessment, voided ones included, cannot be archived, and neither can one with such a
   bucket below it. Archiving a bucket archives everything below it, and all rows archived by one save get the same
   `ArchivedOn`. Restoring clears `ArchivedOn`.
-- A bucket whose subcategories are all archived takes grades again.
+- A bucket whose subcategories are all archived takes grades again. Grades that it already holds itself, which only a
+  version without subcategories could record in a group, count again too, so averages can change. The page says
+  so next to the category before the save, and the last subcategory can still be restored there.
 - Nothing is deleted. A new draft cannot start archived.
 - An archived bucket is excluded from averages, the grade sheet, the student Grades tab, the class overview export and
   close readiness (`BucketWeightsNotHundred` counts active buckets only). It takes no new grade or assessment:
