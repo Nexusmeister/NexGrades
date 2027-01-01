@@ -17,6 +17,7 @@ public partial class XamlSourceRulesTests
     private static readonly XNamespace _presentation = "http://schemas.microsoft.com/winfx/2006/xaml/presentation";
     private static readonly XNamespace _xaml = "http://schemas.microsoft.com/winfx/2006/xaml";
     private static readonly XNamespace _wpfUi = "http://schemas.lepo.co/wpfui/2022/xaml";
+    private static readonly XNamespace _designSystem = "clr-namespace:NexGrades.App.DesignSystem";
 
     [Fact]
     public void XamlSources_AreFound()
@@ -173,7 +174,8 @@ public partial class XamlSourceRulesTests
     }
 
     /// <summary>
-    /// The template of WPF-UI's <c>ui:InfoBar</c> has no place for its <c>Content</c>, so a button in it never shows.
+    /// The template of WPF-UI's <c>ui:InfoBar</c>, which <c>ds:AccessibleInfoBar</c> takes over, has no place for its
+    /// <c>Content</c>, so a button in it never shows.
     /// </summary>
     [Fact]
     public void InfoBar_HasNoContent_InAnyXamlFile()
@@ -185,23 +187,103 @@ public partial class XamlSourceRulesTests
 
     [Theory]
     [InlineData("<ui:InfoBar><ui:Button/></ui:InfoBar>")]
+    [InlineData("<ds:AccessibleInfoBar><ui:Button/></ds:AccessibleInfoBar>")]
     [InlineData("<ui:InfoBar><ui:InfoBar.Content><ui:Button/></ui:InfoBar.Content></ui:InfoBar>")]
+    [InlineData("<ds:AccessibleInfoBar><ds:AccessibleInfoBar.Content><ui:Button/></ds:AccessibleInfoBar.Content></ds:AccessibleInfoBar>")]
     [InlineData("""<ui:InfoBar Content="{Binding Action}"/>""")]
+    [InlineData("<ds:AccessibleInfoBar>Some text</ds:AccessibleInfoBar>")]
+    [InlineData("""<ds:AccessibleInfoBar><ds:AccessibleInfoBar.Style><Style><Setter Property="Content" Value="x"/></Style></ds:AccessibleInfoBar.Style></ds:AccessibleInfoBar>""")]
+    [InlineData("""<Style TargetType="ui:InfoBar"><Setter Property="Content" Value="x"/></Style>""")]
+    [InlineData("""<Style TargetType="{x:Type ds:AccessibleInfoBar}"><Style.Triggers><Trigger Property="IsOpen" Value="True"><Setter Property="ContentControl.Content" Value="x"/></Trigger></Style.Triggers></Style>""")]
     public void FindInfoBarsWithContent_Flags_EveryWayToSetIt(string body) =>
-        Assert.Single(FindInfoBarsWithContent([("bad.xaml", Parse(body))]));
+        Assert.Single(FindInfoBarsWithContent([("bad.xaml", ParseWithDesignSystem(body))]));
 
     [Fact]
     public void FindInfoBarsWithContent_Allows_OtherProperties() =>
-        Assert.Empty(FindInfoBarsWithContent([("clean.xaml", Parse("""<ui:InfoBar Title="{Binding T}"><ui:InfoBar.Style><Style/></ui:InfoBar.Style></ui:InfoBar>"""))]));
+        Assert.Empty(FindInfoBarsWithContent([("clean.xaml", ParseWithDesignSystem("""
+            <ds:AccessibleInfoBar Title="{Binding T}">
+                <ds:AccessibleInfoBar.Style><Style><Setter Property="Margin" Value="0"/></Style></ds:AccessibleInfoBar.Style>
+            </ds:AccessibleInfoBar>
+            <Style TargetType="Button"><Setter Property="Content" Value="x"/></Style>
+            """))]));
+
+    /// <summary>
+    /// A screen reader learns nothing from WPF-UI's <c>ui:InfoBar</c>, and nothing from an
+    /// <c>ds:AccessibleInfoBar</c> without a title and a message.
+    /// </summary>
+    [Fact]
+    public void InfoBar_SaysSomethingToAScreenReader_InAnyXamlFile()
+    {
+        var files = LoadXamlFiles();
+
+        var offenders = FindSilentInfoBars(files);
+
+        Assert.True(files.Any(f => f.Document.Descendants(_designSystem + "AccessibleInfoBar").Any()),
+            "No ds:AccessibleInfoBar was found, so the rule would pass vacuously.");
+        Assert.True(offenders.Count == 0, string.Join(Environment.NewLine, offenders));
+    }
+
+    [Theory]
+    [InlineData("""<ui:InfoBar Title="T" Message="M"/>""")]
+    [InlineData("""<ds:AccessibleInfoBar Severity="Warning"/>""")]
+    [InlineData("""<ds:AccessibleInfoBar AutomationProperties.Name="N"/>""")]
+    public void FindSilentInfoBars_Flags_ABarThatSaysNothing(string body) =>
+        Assert.Single(FindSilentInfoBars([("bad.xaml", ParseWithDesignSystem(body))]));
+
+    [Theory]
+    [InlineData("""<ds:AccessibleInfoBar Title="{Binding T}"/>""")]
+    [InlineData("""<ds:AccessibleInfoBar Message="{Binding M}"/>""")]
+    [InlineData("""<ds:AccessibleInfoBar><ds:AccessibleInfoBar.Message><Binding Path="M"/></ds:AccessibleInfoBar.Message></ds:AccessibleInfoBar>""")]
+    public void FindSilentInfoBars_Allows_ABarWithText(string body) =>
+        Assert.Empty(FindSilentInfoBars([("clean.xaml", ParseWithDesignSystem(body))]));
+
+    private static XDocument ParseWithDesignSystem(string body) =>
+        XDocument.Parse(
+            $"""<Root xmlns="{_presentation}" xmlns:x="{_xaml}" xmlns:ui="{_wpfUi}" xmlns:ds="{_designSystem}">{body}</Root>""");
+
+    private static bool IsInfoBar(XElement element) =>
+        element.Name == _wpfUi + "InfoBar" || element.Name == _designSystem + "AccessibleInfoBar";
+
+    private static List<string> FindSilentInfoBars(IReadOnlyList<(string Path, XDocument Document)> files) =>
+    [
+        .. from file in files
+           from bar in file.Document.Descendants().Where(IsInfoBar)
+           where bar.Name.Namespace == _wpfUi
+               || (bar.Attribute("Title") is null && bar.Attribute("Message") is null
+                   && !bar.Elements().Any(child => child.Name.LocalName is "AccessibleInfoBar.Title" or "AccessibleInfoBar.Message"))
+           select $"{file.Path}: a {bar.Name.LocalName} says nothing to a screen reader; use ds:AccessibleInfoBar with a title or a message.",
+    ];
 
     private static List<string> FindInfoBarsWithContent(IReadOnlyList<(string Path, XDocument Document)> files) =>
     [
         .. from file in files
-           from bar in file.Document.Descendants(_wpfUi + "InfoBar")
-           where bar.Attribute("Content") is not null
-               || bar.Elements().Any(child => child.Name.LocalName is "InfoBar.Content" || !child.Name.LocalName.Contains('.', StringComparison.Ordinal))
-           select $"{file.Path}: a ui:InfoBar has content, which its template does not show.",
+           from element in file.Document.Descendants()
+           where (IsInfoBar(element) && HasContent(element)) || IsContentSetterForInfoBar(element)
+           select $"{file.Path}: an InfoBar has content, which its template does not show.",
     ];
+
+    // As an attribute, as a property element, as a child element or as bare text.
+    private static bool HasContent(XElement bar) =>
+        bar.Attribute("Content") is not null
+        || bar.Nodes().OfType<XText>().Any(text => !string.IsNullOrWhiteSpace(text.Value))
+        || bar.Elements().Any(child =>
+            child.Name.LocalName.EndsWith(".Content", StringComparison.Ordinal) || !child.Name.LocalName.Contains('.', StringComparison.Ordinal));
+
+    // A setter of a style that targets an InfoBar, or of the style written inside one.
+    private static bool IsContentSetterForInfoBar(XElement element)
+    {
+        var property = (string?)element.Attribute("Property");
+        if (element.Name != _presentation + "Setter" || property is null
+            || !string.Equals(property[(property.LastIndexOf('.') + 1)..], "Content", StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        var style = element.Ancestors(_presentation + "Style").FirstOrDefault();
+        var target = (string?)style?.Attribute("TargetType");
+        return style is not null
+            && (target?.Contains("InfoBar", StringComparison.Ordinal) ?? style.Ancestors().Take(2).Any(IsInfoBar));
+    }
 
     private static bool IsHorizontalStackPanel(XElement element) =>
         string.Equals(element.Name.LocalName, "StackPanel", StringComparison.Ordinal)

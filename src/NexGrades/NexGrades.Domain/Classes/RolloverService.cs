@@ -160,7 +160,7 @@ public sealed class RolloverService(IDbContextFactory<AppDbContext> contextFacto
             var year = await context.SchoolYears.AsNoTracking()
                 .FirstOrDefaultAsync(sy => sy.Id == schoolYearId, cancellationToken)
                 ?? throw new InvariantViolationException($"School year {schoolYearId} does not exist.");
-            var membersAsOf = MembersAsOf(year);
+            var membersAsOf = EnrollmentActivity.MembersAsOf(year, clock);
 
             var classInstances = await context.ClassInstances.AsNoTracking()
                 .Where(ci => ci.SchoolYearId == schoolYearId)
@@ -208,13 +208,6 @@ public sealed class RolloverService(IDbContextFactory<AppDbContext> contextFacto
         });
 
     /// <summary>
-    /// The instant that decides who is a member of a class of <paramref name="year"/> when it is rolled forward:
-    /// now, but not before the year's first day. A year that is ended early is Active before it starts, and the
-    /// enrollments that a rollover gave it begin on that first day.
-    /// </summary>
-    private DateTime MembersAsOf(SchoolYear year) => clock.Now > year.StartDate.Date ? clock.Now : year.StartDate.Date;
-
-    /// <summary>
     /// Step 3 of the rollover: carries forward active enrollments into the new instance, going through the
     /// same invariant check used by <see cref="EnrollmentService"/>. Each new enrollment starts on the first day of
     /// <paramref name="targetYear"/>. Returns the ids of the carried students.
@@ -228,7 +221,7 @@ public sealed class RolloverService(IDbContextFactory<AppDbContext> contextFacto
     {
         var sourceYear = await context.SchoolYears.AsNoTracking()
             .FirstAsync(sy => sy.Id == oldInstance.SchoolYearId, cancellationToken);
-        var membersAsOf = MembersAsOf(sourceYear);
+        var membersAsOf = EnrollmentActivity.MembersAsOf(sourceYear, clock);
         var carried = oldInstance.Enrollments
             .Where(e => EnrollmentActivity.IsActive(e, membersAsOf))
             .ToList();
