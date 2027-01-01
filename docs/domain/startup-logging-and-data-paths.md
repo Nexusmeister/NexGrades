@@ -207,15 +207,24 @@ See [0003: Application logging](../decisions/0003-application-logging.md).
 
 ### Failures a page reports
 
-A view model that tells the user about a failure also logs it, with a fixed message and no record content:
+A view model that logs a failure it shows uses a fixed message and no record content. The levels are:
 
-- a rejected business rule at Information, because it is an expected answer and not a fault;
-- a failed read or save at Warning;
-- a failed export at Error. A file that cannot be written is logged at Warning with the exception type only, because
-  the exception text names the file, and the file name carries the class name.
+- **Information** for a rejected business rule, which is an expected answer and not a fault: School year actions,
+  unlock and re-lock, a joined date and the class overview export.
+- **Warning** for a rejected business rule on the grade sheet, the student's Grades tab, the grade categories of a
+  class and the subject form.
+- **Warning** for a failed read or save, for example of the overviews, the class page or the School year page.
+- **Error** for a failed export (class overview, student notes), for a failed load of the grade sheet, the student's
+  grades, the grade categories of a class or the subject form, and for an unexpected failure of a grade or lock change.
 
-A failed load also stays visible on the page, so that an empty list or an "everything is ready" text is not mistaken
-for an answer.
+An export file that cannot be written is logged at Warning with the exception type only, because the exception text
+names the file, and the file name carries the class or student name.
+
+Not every failure that is shown is logged yet; saving a student, a note or a class are examples. Give a new one a log
+message with a level from this list.
+
+A failed load also stays visible on the page, so that an empty list, "no active school year" or an "everything is
+ready" text is not mistaken for an answer.
 
 ## Telemetry
 

@@ -42,7 +42,7 @@ namespace NexGrades.App.Features.Classes;
 /// <param name="subjectAssignment">Lists, assigns and unassigns the subjects of the class.</param>
 /// <param name="selectItemsDialog">Asks which subjects to assign.</param>
 /// <param name="enrollmentService">Changes the joined date of a student in the class.</param>
-/// <param name="logger">Records a failed read of the class subjects or roster, and a failed export.</param>
+/// <param name="logger">Records a failed load, a failed or rejected joined date change and a failed export.</param>
 public partial class ClassViewModel(
     INavigationService navigation,
     ISnackbarService snackbar,
@@ -77,6 +77,14 @@ public partial class ClassViewModel(
     private string _name = string.Empty;
 
     [ObservableProperty] private string _title = TextResources.Text("Classes_ClassPage_Add_Title");
+
+    /// <summary>
+    /// True when the page could not be loaded. The form and the sections are then hidden, so an empty roster or an add
+    /// form cannot pass for what is stored, and nothing can be saved.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(SaveClassCommand))]
+    private bool _loadFailed;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ClassValidationMessage), nameof(HasClassValidationMessage))]
@@ -259,13 +267,34 @@ public partial class ClassViewModel(
         YearLock.WritabilityChanged += OnYearLockWritabilityChanged;
 
         var version = ++_loadVersion;
-        await using var db = await dbContextFactory.CreateDbContextAsync();
-        await LoadClassAsync(db, version);
+        try
+        {
+            await using var db = await dbContextFactory.CreateDbContextAsync();
+            await LoadClassAsync(db, version);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            LogLoadFailed(ex);
+            if (version == _loadVersion)
+            {
+                ShowLoadFailure();
+            }
+        }
+    }
+
+    /// <summary>Drops whatever a failed load had filled in and says that the page could not be loaded.</summary>
+    private void ShowLoadFailure()
+    {
+        ResetToAddState();
+        LoadFailed = true;
+        Title = TextResources.Text("Classes_ClassPage_Title");
+        snackbar.Show(TextResources.Text("Common_Error"), TextResources.Text("Classes_ClassPage_LoadFailed"), ControlAppearance.Caution, new SymbolIcon(SymbolRegular.ErrorCircle24), TimeSpan.FromSeconds(5));
     }
 
     /// <summary>Clears the form and the roster to the state of a new class.</summary>
     private void ResetToAddState()
     {
+        LoadFailed = false;
         ActiveStudents = [];
         LeftStudents = [];
         EditingJoinedStudent = null;
@@ -556,14 +585,24 @@ public partial class ClassViewModel(
             await enrollmentService.UpdateJoinedOnAsync(classInstanceId, row.StudentId, joinedOn, cancellationToken);
             snackbar.Show(TextResources.Text("Common_Success"), TextResources.Format("Classes_ClassPage_JoinedOn_Success_Format", row.FullName), ControlAppearance.Success, new SymbolIcon(SymbolRegular.CheckmarkCircle24), TimeSpan.FromSeconds(5));
         }
-        catch (ClosedYearException)
+        catch (ClosedYearException ex)
         {
+            LogJoinedOnRejected(ex);
             snackbar.Show(TextResources.Text("Common_Error"), TextResources.Text("Classes_ClassPage_JoinedOn_ClosedYear"), ControlAppearance.Caution, new SymbolIcon(SymbolRegular.ErrorCircle24), TimeSpan.FromSeconds(5));
             await YearLock.RefreshAsync(cancellationToken);
             return;
         }
         catch (Exception ex) when (ex is InvariantViolationException or DbUpdateException or DbException or InvalidOperationException)
         {
+            if (ex is InvariantViolationException)
+            {
+                LogJoinedOnRejected(ex);
+            }
+            else
+            {
+                LogJoinedOnNotSaved(ex);
+            }
+
             snackbar.Show(TextResources.Text("Common_Error"), TextResources.Text("Classes_ClassPage_JoinedOn_Failed"), ControlAppearance.Caution, new SymbolIcon(SymbolRegular.ErrorCircle24), TimeSpan.FromSeconds(5));
             return;
         }
@@ -767,7 +806,7 @@ public partial class ClassViewModel(
         }
     }
 
-    private bool CanSaveClass() => IsNameEditable && ClassValidationMessage is null && YearLock.IsWritable;
+    private bool CanSaveClass() => !LoadFailed && IsNameEditable && ClassValidationMessage is null && YearLock.IsWritable;
 
     [RelayCommand(CanExecute = nameof(CanSaveClass))]
     private async Task SaveClassAsync(CancellationToken cancellationToken = default)
@@ -837,6 +876,15 @@ public partial class ClassViewModel(
     /// <summary>Asks before sidebar navigation or the back button leaves the page with a changed name.</summary>
     public override Task<bool> CanLeaveAsync(CancellationToken cancellationToken = default) =>
         _leaveGuard.CanLeaveAsync(HasUnsavedChanges, cancellationToken);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Loading the class page failed.")]
+    private partial void LogLoadFailed(Exception exception);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "A change of a joined date was rejected.")]
+    private partial void LogJoinedOnRejected(Exception exception);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Saving a joined date failed.")]
+    private partial void LogJoinedOnNotSaved(Exception exception);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "The export of a class overview was rejected.")]
     private partial void LogExportRejected(Exception exception);
