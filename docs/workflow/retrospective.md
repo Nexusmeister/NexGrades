@@ -37,6 +37,16 @@ of paying for the same mistake again.
 
 ## Entries
 
+### 2027-01-01: PR #389 (issue #374) UI tests for grades
+
+- **Cost and friction:** the UI tests run only in CI, so every look at the app cost a run of five to eight minutes.
+  The first run timed out: the check of the click target trusted `AutomationElement.FromPoint`, which also returns
+  clipped elements that are not visible. Suspected defects were confirmed with temporary probe tests that print what
+  they saw, in three runs; one crash hid the results of the probes after it until each probe started its own app.
+- **Lessons:** read the code for suspected defects first, then probe several in one run, each in its own app session.
+  Write the expected result from the domain pages before looking at the app; six defects came out of that.
+- **Repeat check:** PR #368 (App tests cannot run in the Linux container and are left to CI).
+
 ### 2026-12-31: PR #373 (issue #369) Student page: a failed notes load is logged
 
 - **Cost and friction:** none.
