@@ -50,7 +50,9 @@ saved grade, void it or enter the former one again.
 Date, label and comment typed in the details of a grade but not saved yet are saved when its cell is entered, also when
 the grade stays the same, because moving on selects another cell. A cell that could not be saved, because its text is no
 grade or the save was refused, keeps them until it is corrected. Selecting another cell without entering a grade
-discards them. Emptying the cell voids the grade with its saved details.
+discards them. Voiding the grade drops them too, by emptying the cell as well as with the button in the details: the
+grade is voided with its saved details. Only the button asks first, and only while voided grades are shown, because it
+then reloads the sheet.
 
 `GradeSheetGridCommitTests` commits cells through the real grid to keep this true.
 

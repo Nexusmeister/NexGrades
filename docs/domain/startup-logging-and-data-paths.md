@@ -165,7 +165,15 @@ The next start removes the lock, takes a new backup and repeats what is pending.
   with "duplicate column name". Every later start fails the same way until a backup is restored. The start does not
   hang, and the message names the backup from before the first attempt (see
   [Backups](updates-backups-and-settings.md#backups)). Among the existing migrations only
-  `AddAssessmentsAndGradeVoidedOn` does this. A new migration should avoid a rebuild where it can.
+  `AddAssessmentsAndGradeVoidedOn` does this.
+
+**A new migration must not rebuild a table.** `NoTableRebuildMigrationTests` generates the SQL script of every
+migration of the context and fails when one contains `ef_temp_`, the table EF Core copies into. The only exception is
+`AddAssessmentsAndGradeVoidedOn`, which was released before the rule. Change the model so that SQLite can apply it in
+place, for example with a new nullable column without a foreign key constraint. If a rebuild cannot be avoided, the
+migration needs a way to survive a kill first (issue 381 describes one: migrate a copy of the database). The test sees
+rebuilds that EF Core generates; it does not see other steps that leave a transaction, such as hand-written SQL that
+rebuilds a table itself or `migrationBuilder.Sql(..., suppressTransaction: true)`, so check those in review.
 
 ## Startup failures
 

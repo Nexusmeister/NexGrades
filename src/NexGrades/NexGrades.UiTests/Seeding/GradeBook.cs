@@ -87,6 +87,10 @@ internal sealed class GradeBook
     public Task AddGradeAsync(int assessmentId, int studentId, string token) =>
         new GradeService(_factory, _clock).RecordAssessmentGradeAsync(assessmentId, studentId, GradingScale.ValueForToken(token));
 
+    /// <summary>Sets a final grade such as "3" over the proposal.</summary>
+    public Task OverrideFinalGradeAsync(int classSubjectId, int studentId, string token) =>
+        new GradeService(_factory, _clock).SetFinalGradeOverrideAsync(classSubjectId, studentId, GradingScale.ValueForToken(token));
+
     /// <summary>Exempts a student from a subject. Written directly, because no service and no page can do it.</summary>
     public async Task ExemptAsync(int classSubjectId, int studentId)
     {

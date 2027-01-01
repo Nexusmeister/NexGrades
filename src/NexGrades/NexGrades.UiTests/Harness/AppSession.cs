@@ -105,7 +105,9 @@ internal sealed partial class AppSession : IDisposable
         Assert.True(log.Any(line => line.Contains("starting on", StringComparison.Ordinal)), "The log has no \"starting on\" line, so it shows nothing about this run.");
         foreach (var warning in _expectedWarnings)
         {
-            Assert.True(log.Any(line => IsWarning(line, warning)), $"The app did not log the expected warning '{warning}'.");
+            var expected = _expectedWarnings.Count(w => string.Equals(w, warning, StringComparison.Ordinal));
+            var logged = log.Count(line => IsWarning(line, warning));
+            Assert.True(logged == expected, $"The app logged the warning '{warning}' {logged} times instead of {expected}.");
         }
 
         var problems = log.Where(line => line.Contains("[ERR]", StringComparison.Ordinal)
@@ -115,7 +117,8 @@ internal sealed partial class AppSession : IDisposable
     }
 
     /// <summary>
-    /// Expects the app to log this warning, because the test makes it refuse something. Without it the test fails.
+    /// Expects the app to log this warning once, because the test makes it refuse something. Call it once per refusal: a
+    /// missing warning and one too many both fail the test.
     /// </summary>
     public void ExpectWarning(string message) => _expectedWarnings.Add(message);
 
@@ -129,6 +132,11 @@ internal sealed partial class AppSession : IDisposable
         Assert.True(NativeMethods.GetWindowRect(handle, out var area), "The window has no bounds.");
         Screen.SaveWhenStill(area, Path.Combine(ArtifactDirectory, $"{Variant}-{name}.png"));
     }
+
+    /// <summary>Gives the window another size, for a test of a layout in a small window.</summary>
+    public void Resize(int width, int height) => Assert.True(
+        NativeMethods.SetWindowPos((IntPtr)Window.Current.NativeWindowHandle, NativeMethods.TopMost, 0, 0, width, height, 0),
+        "The window could not be resized.");
 
     /// <summary>The text of the settings file the app reads and writes, or an empty string while it cannot be read.</summary>
     public string ReadSettings()
