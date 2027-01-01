@@ -11,13 +11,13 @@ internal sealed class StudentGradesSteps(AppSession app)
     private AppVariant Variant => app.Variant;
 
     /// <summary>Goes to the student's grades: students, the student, the Grades tab.</summary>
-    public void Open(SheetStudent student)
+    public void Open(SheetStudent student, string subject = SheetPlan.SubjectName)
     {
         app.Navigate("Nav.Students");
         app.SelectRow("Students.Grid", SheetPlan.LastName, student.FirstName);
         app.Click("Students.Edit");
         app.SelectTab("Student.Tab.Grades");
-        app.WaitForEntry(List, SheetPlan.SubjectName);
+        app.WaitForEntry(List, subject);
     }
 
     /// <summary>The name of the row of a grade that belongs to no assessment.</summary>

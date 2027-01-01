@@ -37,6 +37,13 @@ of paying for the same mistake again.
 
 ## Entries
 
+### 2027-01-01: PR #TBD (issue #397) Wrap the final grade and long texts on the student page
+
+- **Cost and friction:** the reported label had siblings: grade rows and the School year messages had the same
+  horizontal `StackPanel`, which no review had caught.
+- **Lessons:** text that can be long never sits in a horizontal `StackPanel`; check new layouts at 900 x 600 in German.
+- **Repeat check:** none.
+
 ### 2027-01-01: PR #396 (issue #378) One highlighted sidebar entry
 
 - **Cost and friction:** none. The UI test was pushed alone first, to see in CI that it fails without the fix.
