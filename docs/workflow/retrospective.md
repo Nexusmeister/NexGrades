@@ -37,6 +37,16 @@ of paying for the same mistake again.
 
 ## Entries
 
+### 2027-01-01: PR #TBD (issue #417) Readable Transparent buttons in the dark theme
+
+- **Cost and friction:** the cause was not the missing foreground the issue pointed at: the implicit style of the #289
+  template copy had no base style at all. It took three probe pushes to CI to see it, because WPF cannot run on Linux
+  and the screenshot artifacts cannot be downloaded here.
+- **Lessons:**
+  - A test of a restyled control must check resolved values, not only the template.
+  - Check-run job logs are readable, so a temporary failing test can report what WPF resolves on the Windows runner.
+- **Repeat check:** none.
+
 ### 2027-01-01: PR #414 (issue #412) Show the buttons of the lock bar and the update notice
 
 - **Cost and friction:** the buttons to unlock a closed year on a page had been missing since they were added, through a
