@@ -82,6 +82,17 @@ internal sealed partial class AppSession
             : ((ValuePattern)element.GetCurrentPattern(ValuePattern.Pattern)).Current.Value;
     }
 
+    /// <summary>Waits until a text box or combo box shows this text.</summary>
+    public void WaitForValue(string automationId, string text)
+    {
+        Wait.Until($"{automationId} to show '{text}'", () => string.Equals(ValueOf(automationId), text, StringComparison.Ordinal));
+        Assert.Equal(text, ValueOf(automationId));
+    }
+
+    /// <summary>Waits until the element with this automation id can, or cannot, be used.</summary>
+    public void WaitForEnabled(string automationId, bool enabled) =>
+        Wait.Until($"{automationId} to be {(enabled ? "enabled" : "disabled")}", () => IsEnabled(automationId) == enabled);
+
     /// <summary>
     /// The cell of a grid whose name starts with <paramref name="namePrefix"/>. Cells are named after their row, their
     /// column and their value, so the prefix picks the cell whatever it shows.
