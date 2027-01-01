@@ -95,7 +95,7 @@ outside. **Blocked** names the issue of the defect that keeps the test out; add 
 | Y6 | checks what is unfinished | An undecided class blocks; missing grades and weights that do not total 100 only warn; each finding opens the place to fix it | automated: `CloseReadinessTests`, the undecided class in `RolloverTests`. The second finding in a row is fixed by way of the Classes page until [#419](https://github.com/Nexusmeister/NexGrades/issues/419) is fixed |
 | Y7 | stops halfway and continues after a restart | The flow resumes at the first unfinished step; nothing is done twice | automated: `RolloverTests` |
 | Y8 | closes the year | The old year is Closed and the next one Active, in one step; its averages and final grades stay; the classes of the new year are shown | automated: `YearEndFlowTests` |
-| Y9 | ends the year late, after the new one has begun, and enters a grade for the first day of the new year | It is saved: the students are in the class from that day | **blocked** by [#415](https://github.com/Nexusmeister/NexGrades/issues/415) |
+| Y9 | ends the year late, after the new one has begun, and enters a grade for the first day of the new year | It is saved: the students are in the class from that day | automated: `YearEndFlowTests` |
 
 ### After the year: corrections
 

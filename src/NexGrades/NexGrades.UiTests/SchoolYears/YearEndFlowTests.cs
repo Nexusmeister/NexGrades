@@ -100,6 +100,46 @@ public class YearEndFlowTests
         });
     }
 
+    /// <summary>
+    /// The old year ended about three weeks ago and is closed only now. The students are in the new class from its first
+    /// day, so an assessment of that day can be graded.
+    /// </summary>
+    [UiFact]
+    public Task CloseLate_TakesGradesFromTheFirstDayOfTheNewYearAsync()
+    {
+        var plan = new SheetPlan(60, ["Test A"], [], new SheetStudent("Anna", "2"), new SheetStudent("Ben", "3"))
+        {
+            LastDay = DateOnly.FromDateTime(DateTime.Today).AddDays(-20),
+        };
+        return GradeSheetSteps.RunAsync("year-end-late", AppVariant.Default, plan, (app, sheet) =>
+        {
+            var flow = new YearEndSteps(app);
+            var firstDay = plan.FirstDay.AddYears(1);
+            flow.Start();
+            flow.CreateNextYear();
+            flow.ChooseRollForward(SheetPlan.ClassName, "8x-Test");
+            flow.Apply();
+            flow.ExpectNothingBlocks();
+            app.Click("SchoolYear.Readiness.Continue");
+            flow.Close(plan.YearLabel, GradeBook.LabelFor(firstDay.Year));
+
+            var classes = new ClassSteps(app);
+            classes.Open("8x-Test", cohort: SheetPlan.ClassName);
+            app.WaitForRow("Class.ActiveGrid", classes.StudentRow(Anna, firstDay));
+            app.WaitForRow("Class.ActiveGrid", classes.StudentRow(Ben, firstDay));
+            sheet.OpenFromClass();
+            sheet.AddAssessment(SheetPlan.WrittenCategory, "First test", firstDay);
+            var column = sheet.Assessment("First test", firstDay);
+            sheet.Enter(Anna, column, "2");
+            sheet.ExpectResult(Anna, 2.00m, null, 2.00m, 2);
+            sheet.Reopen();
+            sheet.Expect(Anna, column, "2");
+            sheet.Expect(Ben, column, string.Empty);
+            app.Screenshot("late-year-first-grade");
+            Assert.Equal([2.00m], app.Read(db => db.Grades.Where(g => g.Assessment!.Title == "First test").Select(g => g.Value).ToList()));
+        });
+    }
+
     private static void DecideAboutClasses(AppSession app, YearEndSteps flow)
     {
         flow.ChooseRollForward(SheetPlan.ClassName, "8x-Test");
