@@ -37,7 +37,7 @@ of paying for the same mistake again.
 
 ## Entries
 
-### 2027-01-02: PR #PRNUM (issue #358) Agent rule updates for the merged work
+### 2027-01-02: PR #429 (issue #358) Agent rule updates for the merged work
 
 - **Cost and friction:** parts of the collected wording were no longer true against the code when the owner approved
   it: the UI test project does reference Domain and Data, the migration lock has a second proof outside WAL mode, and
