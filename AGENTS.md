@@ -30,6 +30,7 @@ All code lives under `src/NexGrades/` (solution: `NexGrades.slnx`).
 | `NexGrades.Data` | EF Core `AppDbContext`, entities, entity configurations, migrations | — |
 | `NexGrades.Tests` | xUnit tests for Domain and Data | Data, Domain |
 | `NexGrades.App.Tests` | xUnit tests for the App's DI composition and XAML loading (Windows only) | App |
+| `NexGrades.UiTests` | UI tests driving the built app through UI Automation (Windows, opt-in) | Data, Domain (to seed a database); builds and starts App |
 | `Aspire/NexGrades.AppHost` | Dev-time orchestration (SQLite + SQLite Web) | — (starts App by project path) |
 | `Aspire/NexGrades.ServiceDefaults` | OpenTelemetry logs, metrics and traces, used by App; exports only when `OTEL_EXPORTER_OTLP_ENDPOINT` is set | — |
 
@@ -57,6 +58,10 @@ dotnet run --project Aspire/NexGrades.AppHost                        # run the a
   `dotnet build` and `dotnet test`, so any warning fails CI. CI also runs `dotnet format NexGrades.slnx
   --verify-no-changes`, so unformatted code fails too. Local builds stay non-fatal; reproduce the CI checks with
   `dotnet build NexGrades.slnx -warnaserror` and `dotnet format NexGrades.slnx --verify-no-changes`.
+- CI also runs the smoke start (`.github/scripts/Test-SmokeStart.ps1`) in its `build` job; see
+  [smoke start gate](docs/releasing.md#smoke-start-gate).
+- UI tests (Windows, they open windows): set `NEXGRADES_UI_TESTS=1`, then `dotnet test NexGrades.UiTests`. See
+  [UI tests](docs/domain/ui-tests.md).
 - In `Development`, the App needs `ConnectionStrings:sqlite`: the Aspire AppHost supplies it, and running
   `NexGrades.App` on its own needs it from user secrets. Database location, legacy relocation and log files: see
   [startup, logging and data paths](docs/domain/startup-logging-and-data-paths.md).
@@ -130,14 +135,17 @@ GradeBucket, Assessment, Grade, FinalGrade, SubjectParticipation, Note, Teacher,
 - The class page shows a rolled-forward or archived class's name read-only and disables the rename.
 - A new or changed class name is at most 20 characters (`ClassService.MaxNameLength`). A longer name that
   is already stored, such as one rolled forward unchanged, stays valid and can be saved unchanged.
+- A rollover joins every carried student on the first day of the target year.
 - `RolloverService.GetClassRolloverStatesAsync` lets a partly finished rollover resume from database state alone.
 
 **Students and enrollment** ([page](docs/domain/students-and-enrollment.md)):
 
 - A student has at most one enrollment per school year; this is enforced in the Domain (`EnrollmentInvariants`),
   not the schema.
-- A joined date changes only through `EnrollmentService.UpdateJoinedOnAsync`: within the school year, before the
-  student's `LeftOn` when set, and stored date-only.
+- A joined date changes only through `EnrollmentService.UpdateJoinedOnAsync` (within the school year, before the
+  student's `LeftOn` when set, and stored date-only) and through `SchoolYearService.UpdatePlannedYearAsync`, which
+  moves the joined dates that equal the planned year's old start together with that start, except where `LeftOn` is
+  on or before the new start.
 
 **Subjects and buckets** ([page](docs/domain/subjects-buckets-and-participation.md)):
 
@@ -158,6 +166,7 @@ GradeBucket, Assessment, Grade, FinalGrade, SubjectParticipation, Note, Teacher,
 - A grade counts only while neither it nor its assessment is voided: voided grades and grades of voided
   assessments are excluded from averages, the class overview export and close readiness.
 - Grades are managed through `GradeService` and assessments through `AssessmentService`.
+- Saving a grade cell must never reload the sheet.
 - The student page's Grades tab reads through `GradeSheetService.GetStudentGradesAsync` and corrects through
   `GradeService`, so the same rules apply as on the grade sheet (an exempt subject lists its grades without
   averages or a final grade).
@@ -190,16 +199,23 @@ GradeBucket, Assessment, Grade, FinalGrade, SubjectParticipation, Note, Teacher,
 **Startup, logging and data paths** ([page](docs/domain/startup-logging-and-data-paths.md)):
 
 - `StartupDatabaseMigrator` first applies a reset scheduled by `DatabaseResetService`, before anything opens the
-  database file. Pending migrations are then applied at startup by `DatabaseMigrationService`, which the migrator
-  calls; the migrator takes the backup described below first when one is needed. Then
+  database file. `DatabaseMigrationService`, which the migrator calls, then refuses a database with an applied
+  migration this version does not know (`DatabaseNewerThanAppException`), before any backup or write. Otherwise it
+  applies pending migrations; the migrator takes the backup described below first when one is needed. Then
   `SchoolYearService.EnsureActiveYearAsync` bootstraps an Active school year if none exists. `StartupSequence` (run by
   `App.OnStartup` with `HostStartupSteps`) calls the migrator and then `EnsureActiveYearAsync`, in that order.
+- Only one instance migrates at a time: it holds the gate file `<database>.migration-lock` during the backup and the
+  migration. An EF Core migration lock left by a killed process is removed only when the app can prove that nobody
+  holds it (normally by locking the database exclusively). One start waits at most 15 seconds for other users of the
+  database, then fails before any backup. `<database>.migration-pending` names the backup to recover from an
+  unfinished migration. See
+  [interrupted and concurrent migrations](docs/domain/startup-logging-and-data-paths.md#interrupted-and-concurrent-migrations).
 - `Program.Main` hands its arguments to `Program.Start`, which runs `VelopackApp.Build().Run()` before `App` is
   created. It handles the installer's hook arguments and returns on a normal start.
-- A startup failure at any step (host creation, configuration, database path, applying a scheduled reset,
-  pre-migration backup, migration, host start) is logged at Critical, shown once in a message box, and ends the
-  process with exit code 1 (`StartupFailureHandler`, reached through `HostStartupSteps.ReportFailure` when
-  `StartupSequence` catches the failure).
+- A startup failure at any step (host creation, configuration, database path, applying a scheduled reset, the check
+  for a newer database, pre-migration backup, migration, host start) is logged at Critical, shown once in a message
+  box, and ends the process with exit code 1 (`StartupFailureHandler`, reached through
+  `HostStartupSteps.ReportFailure` when `StartupSequence` catches the failure).
 - Log files go to `IAppDataPaths.LogDirectory` in every environment, and the database override does not move them.
 
 **First-start onboarding** ([page](docs/domain/onboarding.md)):
@@ -314,6 +330,8 @@ particular:
   source view model. The target view model reads it by overriding
   `protected override Task OnNavigatedToAsync(object? parameter)`. The parameter is `null` when the page is opened
   without one (an Add flow), so reset to the add state. Do not add per-page singleton "request" or mailbox objects.
+  A page with its own sidebar entry is opened with `PageNavigator.Navigate<TPage>(parameter)` instead, never with the
+  hierarchy, which would highlight two entries.
   Back navigation (`INavigationService.GoBack`, the back button, Alt+Left) also goes through `PageNavigator`, via
   `GuardedNavigationView.GoBack`. `PageNavigator` keeps a history of the view model types and parameters of the pages
   left, so a transient page that is returned to gets its parameter again in `OnNavigatedToAsync`. View models must call
@@ -331,6 +349,8 @@ particular:
   Every `DataGrid`, `ListView` and `ListBox` needs a localized or bound `AutomationProperties.Name`. An `ItemsControl`
   whose items are row types takes `Ng.ItemsControlItem.AutomationName` as its `ItemContainerStyle`. Automation ids are
   literal. See [accessibility](docs/domain/design-system.md#accessibility).
+  A style that replaces a WPF-UI control's implicit style uses a named `BasedOn` key (such as `DefaultUiButtonStyle`);
+  `{StaticResource {x:Type ...}}` under the same key silently finds nothing.
 - **Comments:** XML doc comments on public types and members, explaining intent and the *why*. Avoid
   comments that restate the code.
 
@@ -341,8 +361,12 @@ rules, what stays English, and the tests) is in [UI text and localization](docs/
 
 ## Testing
 
-- Tests live in `NexGrades.Tests` and cover Domain and Data. There are no UI tests; `NexGrades.App.Tests`
-  only checks that the App's DI graph resolves, so it picks up new pages and services automatically. It also holds pure App-side unit tests, such as UI text formatting. `XamlLoadTests` creates each view on an STA thread to catch XAML that compiles but throws when loaded.
+- Tests live in `NexGrades.Tests` and cover Domain and Data. `NexGrades.App.Tests` checks that the App's DI graph
+  resolves, so it picks up new pages and services automatically. It also holds pure App-side unit tests, such as UI
+  text formatting. `XamlLoadTests` creates each view on an STA thread to catch XAML that compiles but throws when
+  loaded.
+- `NexGrades.UiTests` drives the real app and runs only with `NEXGRADES_UI_TESTS=1` (CI job `ui-test`); see
+  [UI tests](docs/domain/ui-tests.md). A new sidebar page goes into `NavigationTests.Roots`.
 - Use `SqliteTestDatabase` (a real, migrated SQLite file — never the EF in-memory provider) and
   `FixedClock` for anything time-dependent. They are in `SqliteTestDatabase.cs` and `FixedClock.cs` (`NexGrades.Tests/TestSupport/`); `GradeSheetSeed.cs` builds grade sheet data. Construct Domain services with
   `db.CreateContextFactory()`, and assert through a fresh `db.CreateContext()`: the context that seeded the

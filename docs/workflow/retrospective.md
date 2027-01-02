@@ -37,6 +37,15 @@ of paying for the same mistake again.
 
 ## Entries
 
+### 2027-01-02: PR #429 (issue #358) Agent rule updates for the merged work
+
+- **Cost and friction:** parts of the collected wording were no longer true against the code when the owner approved
+  it: the UI test project does reference Domain and Data, the migration lock has a second proof outside WAL mode, and
+  the CI smoke start already requires a window.
+- **Lessons:** check collected rule proposals against the code at the time they are applied, not when they were
+  written.
+- **Repeat check:** none.
+
 ### 2027-01-01: PR #423 (issue #374) UI tests of the end of a school year and of a closed one
 
 - **Cost and friction:** four of the first seventeen tests failed because of the tests themselves: a row name without the

@@ -38,8 +38,12 @@ Open `NexGrades.Data/Migrations/<timestamp>_<MigrationName>.cs` and check:
   past grades must survive. If the migration loses data, change the model approach instead.
 - **New required columns:** existing rows need a sensible `defaultValue`. If no constant works, the
   migration needs a data step; describe it to the user rather than writing raw SQL unasked.
-- **SQLite limits:** many `AlterColumn` changes make EF rebuild the table. That's fine, but check the
-  generated rebuild keeps all data and indexes.
+- **Table rebuild:** a new migration must not rebuild a table (`AlterColumn`, `AddForeignKey` and others on SQLite),
+  because a rebuild killed midway cannot be repeated. `NoTableRebuildMigrationTests` fails when a migration's script
+  contains `ef_temp_`. Change the model so that SQLite applies it in place; if that is impossible, tell the user, and
+  don't add an exception to the test. The test does not see hand-written SQL or `suppressTransaction: true`, so check
+  those yourself. See
+  [after a killed migration](../../../docs/domain/startup-logging-and-data-paths.md#after-a-killed-migration).
 - **Closed years:** a migration that rewrites data in closed school years bypasses the audit interceptor.
   Flag it to the user.
 - **`Down()`:** it must reverse `Up()` sensibly.
