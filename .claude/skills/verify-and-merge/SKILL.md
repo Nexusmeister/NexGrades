@@ -46,7 +46,8 @@ line and check every item yourself; don't rely on the report.
    Any other change needs a new verdict at the head SHA.
 8. For a PR that touches `NexGrades.App`: the smoke start passed at that SHA, or at an earlier
    one when the only change since then is in `docs/workflow/retrospective.md` (same diff check as item 7, with the
-   smoke-start SHA). An agent runs it with `.claude/skills/smoke-start/SKILL.md`, never the owner.
+   smoke-start SHA). An agent runs it with `.claude/skills/smoke-start/SKILL.md`, never the owner. When no agent can
+   run it locally, the `Smoke start` step of the CI push run on the exact head SHA counts.
 9. The PR body has `Closes #<n>`, the decisions, the tests, the warning counts, and a manual UI test plan where the
    change needs one.
 10. Follow-up issues are filed and linked in the PR body, or the PR body lists the minor as "no action" with a

@@ -104,7 +104,9 @@ build at the same time in one worktree report false build failures (seen in #228
    the build of the head SHA that will be reported, so commit first (step 8), then rebuild (step 6) and run it at
    that SHA; a run on the tree before the first commit is not enough (the lead found this in #202). Follow
    `.claude/skills/smoke-start/SKILL.md`. A failed smoke start is a blocker; send it to the owning agent like a
-   failed build, then fix and recommit. After later commits that change App code (CI or review fixes), rebuild
+   failed build, then fix and recommit. If you cannot run it locally, the `Smoke start` step of the CI push run on the
+   exact head SHA counts instead (see the skill): push, and take its result in step 10. After later
+   commits that change App code (CI or review fixes), rebuild
    (step 6) and repeat it before reporting. A later commit whose only change is in `docs/workflow/retrospective.md`
    (step 12) needs no new smoke start; the one at the last other commit counts (same diff check as the rule
    after step 13, with the smoke-start SHA as the reviewed SHA). Record the result (pass, fail or not applicable) for the PR body and
