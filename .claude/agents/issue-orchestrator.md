@@ -105,21 +105,21 @@ build at the same time in one worktree report false build failures (seen in #228
    that SHA; a run on the tree before the first commit is not enough (the lead found this in #202). Follow
    `.claude/skills/smoke-start/SKILL.md`. A failed smoke start is a blocker; send it to the owning agent like a
    failed build, then fix and recommit. If you cannot run it locally, the `Smoke start` step of the CI push run on the
-   exact head SHA counts instead (see the skill): push, and take its result in step 10. After later
-   commits that change App code (CI or review fixes), rebuild
-   (step 6) and repeat it before reporting. A later commit whose only change is in `docs/workflow/retrospective.md`
+   exact head SHA counts instead (see the skill): push, and take its result in step 10. After later commits that
+   change App code (CI or review fixes), rebuild (step 6) and repeat it before reporting. A later commit whose only change is in `docs/workflow/retrospective.md`
    (step 12) needs no new smoke start; the one at the last other commit counts (same diff check as the rule
    after step 13, with the smoke-start SHA as the reviewed SHA). Record the result (pass, fail or not applicable) for the PR body and
    the final report.
 8. **Commit and push.** The lead passes the commit attribution lines and the PR footer lines in the
    brief. If either set is missing, stop with `BLOCKED` before the first commit instead of inventing
    them. Commit with a short imperative subject and the commit attribution lines, verbatim. For an App-touching
-   PR, rebuild and smoke start at the committed SHA (step 7) before you push and open the PR. Push with
+   PR, rebuild and smoke start at the committed SHA (step 7) before you push and open the PR, when you can run it
+   locally; otherwise add the CI result to the PR body after step 10. Push with
    `git push -u origin <branch>`. Never push to `dev`, never force-push. To take in a newer `dev`, run
    `git merge origin/dev`; do not rebase.
 9. **Pull request.** Open it against the base with `mcp__github__create_pull_request`. The body has
    `Closes #<n>`, a summary, the decisions, the tests, the warning counts, the smoke start result (App-touching
-   PRs), a numbered manual UI test plan when the change needs one, and the
+   PRs; a result from CI is added after step 10), a numbered manual UI test plan when the change needs one, and the
    PR footer lines the lead passed.
 10. **CI.** Wait for CI with one background Bash command (`run_in_background`) that loops until every check
    run for the head SHA is complete. The loop compares `date` with a deadline and sleeps between polls. Where the

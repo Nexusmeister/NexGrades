@@ -207,8 +207,8 @@ GradeBucket, Assessment, Grade, FinalGrade, SubjectParticipation, Note, Teacher,
 - Only one instance migrates at a time: it holds the gate file `<database>.migration-lock` during the backup and the
   migration. An EF Core migration lock left by a killed process is removed only when the app can prove that nobody
   holds it (normally by locking the database exclusively). One start waits at most 15 seconds for other users of the
-  database, then fails before any backup. `<database>.migration-pending` names the backup from before the first
-  attempt of an unfinished migration. See
+  database, then fails before any backup. `<database>.migration-pending` names the backup to recover from an
+  unfinished migration. See
   [interrupted and concurrent migrations](docs/domain/startup-logging-and-data-paths.md#interrupted-and-concurrent-migrations).
 - `Program.Main` hands its arguments to `Program.Start`, which runs `VelopackApp.Build().Run()` before `App` is
   created. It handles the installer's hook arguments and returns on a normal start.
